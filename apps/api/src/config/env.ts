@@ -1,0 +1,104 @@
+import { z } from 'zod';
+
+const bool = (fallback: boolean) =>
+  z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((v) => (v === undefined ? fallback : v === 'true' || v === '1'));
+
+const DEV_ACCESS_SECRET = 'dev-only-access-secret-change-me-0123456789abcdef';
+const DEV_ENCRYPTION_KEY = 'ZGV2LW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE='; // 32 bytes, dev only
+const DEV_FILE_SIGNING_SECRET = 'dev-only-file-signing-secret-change-me-0123456789';
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(4000),
+    HOST: z.string().default('0.0.0.0'),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+    DATABASE_URL: z.string().startsWith('mysql://', 'DATABASE_URL must be a mysql:// URL'),
+
+    /** Public URL of the web app, used in emails (password reset links). */
+    APP_URL: z.url().default('http://localhost:5173'),
+    /** Comma-separated list of allowed browser origins. */
+    CORS_ORIGINS: z.string().default('http://localhost:5173'),
+    /** Express "trust proxy" setting: number of reverse-proxy hops in front of the API. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+
+    JWT_ACCESS_SECRET: z.string().min(32).optional(),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    /** Base64-encoded 32-byte key used to encrypt secrets at rest (e.g. TOTP secrets). */
+    ENCRYPTION_KEY: z.string().optional(),
+    FILE_SIGNING_SECRET: z.string().min(32).optional(),
+    COOKIE_SECURE: bool(false),
+
+    LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
+    LOGIN_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
+    RATE_LIMIT_ENABLED: bool(true),
+    ALLOW_PUBLIC_SIGNUP: bool(true),
+    TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(14),
+    SWAGGER_ENABLED: bool(true),
+
+    UPLOAD_DIR: z.string().default('./uploads'),
+    MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(5),
+
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_SECURE: bool(false),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    MAIL_FROM: z.string().default('LinenFlow <no-reply@linenflow.local>'),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    const required = ['JWT_ACCESS_SECRET', 'ENCRYPTION_KEY', 'FILE_SIGNING_SECRET'] as const;
+    for (const key of required) {
+      if (!env[key])
+        ctx.addIssue({ code: 'custom', path: [key], message: `${key} is required in production` });
+    }
+    if (!env.COOKIE_SECURE) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true in production',
+      });
+    }
+  });
+
+function load() {
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    // Logger is not available yet; fail fast with a readable message.
+    console.error(`Invalid environment configuration:\n${issues}`);
+    process.exit(1);
+  }
+  const e = parsed.data;
+  const encryptionKey = Buffer.from(e.ENCRYPTION_KEY ?? DEV_ENCRYPTION_KEY, 'base64');
+  if (encryptionKey.length !== 32) {
+    console.error('ENCRYPTION_KEY must be a base64-encoded 32-byte key (openssl rand -base64 32)');
+    process.exit(1);
+  }
+  return {
+    ...e,
+    isProduction: e.NODE_ENV === 'production',
+    isTest: e.NODE_ENV === 'test',
+    logLevel:
+      e.LOG_LEVEL ??
+      (e.NODE_ENV === 'test' ? 'silent' : e.NODE_ENV === 'production' ? 'info' : 'debug'),
+    jwtAccessSecret: e.JWT_ACCESS_SECRET ?? DEV_ACCESS_SECRET,
+    fileSigningSecret: e.FILE_SIGNING_SECRET ?? DEV_FILE_SIGNING_SECRET,
+    encryptionKey,
+    corsOrigins: e.CORS_ORIGINS.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+    smtpEnabled: Boolean(e.SMTP_HOST),
+  };
+}
+
+export const env = load();
+export type Env = typeof env;

@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+*.log
+.env
+.env.*
+!.env.example
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+playwright-report
+test-results
+.DS_Store
+*.tsbuildinfo
+test-uploads

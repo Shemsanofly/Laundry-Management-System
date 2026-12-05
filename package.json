@@ -1,0 +1,41 @@
+{
+  "name": "linenflow",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "LinenFlow — B2B laundry management platform",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build:shared": "pnpm --filter @linenflow/shared build",
+    "dev": "pnpm build:shared && pnpm --parallel --filter @linenflow/shared --filter @linenflow/api --filter @linenflow/web dev",
+    "build": "pnpm build:shared && pnpm --filter @linenflow/api build && pnpm --filter @linenflow/web build",
+    "typecheck": "pnpm build:shared && pnpm -r typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm build:shared && pnpm -r test",
+    "db:migrate": "pnpm --filter @linenflow/api db:migrate",
+    "db:deploy": "pnpm --filter @linenflow/api db:deploy",
+    "db:seed": "pnpm --filter @linenflow/api db:seed",
+    "e2e": "pnpm --filter @linenflow/web e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.0.0",
+    "prettier": "^3.6.0",
+    "prettier-plugin-tailwindcss": "^0.6.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "esbuild", "@node-rs/argon2"]
+  }
+}

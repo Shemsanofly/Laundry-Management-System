@@ -1,0 +1,425 @@
+// LinenFlow database schema — Phase 1 (identity, tenancy, RBAC, audit, platform foundation).
+// See docs/ARCHITECTURE.md §5 for the full ERD, including entities added in later phases.
+//
+// Conventions
+//  * Every tenant-owned model has `tenantId` and is registered in src/lib/tenant-db.ts so the
+//    scoped Prisma client injects the tenant filter automatically.
+//  * Money: Decimal(14, 2). Weights: Decimal(12, 3). Never Float for financial values.
+//  * DateTime values are stored in UTC; presentation uses the tenant timezone.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Platform & subscriptions
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+model SubscriptionPlan {
+  id           String   @id @default(cuid())
+  code         String   @unique @db.VarChar(40)
+  name         String   @db.VarChar(80)
+  description  String?  @db.VarChar(255)
+  currency     String   @default("USD") @db.Char(3)
+  monthlyPrice Decimal  @db.Decimal(14, 2)
+  maxBranches  Int
+  maxUsers     Int
+  /// Feature flags enabled by this plan, e.g. { "customerPortal": true }.
+  features     Json
+  isPublic     Boolean  @default(true)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  tenantId         String
+  planId           String
+  status           SubscriptionStatus
+  trialEndsAt      DateTime?
+  currentPeriodEnd DateTime?
+  cancelledAt      DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  plan   SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([planId])
+}
+
+/// Platform operators (LinenFlow staff). A separate realm from tenant users by design.
+model PlatformUser {
+  id               String    @id @default(cuid())
+  email            String    @unique @db.VarChar(191)
+  name             String    @db.VarChar(120)
+  passwordHash     String    @db.VarChar(255)
+  isActive         Boolean   @default(true)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  auditLogs AuditLog[]
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tenancy
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Tenant {
+  id               String       @id @default(cuid())
+  slug             String       @unique @db.VarChar(40)
+  name             String       @db.VarChar(120)
+  legalName        String?      @db.VarChar(160)
+  /// Tanzania Revenue Authority taxpayer identification number.
+  tin              String?      @db.VarChar(32)
+  /// VAT registration number.
+  vrn              String?      @db.VarChar(32)
+  email            String?      @db.VarChar(191)
+  phone            String?      @db.VarChar(20)
+  address          String?      @db.VarChar(255)
+  city             String?      @db.VarChar(80)
+  country          String       @default("TZ") @db.Char(2)
+  website          String?      @db.VarChar(191)
+  brandColor       String?      @db.Char(7)
+  logoAttachmentId String?      @unique
+  status           TenantStatus @default(TRIAL)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  settings        TenantSettings?
+  logo            Attachment?      @relation("TenantLogo", fields: [logoAttachmentId], references: [id], onDelete: SetNull)
+  branches        Branch[]
+  users           User[]
+  roles           Role[]
+  subscriptions   Subscription[]
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+  attachments     Attachment[]     @relation("TenantAttachments")
+  numberSequences NumberSequence[]
+  sessions        UserSession[]
+}
+
+model TenantSettings {
+  tenantId              String   @id
+  defaultCurrency       String   @default("TZS") @db.Char(3)
+  timezone              String   @default("Africa/Dar_es_Salaam") @db.VarChar(64)
+  locale                String   @default("en") @db.VarChar(5)
+  dateFormat            String   @default("dd/MM/yyyy") @db.VarChar(20)
+  /// VAT is disabled until the business confirms it is VAT-registered.
+  vatEnabled            Boolean  @default(false)
+  vatRatePercent        Decimal  @default(18.00) @db.Decimal(5, 2)
+  invoicePrefix         String   @default("INV") @db.VarChar(6)
+  orderPrefix           String   @default("ORD") @db.VarChar(6)
+  sessionTimeoutMinutes Int      @default(480)
+  updatedAt             DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  tenantId  String
+  code      String   @db.VarChar(12)
+  name      String   @db.VarChar(120)
+  address   String?  @db.VarChar(255)
+  city      String?  @db.VarChar(80)
+  phone     String?  @db.VarChar(20)
+  email     String?  @db.VarChar(191)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users  UserBranch[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, id])
+  @@index([tenantId, isActive])
+}
+
+/// Per-tenant, gap-free document numbering (orders, invoices, receipts …).
+model NumberSequence {
+  tenantId  String
+  key       String   @db.VarChar(40)
+  year      Int
+  nextValue Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, key, year])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Identity & access control
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum RoleAudience {
+  STAFF
+  CUSTOMER
+}
+
+/// Global permission catalog (synchronised from packages/shared on every seed/deploy).
+model Permission {
+  key      String @id @db.VarChar(80)
+  resource String @db.VarChar(40)
+  action   String @db.VarChar(20)
+  module   String @db.VarChar(40)
+
+  roles RolePermission[]
+
+  @@index([resource])
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  tenantId    String
+  /// Stable key for system roles (e.g. "owner"); null for custom roles.
+  key         String?      @db.VarChar(40)
+  name        String       @db.VarChar(80)
+  description String?      @db.VarChar(255)
+  audience    RoleAudience @default(STAFF)
+  isSystem    Boolean      @default(false)
+  /// Protected roles (Business Owner) always hold all staff permissions; immutable.
+  isProtected Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  permissions RolePermission[]
+  users       User[]
+
+  @@unique([tenantId, key])
+  @@unique([tenantId, name])
+  @@unique([tenantId, id])
+}
+
+model RolePermission {
+  roleId        String
+  permissionKey String @db.VarChar(80)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@index([permissionKey])
+}
+
+model User {
+  id                    String     @id @default(cuid())
+  tenantId              String
+  roleId                String
+  email                 String     @db.VarChar(191)
+  name                  String     @db.VarChar(120)
+  phone                 String?    @db.VarChar(20)
+  jobTitle              String?    @db.VarChar(80)
+  passwordHash          String     @db.VarChar(255)
+  status                UserStatus @default(ACTIVE)
+  locale                String     @default("en") @db.VarChar(5)
+  avatarAttachmentId    String?
+  /// For B2B customer-portal users: the customer organisation they belong to (Phase 4).
+  customerId            String?
+  failedLoginCount      Int        @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  passwordChangedAt     DateTime   @default(now())
+  /// AES-256-GCM encrypted TOTP secret. Null when 2FA is not set up.
+  twoFactorSecretEnc    String?    @db.VarChar(255)
+  twoFactorEnabled      Boolean    @default(false)
+  /// Last accepted TOTP time-step; prevents replay of a code within its validity window.
+  twoFactorLastUsedStep Int?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  deletedAt             DateTime?
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  role                Role                 @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Restrict)
+  branches            UserBranch[]
+  sessions            UserSession[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
+  notifications       Notification[]
+  uploadedAttachments Attachment[]         @relation("AttachmentUploader")
+
+  @@unique([tenantId, email])
+  @@unique([tenantId, id])
+  @@index([tenantId, status])
+  @@index([tenantId, roleId])
+}
+
+model UserBranch {
+  tenantId String
+  userId   String
+  branchId String
+
+  user   User   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Cascade)
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([tenantId, branchId])
+}
+
+/// A login session = one refresh-token family. Revoking it invalidates its access tokens too.
+model UserSession {
+  id           String    @id @default(cuid())
+  tenantId     String
+  userId       String
+  ip           String?   @db.VarChar(45)
+  userAgent    String?   @db.VarChar(255)
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime  @default(now())
+  /// Absolute expiry; rotation never extends past this.
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokeReason String?   @db.VarChar(40)
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([tenantId])
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid())
+  sessionId    String
+  /// SHA-256 of the opaque token; the raw token is never stored.
+  tokenHash    String    @unique @db.Char(64)
+  expiresAt    DateTime
+  /// Set when this token was exchanged for a new one. Presenting it again = reuse attack.
+  rotatedAt    DateTime?
+  /// The token issued in exchange for this one (used for the network-retry grace window).
+  replacedById String?   @db.VarChar(30)
+  createdAt    DateTime  @default(now())
+
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cross-cutting: audit, notifications, files
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum AuditActorType {
+  USER
+  PLATFORM_USER
+  SYSTEM
+}
+
+model AuditLog {
+  id                  BigInt         @id @default(autoincrement())
+  /// Null only for platform-level events.
+  tenantId            String?
+  actorType           AuditActorType
+  actorUserId         String?
+  actorPlatformUserId String?
+  action              String         @db.VarChar(80)
+  entityType          String?        @db.VarChar(60)
+  entityId            String?        @db.VarChar(40)
+  /// Redacted before/after values or event metadata.
+  changes             Json?
+  ip                  String?        @db.VarChar(45)
+  userAgent           String?        @db.VarChar(255)
+  requestId           String?        @db.VarChar(64)
+  createdAt           DateTime       @default(now())
+
+  tenant       Tenant?       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  actorUser    User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  platformUser PlatformUser? @relation(fields: [actorPlatformUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, action])
+  @@index([actorUserId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String
+  type      String    @db.VarChar(60)
+  severity  String    @default("info") @db.VarChar(10)
+  title     String    @db.VarChar(160)
+  body      String?   @db.VarChar(1000)
+  link      String?   @db.VarChar(255)
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, readAt, createdAt])
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  tenantId     String
+  /// Polymorphic owner, e.g. ("tenant_logo", tenantId) or ("order", orderId).
+  entityType   String   @db.VarChar(40)
+  entityId     String   @db.VarChar(40)
+  fileName     String   @db.VarChar(255)
+  mimeType     String   @db.VarChar(100)
+  sizeBytes    Int
+  /// Key within the storage adapter (never a user-controlled path).
+  storageKey   String   @unique @db.VarChar(255)
+  sha256       String   @db.Char(64)
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  tenant     Tenant  @relation("TenantAttachments", fields: [tenantId], references: [id], onDelete: Restrict)
+  uploadedBy User?   @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  logoOf     Tenant? @relation("TenantLogo")
+
+  @@index([tenantId, entityType, entityId])
+}
