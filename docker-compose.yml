@@ -1,0 +1,34 @@
+# Local development services: MySQL 8 and Mailpit (catches outgoing email at http://localhost:8025).
+# The API and web app run on the host with `pnpm dev`.
+#
+#   docker compose up -d
+name: linenflow-dev
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass # development only
+      MYSQL_DATABASE: linenflow
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    ports:
+      - '127.0.0.1:3306:3306'
+    volumes:
+      - mysql-dev:/var/lib/mysql
+      - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-prootpass']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
+volumes:
+  mysql-dev:

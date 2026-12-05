@@ -1,0 +1,661 @@
+{
+  "nav": {
+    "main": "Main navigation",
+    "breadcrumbs": "Breadcrumb",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "openMenu": "Open menu",
+    "skipToContent": "Skip to content",
+    "userMenu": "Account menu",
+    "signOut": "Sign out",
+    "profile": "My profile",
+    "home": "Home",
+    "notifications": "Notifications",
+    "users": "Users",
+    "roles": "Roles & permissions",
+    "branches": "Branches",
+    "auditLog": "Audit log",
+    "settings": "Settings",
+    "group": {
+      "workspace": "Workspace",
+      "administration": "Administration"
+    }
+  },
+  "common": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "clearFilters": "Clear filters",
+    "confirm": "Confirm",
+    "copied": "Copied to clipboard",
+    "copy": "Copy",
+    "delete": "Delete",
+    "discard": "Discard",
+    "loading": "Loading…",
+    "moreActions": "More actions",
+    "offline": "Offline",
+    "open": "Open",
+    "retry": "Try again",
+    "saveChanges": "Save changes",
+    "search": "Search",
+    "searching": "Searching…",
+    "tryDifferentFilters": "Try different filters or clear them.",
+    "unsavedChanges": "You have unsaved changes",
+    "unsavedTitle": "Discard unsaved changes?",
+    "unsavedDescription": "Your changes on this page will be lost.",
+    "viewAll": "View all"
+  },
+  "errors": {
+    "forbidden": "You don't have permission to do this.",
+    "generic": "Something went wrong. Please try again.",
+    "languageNotSaved": "Language changed, but it could not be saved to your profile.",
+    "loadFailed": "Couldn't load this"
+  },
+  "table": {
+    "bulkActions": "Bulk actions",
+    "next": "Next page",
+    "previous": "Previous page",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "selectAll": "Select all rows on this page",
+    "selectRow": "Select row",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "command": {
+    "title": "Command palette",
+    "description": "Search for pages, people and actions",
+    "placeholder": "Search pages, users, branches, roles…",
+    "trigger": "Search…",
+    "noResults": "No results found.",
+    "pages": "Pages",
+    "results": "Records",
+    "actions": "Actions",
+    "themeLight": "Switch to light theme",
+    "themeDark": "Switch to dark theme",
+    "themeSystem": "Use system theme",
+    "languageEn": "Switch to English",
+    "languageSw": "Switch to Kiswahili",
+    "type": {
+      "user": "User",
+      "branch": "Branch",
+      "role": "Role"
+    }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "Work faster without leaving the keyboard.",
+    "palette": "Open command palette",
+    "sidebar": "Collapse or expand the sidebar",
+    "help": "Show keyboard shortcuts",
+    "goTo": "Go to {{page}}"
+  },
+  "auth": {
+    "backToLogin": "Back to sign in",
+    "signOut": "Sign out",
+    "passwordPolicy": "At least 10 characters, including a letter and a number.",
+    "fields": {
+      "companyName": "Laundry business name",
+      "confirmPassword": "Confirm password",
+      "email": "Email",
+      "newPassword": "New password",
+      "password": "Password",
+      "phone": "Phone (optional)",
+      "workspace": "Workspace",
+      "workspaceHint": "The short name your business signs in with, e.g. zanzibar-linen",
+      "yourName": "Your full name"
+    },
+    "login": {
+      "title": "Sign in to LinenFlow",
+      "subtitle": "Welcome back. Enter your workspace and account details.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "noAccount": "New to LinenFlow?",
+      "createWorkspace": "Create a workspace"
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "The workspace, email or password is incorrect.",
+      "ACCOUNT_LOCKED": "Too many failed attempts. Your account is temporarily locked — try again in a few minutes or ask an administrator to unlock it.",
+      "ACCOUNT_DISABLED": "This account has been disabled. Contact your administrator.",
+      "TENANT_SUSPENDED": "This workspace is suspended. Contact LinenFlow support.",
+      "RATE_LIMITED": "Too many requests. Please wait a moment and try again."
+    },
+    "twoFactor": {
+      "title": "Two-step verification",
+      "subtitle": "Enter the 6-digit code from your authenticator app.",
+      "code": "Verification code",
+      "verify": "Verify"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Enter your workspace and email. If an account exists, we'll send a reset link.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account matches, a reset link is on its way. It expires in 30 minutes. If email is not configured for this workspace, ask your administrator to reset your password."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Set new password",
+      "done": "Password updated. Sign in with your new password.",
+      "invalidTitle": "This link is invalid",
+      "invalidBody": "The reset link is missing, already used or expired.",
+      "requestNew": "Request a new link"
+    },
+    "signup": {
+      "title": "Create your workspace",
+      "subtitle": "Set up LinenFlow for your laundry business. You will be the owner.",
+      "submit": "Create workspace",
+      "haveAccount": "Already have a workspace?",
+      "taken": "This workspace name is already taken.",
+      "trialNote": "Includes a free trial. No payment details are collected.",
+      "workspaceHint": "Lowercase letters, numbers and hyphens. Your team uses it to sign in."
+    },
+    "marketing": {
+      "headline": "Run your commercial laundry with confidence.",
+      "point1": "Track every linen item from collection to delivery.",
+      "point2": "Give each team member exactly the access they need.",
+      "point3": "Built for hotels, resorts and hospitals in Zanzibar and Tanzania."
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "subtitle": "Here's what's happening at {{workspace}}.",
+    "trial_one": "Trial: {{count}} day left",
+    "trial_other": "Trial: {{count}} days left",
+    "limitedAccess": "Your role gives you access to selected modules only. Use the menu to get started.",
+    "statsLabel": "Workspace summary",
+    "stats": {
+      "activeUsers": "Active users",
+      "branches": "Branches",
+      "roles": "Roles",
+      "twoFactor": "Two-step verification",
+      "disabled_one": "{{count}} disabled",
+      "disabled_other": "{{count}} disabled",
+      "locked_one": "{{count}} locked",
+      "locked_other": "{{count}} locked"
+    },
+    "setup": {
+      "title": "Finish setting up",
+      "description": "A few steps to get your workspace ready for the team.",
+      "profile": "Complete the business profile",
+      "logo": "Upload your logo",
+      "team": "Invite your team",
+      "twoFactor": "Turn on two-step verification"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "description": "Latest changes in your workspace",
+      "empty": "No activity yet.",
+      "noAccess": "Your role cannot view the audit log."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Security alerts and updates for your account and workspace.",
+    "all": "All",
+    "unread": "Unread",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "empty": "You're all caught up",
+    "emptyHint": "New notifications will appear here.",
+    "viewAll": "View all notifications",
+    "open_one": "Notifications ({{count}} unread)",
+    "open_other": "Notifications ({{count}} unread)"
+  },
+  "users": {
+    "title": "Users",
+    "description": "People who can sign in to this workspace, their roles and branch access.",
+    "add": "Add user",
+    "addDescription": "Create an account for a team member and share the initial password with them securely.",
+    "create": "Create user",
+    "created": "{{name}} was added",
+    "shareCredentials": "Share the workspace name, email and initial password in person or over a secure channel.",
+    "saved": "Saved changes for {{name}}",
+    "searchPlaceholder": "Search name or email",
+    "anyStatus": "Any status",
+    "anyRole": "Any role",
+    "anyBranch": "Any branch",
+    "allBranches": "All branches",
+    "allBranchesHint": "also future branches",
+    "selectRole": "Select a role",
+    "never": "Never",
+    "empty": "No users yet",
+    "emptyDescription": "Add your team so they can sign in.",
+    "noMatches": "No users match these filters",
+    "twoFactorOn": "Two-step verification on",
+    "twoFactorOff": "Two-step verification off",
+    "generatePassword": "Generate a strong password",
+    "passwordHint": "At least 10 characters with a letter and a number. The user can change it after signing in.",
+    "selfHint": "This is your own account. Use My profile to change your password or two-step verification.",
+    "selfRoleHint": "You cannot change your own role.",
+    "enable": "Enable",
+    "disable": "Disable",
+    "unlock": "Unlock account",
+    "resetPassword": "Reset password",
+    "enabled": "{{name}} can sign in again",
+    "disabled": "{{name}} was disabled and signed out",
+    "unlocked": "{{name}} was unlocked",
+    "deleted": "{{name}} was deleted",
+    "enableTitle": "Enable {{name}}?",
+    "disableTitle": "Disable {{name}}?",
+    "disableDescription": "They will be signed out everywhere and cannot sign in until re-enabled. Their history is kept.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "The account is removed and signed out. Records they created stay in the audit history.",
+    "bulkEnableTitle_one": "Enable {{count}} user?",
+    "bulkEnableTitle_other": "Enable {{count}} users?",
+    "bulkDisableTitle_one": "Disable {{count}} user?",
+    "bulkDisableTitle_other": "Disable {{count}} users?",
+    "bulkDisableDescription": "Selected users are signed out everywhere. Your own account is skipped.",
+    "bulkUpdated_one": "Updated {{count}} user",
+    "bulkUpdated_other": "Updated {{count}} users",
+    "bulkFailed_one": "{{count}} user could not be updated",
+    "bulkFailed_other": "{{count}} users could not be updated",
+    "resetPasswordTitle": "Reset password for {{name}}",
+    "resetPasswordDescription": "Set a new password. All of their sessions are signed out.",
+    "passwordReset": "Password reset for {{name}}",
+    "passwordResetHint": "Share the new password securely.",
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "jobTitle": "Job title",
+      "role": "Role",
+      "branches": "Branches",
+      "status": "Status",
+      "lastLogin": "Last sign-in",
+      "created": "Created",
+      "initialPassword": "Initial password",
+      "newPassword": "New password"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "INVITED": "Invited",
+      "DISABLED": "Disabled",
+      "locked": "Locked"
+    }
+  },
+  "roles": {
+    "title": "Roles & permissions",
+    "description": "Control what each role can see and do. Changes apply on the next request.",
+    "detailCrumb": "Role",
+    "add": "New role",
+    "addDescription": "Create a custom role, then choose its permissions.",
+    "create": "Create role",
+    "created": "Role \"{{name}}\" created",
+    "saved": "Role \"{{name}}\" saved",
+    "deleted": "Role \"{{name}}\" deleted",
+    "deleteTitle": "Delete the role \"{{name}}\"?",
+    "deleteDescription": "Only roles without active users can be deleted.",
+    "back": "All roles",
+    "empty": "No roles yet",
+    "protected": "Protected",
+    "system": "Default",
+    "custom": "Custom",
+    "portal": "Customer portal",
+    "noDescription": "No description",
+    "userCount_one": "{{count}} user",
+    "userCount_other": "{{count}} users",
+    "permissionCount_one": "{{count}} permission",
+    "permissionCount_other": "{{count}} permissions",
+    "viewUsers": "View users",
+    "protectedHint": "The Business Owner role always has every permission and cannot be changed, so a workspace can never lock itself out.",
+    "escalationHint": "You can only grant permissions that your own role holds.",
+    "namePlaceholder": "e.g. Night shift supervisor",
+    "copyFrom": "Start from",
+    "copyFromHint": "Copies another role's permissions as a starting point.",
+    "startBlank": "No permissions",
+    "fields": {
+      "name": "Role name",
+      "description": "Description"
+    },
+    "matrix": {
+      "resource": "Area",
+      "toggleAll": "All permissions for {{resource}}",
+      "cannotGrant": "Your role doesn't hold this permission, so you can't grant it"
+    }
+  },
+  "permissions": {
+    "actions": {
+      "view": "View",
+      "view_assigned": "View assigned",
+      "create": "Create",
+      "edit": "Edit",
+      "approve": "Approve",
+      "export": "Export",
+      "delete": "Delete"
+    },
+    "modules": {
+      "overview": "Overview",
+      "customers": "Customers",
+      "operations": "Operations",
+      "logistics": "Logistics",
+      "inventory": "Inventory & purchasing",
+      "finance": "Finance",
+      "people": "People",
+      "administration": "Administration",
+      "portal": "Customer portal"
+    },
+    "resources": {
+      "dashboard": "Dashboard",
+      "reports": "Reports",
+      "customers": "Customers",
+      "contracts": "Contracts",
+      "pricing": "Price lists",
+      "orders": "Orders",
+      "linen_tracking": "Linen tracking",
+      "production": "Production",
+      "machines": "Machines",
+      "quality": "Quality control",
+      "logistics": "Collections & deliveries",
+      "vehicles": "Vehicles",
+      "inventory": "Inventory",
+      "suppliers": "Suppliers",
+      "purchase_orders": "Purchase orders",
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "expenses": "Expenses",
+      "employees": "Employees",
+      "users": "Users",
+      "roles": "Roles & permissions",
+      "branches": "Branches",
+      "settings": "Settings",
+      "audit_logs": "Audit log",
+      "portal": "Portal access"
+    }
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Locations of your laundry. Users can be limited to specific branches.",
+    "add": "Add branch",
+    "addDescription": "Branches are subject to your plan limit.",
+    "editDescription": "Update branch details or deactivate it.",
+    "create": "Create branch",
+    "created": "Branch {{name}} created",
+    "saved": "Branch {{name}} saved",
+    "deleted": "Branch {{name}} deleted",
+    "deleteTitle": "Delete branch {{name}}?",
+    "deleteDescription": "A branch with assigned users cannot be deleted; deactivate it instead.",
+    "empty": "No branches yet",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activeHint": "Inactive branches stay in history but cannot be used for new work.",
+    "fields": {
+      "code": "Code",
+      "name": "Name",
+      "location": "Location",
+      "address": "Address",
+      "city": "City / town",
+      "phone": "Phone",
+      "email": "Email",
+      "users": "Users",
+      "status": "Status",
+      "active": "Active"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "A tamper-evident record of sign-ins and changes in this workspace.",
+    "export": "Export CSV",
+    "anyAction": "All activity",
+    "from": "From",
+    "to": "To",
+    "empty": "No activity recorded yet",
+    "noMatches": "No activity matches these filters",
+    "noChanges": "No field changes were recorded for this event.",
+    "fields": {
+      "when": "When",
+      "actor": "Who",
+      "action": "Action",
+      "actionKey": "Event key",
+      "entity": "Record",
+      "ip": "IP address",
+      "device": "Device",
+      "requestId": "Request ID",
+      "changes": "Changes"
+    },
+    "groups": {
+      "auth": "Sign-in & security",
+      "user": "Users",
+      "role": "Roles",
+      "branch": "Branches",
+      "tenant": "Workspace settings",
+      "audit_log": "Audit exports"
+    },
+    "entities": {
+      "user": "User",
+      "role": "Role",
+      "branch": "Branch",
+      "tenant": "Workspace",
+      "session": "Session",
+      "audit_log": "Audit log"
+    },
+    "actor": {
+      "USER": "User",
+      "SYSTEM": "System",
+      "PLATFORM": "LinenFlow support",
+      "ANONYMOUS": "Unknown visitor"
+    },
+    "actions": {
+      "audit_log_exported": "Exported the audit log",
+      "auth_account_locked": "Account locked after failed sign-ins",
+      "auth_login": "Signed in",
+      "auth_login_failed": "Failed sign-in attempt",
+      "auth_logout": "Signed out",
+      "auth_password_changed": "Changed password",
+      "auth_password_reset": "Reset password with email link",
+      "auth_password_reset_requested": "Requested a password reset",
+      "auth_refresh_token_reuse": "Blocked reuse of a stolen session token",
+      "auth_session_revoked": "Signed out a session",
+      "auth_2fa_enabled": "Turned on two-step verification",
+      "auth_2fa_disabled": "Turned off two-step verification",
+      "branch_created": "Created a branch",
+      "branch_updated": "Updated a branch",
+      "branch_deleted": "Deleted a branch",
+      "role_created": "Created a role",
+      "role_updated": "Updated a role",
+      "role_permissions_changed": "Changed role permissions",
+      "role_deleted": "Deleted a role",
+      "tenant_created": "Created the workspace",
+      "tenant_logo_updated": "Updated the logo",
+      "tenant_logo_removed": "Removed the logo",
+      "tenant_profile_updated": "Updated the business profile",
+      "tenant_settings_updated": "Updated business settings",
+      "user_created": "Added a user",
+      "user_updated": "Updated a user",
+      "user_disabled": "Disabled a user",
+      "user_deleted": "Deleted a user",
+      "user_unlocked": "Unlocked a user",
+      "user_password_reset_by_admin": "Reset a user password",
+      "user_profile_updated": "Updated own profile"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Your business profile, regional defaults and subscription.",
+    "saved": "Settings saved",
+    "tabs": {
+      "workspace": "Business profile",
+      "business": "Preferences",
+      "plan": "Plan & usage"
+    },
+    "logo": {
+      "title": "Logo",
+      "hint": "PNG, JPG or WebP, up to 2 MB. Used on documents and the customer portal.",
+      "upload": "Upload logo",
+      "replace": "Replace",
+      "remove": "Remove logo",
+      "updated": "Logo updated",
+      "removed": "Logo removed",
+      "tooLarge": "The logo must be 2 MB or smaller.",
+      "alt": "{{name}} logo"
+    },
+    "profile": {
+      "title": "Business profile",
+      "description": "Appears on invoices, delivery notes and customer communication.",
+      "name": "Trading name",
+      "legalName": "Registered company name",
+      "tin": "TIN",
+      "tinHint": "Taxpayer Identification Number from TRA or ZRA.",
+      "vrn": "VAT registration number (VRN)",
+      "email": "Business email",
+      "phone": "Business phone",
+      "address": "Address",
+      "city": "City / town",
+      "country": "Country code",
+      "countryHint": "Two letters, e.g. TZ",
+      "website": "Website",
+      "brandColor": "Brand colour",
+      "brandColorHint": "Hex colour used on documents, e.g. #0D9488"
+    },
+    "business": {
+      "regional": "Regional defaults",
+      "regionalDescription": "Used for dates, times and amounts across the workspace.",
+      "currency": "Default currency",
+      "currencies": {
+        "TZS": "Tanzanian shilling (TZS)",
+        "USD": "US dollar (USD)"
+      },
+      "timezone": "Time zone",
+      "locale": "Default language",
+      "localeHint": "For new users and customer documents. Each user can choose their own.",
+      "dateFormat": "Date format",
+      "preview": "Dates will look like: {{date}}",
+      "tax": "Tax & numbering",
+      "taxDescription": "VAT and document number prefixes. Confirm VAT treatment with your tax adviser.",
+      "vatEnabled": "Charge VAT",
+      "vatHint": "Turn on only if your business is VAT-registered.",
+      "vatRate": "VAT rate (%)",
+      "invoicePrefix": "Invoice prefix",
+      "orderPrefix": "Order prefix",
+      "prefixHint": "2–6 letters, e.g. INV",
+      "security": "Security",
+      "securityDescription": "Session policy for everyone in this workspace.",
+      "sessionTimeout": "Sign out after inactivity (minutes)",
+      "sessionTimeoutHint": "Between 15 and 1440 minutes."
+    },
+    "plan": {
+      "none": "No active plan",
+      "price": "{{price}} per month",
+      "trialEnds": "Trial ends on {{date}}.",
+      "users": "Users",
+      "branches": "Branches",
+      "billingNote": "Online subscription payment is not available yet. Contact LinenFlow to change your plan.",
+      "status": {
+        "TRIALING": "Trial",
+        "ACTIVE": "Active",
+        "PAST_DUE": "Payment overdue",
+        "CANCELED": "Cancelled",
+        "EXPIRED": "Expired"
+      },
+      "features": {
+        "customerPortal": "Customer portal",
+        "advancedReports": "Advanced reports",
+        "offlineMode": "Offline mode",
+        "api": "API access"
+      }
+    },
+    "channels": {
+      "title": "Notification channels",
+      "description": "External channels stay off until the platform operator configures a provider.",
+      "enabled": "Enabled",
+      "disabled": "Not configured",
+      "names": {
+        "in_app": "In-app",
+        "email": "Email",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp"
+      },
+      "reasons": {
+        "email": "SMTP is not configured",
+        "sms": "No SMS provider configured",
+        "whatsapp": "WhatsApp Business API is not configured"
+      }
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Your account details and sign-in security.",
+    "saved": "Profile saved",
+    "tabs": {
+      "account": "Account",
+      "security": "Security"
+    },
+    "account": {
+      "title": "Account details",
+      "description": "Your name and phone are visible to your colleagues.",
+      "name": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "emailHint": "Ask an administrator to change your email.",
+      "role": "Role"
+    },
+    "password": {
+      "title": "Password",
+      "description": "Changing your password signs you out on all other devices.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "mismatch": "Passwords don't match",
+      "submit": "Change password",
+      "changed": "Password changed",
+      "otherSessionsSignedOut": "Your other sessions were signed out."
+    },
+    "twoFactor": {
+      "title": "Two-step verification",
+      "description": "Require a code from an authenticator app (such as Google Authenticator or Microsoft Authenticator) when you sign in.",
+      "on": "On",
+      "off": "Off",
+      "enable": "Set up two-step verification",
+      "disable": "Turn off",
+      "enabled": "Two-step verification is on",
+      "disabled": "Two-step verification is off",
+      "setupTitle": "Set up two-step verification",
+      "setupDescription": "Scan the QR code with your authenticator app, then enter the 6-digit code it shows.",
+      "manualEntry": "Can't scan? Enter this key manually:",
+      "qrAlt": "QR code for your authenticator app",
+      "verify": "Verify and turn on",
+      "disableTitle": "Turn off two-step verification?",
+      "disableDescription": "Confirm with your password and a current code. Your account will be less protected."
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "description": "Devices currently signed in to your account.",
+      "current": "This device",
+      "revoke": "Sign out",
+      "revoked": "Session signed out",
+      "lastActive": "active {{when}}",
+      "signedIn": "signed in {{when}}"
+    }
+  },
+  "system": {
+    "backHome": "Back to home",
+    "notFound": {
+      "title": "Page not found",
+      "description": "The page you're looking for doesn't exist or has moved."
+    },
+    "forbidden": {
+      "title": "No access",
+      "description": "Your role doesn't include access to this page. Ask your administrator if you need it."
+    },
+    "portal": {
+      "title": "Customer portal coming soon",
+      "description": "Your account is a customer account. The customer portal is not available yet; your laundry provider will let you know when it is."
+    },
+    "crash": {
+      "title": "Something went wrong",
+      "description": "An unexpected error stopped this page. Reload to try again.",
+      "reload": "Reload page"
+    }
+  }
+}

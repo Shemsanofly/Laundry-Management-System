@@ -231,14 +231,12 @@ describe('plan limits', () => {
       })
     ).id;
     const mk = (i: number) =>
-      s
-        .auth(api().post('/api/v1/users'))
-        .send({
-          name: `U${i}`,
-          email: `u${i}@small.test`,
-          password: 'Passw0rd-long',
-          roleId: role,
-        });
+      s.auth(api().post('/api/v1/users')).send({
+        name: `U${i}`,
+        email: `u${i}@small.test`,
+        password: 'Passw0rd-long',
+        roleId: role,
+      });
     expect((await mk(1)).status).toBe(201);
     expect((await mk(2)).status).toBe(201);
     expect((await mk(3)).status).toBe(402);

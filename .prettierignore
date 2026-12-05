@@ -5,3 +5,4 @@ pnpm-lock.yaml
 apps/api/prisma/migrations
 playwright-report
 test-results
+docs/openapi.json

@@ -1,0 +1,103 @@
+# Security
+
+This document lists the security controls in Phase 1 and what still has to happen before
+LinenFlow handles real customer data. Report vulnerabilities privately to the maintainers; do not
+open public issues for them.
+
+## Controls in place
+
+### Tenant isolation
+
+- Every tenant-owned table has a `tenantId`. Services use `tenantDb(tenantId)`, a Prisma client
+  extension that adds the tenant filter to every read, update and delete and sets `tenantId` on
+  every create, for all tenant-scoped models.
+- Composite foreign keys (`[tenantId, roleId]`, `[tenantId, branchId]`) make cross-tenant
+  references impossible at the database level.
+- The tenant comes from the authenticated session, never from the request body or URL.
+- Integration tests (`apps/api/test/tenant-isolation.test.ts`) try to list, filter, update and
+  delete another tenant's users, roles, branches, settings, sessions and notifications, to assign
+  another tenant's roles and branches, and to sign in to another workspace. Every attempt must
+  fail. They also check the Prisma extension directly, including that every model with a
+  `tenantId` column is registered with it. Playwright repeats the check through the UI and
+  search.
+
+### Authentication and sessions
+
+- Passwords: Argon2id, minimum 10 characters with a letter and a digit. Unknown accounts get a
+  dummy hash comparison to keep timing uniform.
+- Lockout after `LOGIN_MAX_ATTEMPTS` (5) failures for `LOGIN_LOCKOUT_MINUTES` (15). Admins can
+  unlock. Failures and lockouts are audited.
+- Access token: HS256 JWT, 15 minutes, held in memory only by the web app (never in
+  `localStorage`).
+- Refresh token: random, stored hashed, rotated on every use, and sent only as an `HttpOnly`,
+  `Secure` (production), `SameSite=Strict` cookie scoped to `/api/v1/auth`. Reuse of a rotated
+  token revokes the whole session family and notifies the user (there is a 30-second grace
+  window for lost responses).
+- CSRF: double-submit token required on the cookie-authenticated endpoints (refresh, logout).
+- Sessions re-check the user, role and tenant status on every request. Disabling a user,
+  changing a password or resetting it revokes sessions. Workspace idle timeout is configurable.
+- Password reset: single-use hashed token, 30-minute expiry, uniform response whether the
+  account exists or not. The web app removes the token from the address bar.
+- TOTP two-step verification (RFC 6238). The secret is encrypted with AES-256-GCM
+  (`ENCRYPTION_KEY`) and code replay is blocked.
+
+### Authorization
+
+- Permissions are `resource.action` keys enforced by the API on every route (`authorize` runs
+  before validation, so unauthorised callers learn nothing from validation errors).
+- The UI hides what a user cannot do, but this is a convenience only. Tests call every protected
+  route with under-privileged tokens (`apps/api/test/permissions.test.ts`).
+- Escalation guards: non-owners cannot grant permissions they do not hold, assign roles above
+  their own, or modify owners. The owner role is protected and the last owner cannot be removed.
+  Users cannot change their own role or disable themselves.
+- Branch-restricted users only see and assign their branches.
+- Plan limits (users, branches) are enforced server-side.
+
+### Input, output and transport
+
+- All bodies, queries and params are validated with Zod. JSON bodies are capped at 1 MB.
+- Uploads: the type comes from magic bytes (PNG, JPEG, WebP only), never the file name or the
+  client's MIME type. Files are stored outside the web root and served only through
+  HMAC-signed, expiring URLs.
+- CSV exports neutralise spreadsheet formula injection.
+- Helmet security headers and a strict CSP on the API. nginx sends CSP (no inline scripts),
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Permissions-Policy` for the SPA.
+- CORS allow-list (`CORS_ORIGINS`). Production refuses to start without secrets or with
+  `COOKIE_SECURE=false`.
+- Rate limits: global (1500 / 5 min / IP), login (30 / 15 min), password reset and sign-up
+  (10 / hour).
+
+### Logging and audit
+
+- pino structured logs redact authorization headers, cookies, CSRF tokens, passwords, hashes and
+  tokens. Request IDs are returned to clients (`X-Request-Id`) and shown in error toasts.
+- Security-relevant actions are written to the tenant's audit log with actor, IP, user agent,
+  request ID and a redacted field diff. Audit entries cannot be edited or deleted through the
+  API.
+
+### Supply chain and runtime
+
+- Lockfile-pinned dependencies (`pnpm install --frozen-lockfile` in CI and Docker).
+- Containers run as non-root users (`node` and nginx-unprivileged). The database is not
+  published to the host.
+
+## Pre-production checklist
+
+Do not put real customer data on LinenFlow until each item is done and signed off:
+
+- [ ] Independent security review and penetration test of the API and web app
+- [ ] `pnpm audit` or an equivalent dependency scan in CI, with a triage process
+- [ ] Container image scanning (e.g. Trivy) in CI
+- [ ] TLS everywhere (HTTPS proxy in front of `web`, HSTS verified), `COOKIE_SECURE=true`
+- [ ] Unique, generated secrets in a secret manager. `ENCRYPTION_KEY` is backed up separately
+      from database backups.
+- [ ] `SWAGGER_ENABLED=false` on public deployments, unless it is behind authentication
+- [ ] Shared rate-limit store (Redis) if more than one API instance runs; the default store is
+      per process
+- [ ] Database user with least privilege (the compose file already uses a non-root user) and
+      encrypted backups tested by restore ([BACKUP_RESTORE.md](./BACKUP_RESTORE.md))
+- [ ] Log shipping and alerting (e.g. on `auth.refresh_token_reuse` and `auth.account_locked`)
+- [ ] Load test of login, refresh and list endpoints at the expected peak
+- [ ] Data-protection review for Tanzania's Personal Data Protection Act (2022) and the client
+      contracts. LinenFlow does not claim compliance on its own.
+- [ ] Incident response runbook and contact list

@@ -8,7 +8,8 @@
  *   pnpm db:seed
  */
 import { DEFAULT_ROLES } from '@linenflow/shared';
-import { PrismaClient, Prisma } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+import { seedDefaultPlans } from '../src/lib/default-plans.js';
 import { hashPassword } from '../src/lib/password.js';
 import { syncPermissionCatalog } from '../src/lib/permission-sync.js';
 import { provisionTenant } from '../src/modules/tenant/provisioning.js';
@@ -16,42 +17,6 @@ import { provisionTenant } from '../src/modules/tenant/provisioning.js';
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'LinenFlow#2026';
 const isProduction = process.env.NODE_ENV === 'production';
-
-const PLANS: Prisma.SubscriptionPlanCreateInput[] = [
-  {
-    code: 'starter',
-    name: 'Starter',
-    description: 'One branch and a small team getting started with digital operations.',
-    currency: 'USD',
-    monthlyPrice: new Prisma.Decimal('49.00'),
-    maxBranches: 1,
-    maxUsers: 10,
-    features: { customerPortal: false, advancedReports: false, offlineMode: true, api: false },
-    sortOrder: 1,
-  },
-  {
-    code: 'professional',
-    name: 'Professional',
-    description: 'Multi-branch laundries serving hotels and resorts.',
-    currency: 'USD',
-    monthlyPrice: new Prisma.Decimal('149.00'),
-    maxBranches: 5,
-    maxUsers: 50,
-    features: { customerPortal: true, advancedReports: true, offlineMode: true, api: false },
-    sortOrder: 2,
-  },
-  {
-    code: 'enterprise',
-    name: 'Enterprise',
-    description: 'Large operations with custom limits and integrations.',
-    currency: 'USD',
-    monthlyPrice: new Prisma.Decimal('399.00'),
-    maxBranches: 50,
-    maxUsers: 500,
-    features: { customerPortal: true, advancedReports: true, offlineMode: true, api: true },
-    sortOrder: 3,
-  },
-];
 
 const ROLE_USERS: Record<
   string,
@@ -97,9 +62,7 @@ const ROLE_USERS: Record<
 };
 
 async function seedPlans() {
-  for (const plan of PLANS) {
-    await prisma.subscriptionPlan.upsert({ where: { code: plan.code }, update: {}, create: plan });
-  }
+  await seedDefaultPlans(prisma);
 }
 
 async function seedPlatformAdmin() {

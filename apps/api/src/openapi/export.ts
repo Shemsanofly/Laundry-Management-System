@@ -1,7 +1,11 @@
 /** Writes the OpenAPI document to docs/openapi.json (run: pnpm --filter @linenflow/api openapi:export). */
 import { writeFileSync } from 'node:fs';
-import { createApp } from '../app.js';
-import { generateOpenApiDocument } from './registry.js';
+
+// Generating the document never touches the database; a placeholder URL satisfies config parsing.
+process.env.DATABASE_URL ??= 'mysql://openapi-export@127.0.0.1:3306/unused';
+
+const { createApp } = await import('../app.js');
+const { generateOpenApiDocument } = await import('./registry.js');
 
 createApp(); // registers all routes in the OpenAPI registry
 const target = new URL('../../../../docs/openapi.json', import.meta.url);

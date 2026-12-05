@@ -1,0 +1,160 @@
+# Deployment
+
+This guide covers the Docker Compose stack in `docker-compose.prod.yml`: MySQL 8.4, the API and
+the web front end (nginx). It targets a single VM or container host. Read
+[SECURITY.md](./SECURITY.md) before you put real data on a deployment.
+
+```
+Internet ──HTTPS──▶ TLS proxy / load balancer ──HTTP──▶ web (nginx :8080) ──▶ api (:4000) ──▶ mysql
+                    (Caddy, Traefik, cloud LB…)          SPA + /api proxy       Express           not published
+```
+
+## Requirements
+
+- Docker Engine 24+ with Compose v2
+- 2 vCPU, 4 GB RAM and 20 GB disk to start (MySQL and uploads grow with use)
+- A DNS name and a TLS-terminating reverse proxy. Cookies are `Secure` in production, so the app
+  does not work over plain HTTP.
+
+## First deployment
+
+1. Clone the repository on the host and create the settings file:
+
+   ```bash
+   cp .env.production.example .env.production && chmod 600 .env.production
+   ```
+
+2. Fill in every value. Generate each secret separately:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+   - `JWT_ACCESS_SECRET` and `FILE_SIGNING_SECRET`: `openssl rand -hex 32`.
+   - `ENCRYPTION_KEY`: `openssl rand -base64 32` (exactly 32 bytes). Store a copy outside the
+     host. If you lose it, users must set up two-step verification again.
+   - `MYSQL_ROOT_PASSWORD` and `MYSQL_PASSWORD`: `openssl rand -base64 24`.
+   - `APP_URL`: the public HTTPS origin, for example `https://laundry.example.com`. It is also the
+     only allowed CORS origin.
+
+   The API refuses to start if a secret is missing or too short.
+
+3. Build and start:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+   ```
+
+   At start-up the API container:
+   1. applies pending migrations (`prisma migrate deploy`)
+   2. syncs the permission catalog and the default plans (`dist/scripts/bootstrap.js`, idempotent;
+      it never creates demo data)
+   3. starts the server as the unprivileged `node` user
+
+4. Check health:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production ps
+   ```
+
+   ```bash
+   curl -fsS http://127.0.0.1:8080/api/v1/health/ready
+   ```
+
+5. Point your TLS proxy at `http://<host>:${WEB_PORT}` (8080 by default). A minimal Caddyfile:
+
+   ```
+   laundry.example.com {
+     reverse_proxy 127.0.0.1:8080
+   }
+   ```
+
+   The proxy must pass `X-Forwarded-For` and `X-Forwarded-Proto` and allow WebSocket upgrades
+   (`/api/v1/realtime`). `TRUST_PROXY_HOPS` counts the proxies in front of the API: nginx in the
+   web container (1) plus your TLS proxy (1) = 2. If you add a CDN or a second load balancer,
+   raise it. A wrong value either lets clients spoof their IP (too high) or makes every request
+   share one rate-limit bucket (too low).
+
+## Creating workspaces
+
+With `ALLOW_PUBLIC_SIGNUP=false` (the default), operators create each laundry's workspace and
+owner account with the CLI. The password comes from an environment variable so it stays out of
+shell history and process listings:
+
+```bash
+read -rs OWNER_PASSWORD && export OWNER_PASSWORD
+```
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -e OWNER_PASSWORD api node dist/scripts/create-workspace.js --name "Zanzibar Linen Services" --workspace zanzibar-linen --owner-name "Khamis Suleiman" --owner-email owner@example.com --plan professional
+```
+
+Plans: `starter`, `professional` and `enterprise`. `--trial-days` overrides `TRIAL_DAYS`. Ask the
+owner to change the password and turn on two-step verification at first sign-in.
+
+**Do not run the demo seed (`pnpm db:seed`) on a production database.** It creates accounts
+with a published password.
+
+## Email
+
+Email (password reset links) stays off until `SMTP_HOST` is set. With it off, the "forgot
+password" screen still answers uniformly, but no message is sent: an admin resets the password
+from **Users** instead. After you configure SMTP, restart the API and request a reset to your
+own account to confirm delivery. The plan page shows the email channel status.
+
+SMS, WhatsApp and payment providers are not implemented in Phase 1 and show as unavailable.
+
+## Upgrades
+
+```bash
+git pull
+```
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+1. Take a database backup first ([BACKUP_RESTORE.md](./BACKUP_RESTORE.md)).
+2. Migrations run automatically when the new API container starts. Migrations are written to be
+   additive. To roll back, restore the backup and deploy the previous version; do not edit the
+   `_prisma_migrations` table by hand.
+3. The web container serves `index.html` with `no-cache` and hashed assets as immutable, so users
+   get the new front end on their next navigation.
+
+## Operations
+
+| Task            | Command                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Logs (JSON)     | `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f api`                                |
+| Liveness        | `GET /api/v1/health/live`                                                                                         |
+| Readiness (DB)  | `GET /api/v1/health/ready`                                                                                        |
+| Restart API     | `docker compose -f docker-compose.prod.yml --env-file .env.production restart api`                                |
+| Open a DB shell | `docker compose -f docker-compose.prod.yml --env-file .env.production exec mysql mysql -u linenflow -p linenflow` |
+
+Logs are JSON on stdout (pino) with request IDs. Ship them to your log platform with the Docker
+logging driver of your choice; passwords, tokens and cookies are redacted before they are
+written.
+
+## Scaling notes
+
+The API is stateless apart from two things you must address before running more than one
+replica:
+
+- **Rate limits** use an in-process store. With several replicas, each one counts separately.
+  Use a shared store (for example Redis) first.
+- **Socket.IO** needs the Redis adapter (or sticky sessions) to deliver events across replicas.
+
+Uploaded files live on the `uploads` volume. Several API replicas need shared storage
+(NFS or, later, the S3-compatible adapter).
+
+## Verification status
+
+The API image was built and run end to end during development: migrations applied, the
+permission catalog synced, the health check passed, it ran as a non-root user and set Secure
+cookies. The web image builds in CI (`docker` job) but was not run end to end in the
+development sandbox, because the nginx base image could not be pulled there. Run the stack in a
+staging environment before the first production deployment.

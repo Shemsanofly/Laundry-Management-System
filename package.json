@@ -36,6 +36,12 @@
     "typescript-eslint": "^8.46.0"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "esbuild", "@node-rs/argon2"]
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "@node-rs/argon2"
+    ]
   }
 }

@@ -45,11 +45,25 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/web/public/**/*.js'],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+  },
+  {
+    files: ['**/*.mjs', 'apps/web/e2e/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ['apps/web/src/components/ui/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
-    files: ['**/*.config.{js,ts}', 'apps/api/prisma/**/*.ts', 'apps/api/src/openapi/export.ts'],
+    files: [
+      '**/*.config.{js,ts}',
+      'apps/api/prisma/**/*.ts',
+      'apps/api/src/openapi/export.ts',
+      'apps/api/src/scripts/**/*.ts',
+      '**/*.mjs',
+    ],
     rules: { 'no-console': 'off' },
   },
   prettier,

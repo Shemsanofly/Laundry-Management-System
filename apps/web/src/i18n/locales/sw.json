@@ -1,0 +1,661 @@
+{
+  "nav": {
+    "main": "Urambazaji mkuu",
+    "breadcrumbs": "Njia ya ukurasa",
+    "collapse": "Kunja upau wa pembeni",
+    "expand": "Panua upau wa pembeni",
+    "openMenu": "Fungua menyu",
+    "skipToContent": "Ruka hadi maudhui",
+    "userMenu": "Menyu ya akaunti",
+    "signOut": "Toka",
+    "profile": "Wasifu wangu",
+    "home": "Mwanzo",
+    "notifications": "Arifa",
+    "users": "Watumiaji",
+    "roles": "Majukumu na ruhusa",
+    "branches": "Matawi",
+    "auditLog": "Kumbukumbu za ukaguzi",
+    "settings": "Mipangilio",
+    "group": {
+      "workspace": "Eneo la kazi",
+      "administration": "Utawala"
+    }
+  },
+  "common": {
+    "back": "Rudi",
+    "cancel": "Ghairi",
+    "clearFilters": "Futa vichujio",
+    "confirm": "Thibitisha",
+    "copied": "Imenakiliwa",
+    "copy": "Nakili",
+    "delete": "Futa",
+    "discard": "Achana nayo",
+    "loading": "Inapakia…",
+    "moreActions": "Vitendo zaidi",
+    "offline": "Nje ya mtandao",
+    "open": "Fungua",
+    "retry": "Jaribu tena",
+    "saveChanges": "Hifadhi mabadiliko",
+    "search": "Tafuta",
+    "searching": "Inatafuta…",
+    "tryDifferentFilters": "Jaribu vichujio vingine au uvifute.",
+    "unsavedChanges": "Una mabadiliko ambayo hayajahifadhiwa",
+    "unsavedTitle": "Achana na mabadiliko ambayo hayajahifadhiwa?",
+    "unsavedDescription": "Mabadiliko yako kwenye ukurasa huu yatapotea.",
+    "viewAll": "Tazama yote"
+  },
+  "errors": {
+    "forbidden": "Huna ruhusa ya kufanya hivi.",
+    "generic": "Hitilafu imetokea. Tafadhali jaribu tena.",
+    "languageNotSaved": "Lugha imebadilishwa, lakini haikuweza kuhifadhiwa kwenye wasifu wako.",
+    "loadFailed": "Imeshindikana kupakia"
+  },
+  "table": {
+    "bulkActions": "Vitendo vya pamoja",
+    "next": "Ukurasa unaofuata",
+    "previous": "Ukurasa uliopita",
+    "range": "{{from}}–{{to}} kati ya {{total}}",
+    "selectAll": "Chagua safu zote za ukurasa huu",
+    "selectRow": "Chagua safu",
+    "selected_one": "{{count}} imechaguliwa",
+    "selected_other": "{{count}} zimechaguliwa"
+  },
+  "theme": {
+    "label": "Mandhari",
+    "light": "Mwanga",
+    "dark": "Giza",
+    "system": "Kama mfumo"
+  },
+  "language": {
+    "label": "Lugha"
+  },
+  "command": {
+    "title": "Paleti ya amri",
+    "description": "Tafuta kurasa, watu na vitendo",
+    "placeholder": "Tafuta kurasa, watumiaji, matawi, majukumu…",
+    "trigger": "Tafuta…",
+    "noResults": "Hakuna matokeo.",
+    "pages": "Kurasa",
+    "results": "Rekodi",
+    "actions": "Vitendo",
+    "themeLight": "Badili kwenda mandhari ya mwanga",
+    "themeDark": "Badili kwenda mandhari ya giza",
+    "themeSystem": "Tumia mandhari ya mfumo",
+    "languageEn": "Badili kwenda Kiingereza",
+    "languageSw": "Badili kwenda Kiswahili",
+    "type": {
+      "user": "Mtumiaji",
+      "branch": "Tawi",
+      "role": "Jukumu"
+    }
+  },
+  "shortcuts": {
+    "title": "Njia za mkato za kibodi",
+    "description": "Fanya kazi haraka bila kuacha kibodi.",
+    "palette": "Fungua paleti ya amri",
+    "sidebar": "Kunja au panua upau wa pembeni",
+    "help": "Onyesha njia za mkato",
+    "goTo": "Nenda {{page}}"
+  },
+  "auth": {
+    "backToLogin": "Rudi kwenye kuingia",
+    "signOut": "Toka",
+    "passwordPolicy": "Angalau herufi 10, ikiwemo herufi na namba.",
+    "fields": {
+      "companyName": "Jina la biashara ya dobi",
+      "confirmPassword": "Thibitisha nenosiri",
+      "email": "Barua pepe",
+      "newPassword": "Nenosiri jipya",
+      "password": "Nenosiri",
+      "phone": "Simu (si lazima)",
+      "workspace": "Eneo la kazi",
+      "workspaceHint": "Jina fupi la biashara yako la kuingilia, mf. zanzibar-linen",
+      "yourName": "Jina lako kamili"
+    },
+    "login": {
+      "title": "Ingia kwenye LinenFlow",
+      "subtitle": "Karibu tena. Weka eneo lako la kazi na taarifa za akaunti.",
+      "submit": "Ingia",
+      "forgot": "Umesahau nenosiri?",
+      "noAccount": "Mgeni kwa LinenFlow?",
+      "createWorkspace": "Fungua eneo la kazi"
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "Eneo la kazi, barua pepe au nenosiri si sahihi.",
+      "ACCOUNT_LOCKED": "Majaribio mengi yameshindwa. Akaunti yako imefungwa kwa muda — jaribu tena baada ya dakika chache au mwombe msimamizi aifungue.",
+      "ACCOUNT_DISABLED": "Akaunti hii imezimwa. Wasiliana na msimamizi wako.",
+      "TENANT_SUSPENDED": "Eneo hili la kazi limesimamishwa. Wasiliana na huduma kwa wateja ya LinenFlow.",
+      "RATE_LIMITED": "Maombi mengi mno. Subiri kidogo kisha ujaribu tena."
+    },
+    "twoFactor": {
+      "title": "Uthibitisho wa hatua mbili",
+      "subtitle": "Weka namba 6 kutoka kwenye programu yako ya uthibitisho.",
+      "code": "Namba ya uthibitisho",
+      "verify": "Thibitisha"
+    },
+    "forgot": {
+      "title": "Weka upya nenosiri lako",
+      "subtitle": "Weka eneo la kazi na barua pepe. Kama akaunti ipo, tutatuma kiungo cha kuweka upya.",
+      "submit": "Tuma kiungo",
+      "sentTitle": "Angalia barua pepe yako",
+      "sentBody": "Kama akaunti inalingana, kiungo cha kuweka upya kinatumwa. Kitaisha baada ya dakika 30. Kama barua pepe haijawekwa kwa eneo hili la kazi, mwombe msimamizi wako akuwekee nenosiri jipya."
+    },
+    "reset": {
+      "title": "Chagua nenosiri jipya",
+      "submit": "Weka nenosiri jipya",
+      "done": "Nenosiri limesasishwa. Ingia kwa nenosiri jipya.",
+      "invalidTitle": "Kiungo hiki si halali",
+      "invalidBody": "Kiungo hakipo, kimeshatumika au kimeisha muda.",
+      "requestNew": "Omba kiungo kipya"
+    },
+    "signup": {
+      "title": "Fungua eneo lako la kazi",
+      "subtitle": "Andaa LinenFlow kwa biashara yako ya dobi. Utakuwa mmiliki.",
+      "submit": "Fungua eneo la kazi",
+      "haveAccount": "Tayari una eneo la kazi?",
+      "taken": "Jina hili la eneo la kazi tayari limechukuliwa.",
+      "trialNote": "Inajumuisha kipindi cha majaribio bure. Hatukusanyi taarifa za malipo.",
+      "workspaceHint": "Herufi ndogo, namba na vistari. Timu yako hutumia jina hili kuingia."
+    },
+    "marketing": {
+      "headline": "Endesha dobi lako la kibiashara kwa uhakika.",
+      "point1": "Fuatilia kila kipande cha kitani tangu kukusanywa hadi kufikishwa.",
+      "point2": "Mpe kila mfanyakazi ruhusa anazohitaji tu.",
+      "point3": "Imejengwa kwa hoteli, hoteli za kitalii na hospitali za Zanzibar na Tanzania."
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Habari za asubuhi, {{name}}",
+      "afternoon": "Habari za mchana, {{name}}",
+      "evening": "Habari za jioni, {{name}}"
+    },
+    "subtitle": "Haya ndiyo yanayoendelea {{workspace}}.",
+    "trial_one": "Majaribio: siku {{count}} imebaki",
+    "trial_other": "Majaribio: siku {{count}} zimebaki",
+    "limitedAccess": "Jukumu lako linakupa ruhusa kwenye moduli fulani tu. Tumia menyu kuanza.",
+    "statsLabel": "Muhtasari wa eneo la kazi",
+    "stats": {
+      "activeUsers": "Watumiaji hai",
+      "branches": "Matawi",
+      "roles": "Majukumu",
+      "twoFactor": "Uthibitisho wa hatua mbili",
+      "disabled_one": "{{count}} amezimwa",
+      "disabled_other": "{{count}} wamezimwa",
+      "locked_one": "{{count}} amefungiwa",
+      "locked_other": "{{count}} wamefungiwa"
+    },
+    "setup": {
+      "title": "Kamilisha maandalizi",
+      "description": "Hatua chache kuandaa eneo lako la kazi kwa ajili ya timu.",
+      "profile": "Kamilisha wasifu wa biashara",
+      "logo": "Pakia nembo yako",
+      "team": "Ongeza timu yako",
+      "twoFactor": "Washa uthibitisho wa hatua mbili"
+    },
+    "activity": {
+      "title": "Shughuli za hivi karibuni",
+      "description": "Mabadiliko ya karibuni kwenye eneo la kazi",
+      "empty": "Bado hakuna shughuli.",
+      "noAccess": "Jukumu lako haliwezi kuona kumbukumbu za ukaguzi."
+    }
+  },
+  "notifications": {
+    "title": "Arifa",
+    "description": "Tahadhari za usalama na taarifa za akaunti na eneo la kazi.",
+    "all": "Zote",
+    "unread": "Hazijasomwa",
+    "markAllRead": "Weka zote kama zimesomwa",
+    "markRead": "Weka kama imesomwa",
+    "empty": "Huna arifa mpya",
+    "emptyHint": "Arifa mpya zitaonekana hapa.",
+    "viewAll": "Tazama arifa zote",
+    "open_one": "Arifa ({{count}} haijasomwa)",
+    "open_other": "Arifa ({{count}} hazijasomwa)"
+  },
+  "users": {
+    "title": "Watumiaji",
+    "description": "Watu wanaoweza kuingia kwenye eneo hili la kazi, majukumu yao na matawi yao.",
+    "add": "Ongeza mtumiaji",
+    "addDescription": "Fungua akaunti ya mfanyakazi na umpe nenosiri la awali kwa usalama.",
+    "create": "Fungua mtumiaji",
+    "created": "{{name}} ameongezwa",
+    "shareCredentials": "Mpe jina la eneo la kazi, barua pepe na nenosiri la awali ana kwa ana au kwa njia salama.",
+    "saved": "Mabadiliko ya {{name}} yamehifadhiwa",
+    "searchPlaceholder": "Tafuta jina au barua pepe",
+    "anyStatus": "Hali yoyote",
+    "anyRole": "Jukumu lolote",
+    "anyBranch": "Tawi lolote",
+    "allBranches": "Matawi yote",
+    "allBranchesHint": "pamoja na matawi yajayo",
+    "selectRole": "Chagua jukumu",
+    "never": "Hajawahi",
+    "empty": "Bado hakuna watumiaji",
+    "emptyDescription": "Ongeza timu yako ili waweze kuingia.",
+    "noMatches": "Hakuna watumiaji wanaolingana na vichujio hivi",
+    "twoFactorOn": "Uthibitisho wa hatua mbili umewashwa",
+    "twoFactorOff": "Uthibitisho wa hatua mbili umezimwa",
+    "generatePassword": "Tengeneza nenosiri imara",
+    "passwordHint": "Angalau herufi 10 zenye herufi na namba. Mtumiaji anaweza kulibadilisha baada ya kuingia.",
+    "selfHint": "Hii ni akaunti yako. Tumia Wasifu wangu kubadilisha nenosiri au uthibitisho wa hatua mbili.",
+    "selfRoleHint": "Huwezi kubadilisha jukumu lako mwenyewe.",
+    "enable": "Wezesha",
+    "disable": "Zima",
+    "unlock": "Fungua akaunti",
+    "resetPassword": "Weka nenosiri jipya",
+    "enabled": "{{name}} anaweza kuingia tena",
+    "disabled": "{{name}} amezimwa na kutolewa",
+    "unlocked": "{{name}} amefunguliwa",
+    "deleted": "{{name}} amefutwa",
+    "enableTitle": "Mwezeshe {{name}}?",
+    "disableTitle": "Mzime {{name}}?",
+    "disableDescription": "Atatolewa kwenye vifaa vyote na hataweza kuingia hadi awezeshwe tena. Historia yake inahifadhiwa.",
+    "deleteTitle": "Mfute {{name}}?",
+    "deleteDescription": "Akaunti itaondolewa na kutolewa. Rekodi alizounda zinabaki kwenye historia ya ukaguzi.",
+    "bulkEnableTitle_one": "Mwezeshe mtumiaji {{count}}?",
+    "bulkEnableTitle_other": "Wawezeshe watumiaji {{count}}?",
+    "bulkDisableTitle_one": "Mzime mtumiaji {{count}}?",
+    "bulkDisableTitle_other": "Wazime watumiaji {{count}}?",
+    "bulkDisableDescription": "Watumiaji waliochaguliwa watatolewa kwenye vifaa vyote. Akaunti yako haitaguswa.",
+    "bulkUpdated_one": "Mtumiaji {{count}} amesasishwa",
+    "bulkUpdated_other": "Watumiaji {{count}} wamesasishwa",
+    "bulkFailed_one": "Mtumiaji {{count}} hakuweza kusasishwa",
+    "bulkFailed_other": "Watumiaji {{count}} hawakuweza kusasishwa",
+    "resetPasswordTitle": "Weka nenosiri jipya kwa {{name}}",
+    "resetPasswordDescription": "Weka nenosiri jipya. Atatolewa kwenye vipindi vyote.",
+    "passwordReset": "Nenosiri la {{name}} limewekwa upya",
+    "passwordResetHint": "Mpe nenosiri jipya kwa njia salama.",
+    "fields": {
+      "name": "Jina",
+      "email": "Barua pepe",
+      "phone": "Simu",
+      "jobTitle": "Cheo",
+      "role": "Jukumu",
+      "branches": "Matawi",
+      "status": "Hali",
+      "lastLogin": "Aliingia mwisho",
+      "created": "Aliundwa",
+      "initialPassword": "Nenosiri la awali",
+      "newPassword": "Nenosiri jipya"
+    },
+    "status": {
+      "ACTIVE": "Hai",
+      "INVITED": "Amealikwa",
+      "DISABLED": "Amezimwa",
+      "locked": "Amefungiwa"
+    }
+  },
+  "roles": {
+    "title": "Majukumu na ruhusa",
+    "description": "Dhibiti kile kila jukumu linaweza kuona na kufanya. Mabadiliko yanaanza kwenye ombi linalofuata.",
+    "detailCrumb": "Jukumu",
+    "add": "Jukumu jipya",
+    "addDescription": "Unda jukumu maalum, kisha chagua ruhusa zake.",
+    "create": "Unda jukumu",
+    "created": "Jukumu \"{{name}}\" limeundwa",
+    "saved": "Jukumu \"{{name}}\" limehifadhiwa",
+    "deleted": "Jukumu \"{{name}}\" limefutwa",
+    "deleteTitle": "Futa jukumu \"{{name}}\"?",
+    "deleteDescription": "Ni majukumu yasiyo na watumiaji hai tu yanayoweza kufutwa.",
+    "back": "Majukumu yote",
+    "empty": "Bado hakuna majukumu",
+    "protected": "Linalindwa",
+    "system": "Chaguo-msingi",
+    "custom": "Maalum",
+    "portal": "Lango la wateja",
+    "noDescription": "Hakuna maelezo",
+    "userCount_one": "Mtumiaji {{count}}",
+    "userCount_other": "Watumiaji {{count}}",
+    "permissionCount_one": "Ruhusa {{count}}",
+    "permissionCount_other": "Ruhusa {{count}}",
+    "viewUsers": "Tazama watumiaji",
+    "protectedHint": "Jukumu la Mmiliki wa Biashara lina ruhusa zote kila wakati na haliwezi kubadilishwa, ili eneo la kazi lisijifungie nje.",
+    "escalationHint": "Unaweza kutoa ruhusa ambazo jukumu lako linazo tu.",
+    "namePlaceholder": "mf. Msimamizi wa zamu ya usiku",
+    "copyFrom": "Anza na",
+    "copyFromHint": "Inanakili ruhusa za jukumu lingine kama mwanzo.",
+    "startBlank": "Bila ruhusa",
+    "fields": {
+      "name": "Jina la jukumu",
+      "description": "Maelezo"
+    },
+    "matrix": {
+      "resource": "Eneo",
+      "toggleAll": "Ruhusa zote za {{resource}}",
+      "cannotGrant": "Jukumu lako halina ruhusa hii, kwa hiyo huwezi kuitoa"
+    }
+  },
+  "permissions": {
+    "actions": {
+      "view": "Kuona",
+      "view_assigned": "Kuona alizopewa",
+      "create": "Kuunda",
+      "edit": "Kuhariri",
+      "approve": "Kuidhinisha",
+      "export": "Kuhamisha",
+      "delete": "Kufuta"
+    },
+    "modules": {
+      "overview": "Muhtasari",
+      "customers": "Wateja",
+      "operations": "Uendeshaji",
+      "logistics": "Usafirishaji",
+      "inventory": "Stoo na ununuzi",
+      "finance": "Fedha",
+      "people": "Wafanyakazi",
+      "administration": "Utawala",
+      "portal": "Lango la wateja"
+    },
+    "resources": {
+      "dashboard": "Dashibodi",
+      "reports": "Ripoti",
+      "customers": "Wateja",
+      "contracts": "Mikataba",
+      "pricing": "Orodha za bei",
+      "orders": "Oda",
+      "linen_tracking": "Ufuatiliaji wa kitani",
+      "production": "Uzalishaji",
+      "machines": "Mashine",
+      "quality": "Udhibiti wa ubora",
+      "logistics": "Ukusanyaji na ufikishaji",
+      "vehicles": "Magari",
+      "inventory": "Stoo",
+      "suppliers": "Wasambazaji",
+      "purchase_orders": "Oda za ununuzi",
+      "invoices": "Ankara",
+      "payments": "Malipo",
+      "expenses": "Matumizi",
+      "employees": "Wafanyakazi",
+      "users": "Watumiaji",
+      "roles": "Majukumu na ruhusa",
+      "branches": "Matawi",
+      "settings": "Mipangilio",
+      "audit_logs": "Kumbukumbu za ukaguzi",
+      "portal": "Ufikiaji wa lango"
+    }
+  },
+  "branches": {
+    "title": "Matawi",
+    "description": "Maeneo ya dobi lako. Watumiaji wanaweza kuruhusiwa matawi fulani tu.",
+    "add": "Ongeza tawi",
+    "addDescription": "Idadi ya matawi inategemea kifurushi chako.",
+    "editDescription": "Sasisha taarifa za tawi au lisimamishe.",
+    "create": "Unda tawi",
+    "created": "Tawi {{name}} limeundwa",
+    "saved": "Tawi {{name}} limehifadhiwa",
+    "deleted": "Tawi {{name}} limefutwa",
+    "deleteTitle": "Futa tawi {{name}}?",
+    "deleteDescription": "Tawi lenye watumiaji haliwezi kufutwa; lisimamishe badala yake.",
+    "empty": "Bado hakuna matawi",
+    "active": "Hai",
+    "inactive": "Limesimamishwa",
+    "activeHint": "Matawi yaliyosimamishwa yanabaki kwenye historia lakini hayatumiki kwa kazi mpya.",
+    "fields": {
+      "code": "Msimbo",
+      "name": "Jina",
+      "location": "Mahali",
+      "address": "Anwani",
+      "city": "Mji",
+      "phone": "Simu",
+      "email": "Barua pepe",
+      "users": "Watumiaji",
+      "status": "Hali",
+      "active": "Hai"
+    }
+  },
+  "audit": {
+    "title": "Kumbukumbu za ukaguzi",
+    "description": "Rekodi ya kuingia na mabadiliko yote kwenye eneo hili la kazi.",
+    "export": "Hamisha CSV",
+    "anyAction": "Shughuli zote",
+    "from": "Kuanzia",
+    "to": "Hadi",
+    "empty": "Bado hakuna shughuli zilizorekodiwa",
+    "noMatches": "Hakuna shughuli zinazolingana na vichujio hivi",
+    "noChanges": "Hakuna mabadiliko ya sehemu yaliyorekodiwa kwa tukio hili.",
+    "fields": {
+      "when": "Lini",
+      "actor": "Nani",
+      "action": "Kitendo",
+      "actionKey": "Ufunguo wa tukio",
+      "entity": "Rekodi",
+      "ip": "Anwani ya IP",
+      "device": "Kifaa",
+      "requestId": "Kitambulisho cha ombi",
+      "changes": "Mabadiliko"
+    },
+    "groups": {
+      "auth": "Kuingia na usalama",
+      "user": "Watumiaji",
+      "role": "Majukumu",
+      "branch": "Matawi",
+      "tenant": "Mipangilio ya eneo la kazi",
+      "audit_log": "Uhamishaji wa kumbukumbu"
+    },
+    "entities": {
+      "user": "Mtumiaji",
+      "role": "Jukumu",
+      "branch": "Tawi",
+      "tenant": "Eneo la kazi",
+      "session": "Kipindi",
+      "audit_log": "Kumbukumbu"
+    },
+    "actor": {
+      "USER": "Mtumiaji",
+      "SYSTEM": "Mfumo",
+      "PLATFORM": "Huduma ya LinenFlow",
+      "ANONYMOUS": "Mgeni asiyejulikana"
+    },
+    "actions": {
+      "audit_log_exported": "Alihamisha kumbukumbu za ukaguzi",
+      "auth_account_locked": "Akaunti ilifungwa baada ya majaribio yaliyoshindwa",
+      "auth_login": "Aliingia",
+      "auth_login_failed": "Jaribio la kuingia lilishindwa",
+      "auth_logout": "Alitoka",
+      "auth_password_changed": "Alibadilisha nenosiri",
+      "auth_password_reset": "Aliweka nenosiri jipya kwa kiungo",
+      "auth_password_reset_requested": "Aliomba kuweka nenosiri jipya",
+      "auth_refresh_token_reuse": "Kuzuia matumizi ya tokeni ya kipindi iliyoibiwa",
+      "auth_session_revoked": "Alitoa kipindi",
+      "auth_2fa_enabled": "Aliwasha uthibitisho wa hatua mbili",
+      "auth_2fa_disabled": "Alizima uthibitisho wa hatua mbili",
+      "branch_created": "Aliunda tawi",
+      "branch_updated": "Alisasisha tawi",
+      "branch_deleted": "Alifuta tawi",
+      "role_created": "Aliunda jukumu",
+      "role_updated": "Alisasisha jukumu",
+      "role_permissions_changed": "Alibadilisha ruhusa za jukumu",
+      "role_deleted": "Alifuta jukumu",
+      "tenant_created": "Aliunda eneo la kazi",
+      "tenant_logo_updated": "Alisasisha nembo",
+      "tenant_logo_removed": "Aliondoa nembo",
+      "tenant_profile_updated": "Alisasisha wasifu wa biashara",
+      "tenant_settings_updated": "Alisasisha mipangilio ya biashara",
+      "user_created": "Aliongeza mtumiaji",
+      "user_updated": "Alisasisha mtumiaji",
+      "user_disabled": "Alimzima mtumiaji",
+      "user_deleted": "Alifuta mtumiaji",
+      "user_unlocked": "Alimfungua mtumiaji",
+      "user_password_reset_by_admin": "Aliweka nenosiri jipya la mtumiaji",
+      "user_profile_updated": "Alisasisha wasifu wake"
+    }
+  },
+  "settings": {
+    "title": "Mipangilio",
+    "description": "Wasifu wa biashara, mipangilio ya kikanda na usajili.",
+    "saved": "Mipangilio imehifadhiwa",
+    "tabs": {
+      "workspace": "Wasifu wa biashara",
+      "business": "Mapendeleo",
+      "plan": "Kifurushi na matumizi"
+    },
+    "logo": {
+      "title": "Nembo",
+      "hint": "PNG, JPG au WebP, hadi MB 2. Inatumika kwenye nyaraka na lango la wateja.",
+      "upload": "Pakia nembo",
+      "replace": "Badilisha",
+      "remove": "Ondoa nembo",
+      "updated": "Nembo imesasishwa",
+      "removed": "Nembo imeondolewa",
+      "tooLarge": "Nembo lazima iwe MB 2 au chini.",
+      "alt": "Nembo ya {{name}}"
+    },
+    "profile": {
+      "title": "Wasifu wa biashara",
+      "description": "Inaonekana kwenye ankara, hati za ufikishaji na mawasiliano na wateja.",
+      "name": "Jina la biashara",
+      "legalName": "Jina rasmi la kampuni",
+      "tin": "TIN",
+      "tinHint": "Namba ya Utambulisho wa Mlipakodi kutoka TRA au ZRA.",
+      "vrn": "Namba ya usajili wa VAT (VRN)",
+      "email": "Barua pepe ya biashara",
+      "phone": "Simu ya biashara",
+      "address": "Anwani",
+      "city": "Mji",
+      "country": "Msimbo wa nchi",
+      "countryHint": "Herufi mbili, mf. TZ",
+      "website": "Tovuti",
+      "brandColor": "Rangi ya chapa",
+      "brandColorHint": "Rangi ya hex kwa nyaraka, mf. #0D9488"
+    },
+    "business": {
+      "regional": "Mipangilio ya kikanda",
+      "regionalDescription": "Inatumika kwa tarehe, saa na kiasi kwenye eneo lote la kazi.",
+      "currency": "Sarafu ya msingi",
+      "currencies": {
+        "TZS": "Shilingi ya Tanzania (TZS)",
+        "USD": "Dola ya Marekani (USD)"
+      },
+      "timezone": "Saa za eneo",
+      "locale": "Lugha ya msingi",
+      "localeHint": "Kwa watumiaji wapya na nyaraka za wateja. Kila mtumiaji anaweza kuchagua yake.",
+      "dateFormat": "Muundo wa tarehe",
+      "preview": "Tarehe zitaonekana hivi: {{date}}",
+      "tax": "Kodi na namba",
+      "taxDescription": "VAT na viambishi vya namba za nyaraka. Thibitisha utaratibu wa VAT na mshauri wako wa kodi.",
+      "vatEnabled": "Toza VAT",
+      "vatHint": "Washa tu kama biashara yako imesajiliwa kwa VAT.",
+      "vatRate": "Kiwango cha VAT (%)",
+      "invoicePrefix": "Kiambishi cha ankara",
+      "orderPrefix": "Kiambishi cha oda",
+      "prefixHint": "Herufi 2–6, mf. INV",
+      "security": "Usalama",
+      "securityDescription": "Sera ya vipindi kwa kila mtu kwenye eneo hili la kazi.",
+      "sessionTimeout": "Toa baada ya kutotumika (dakika)",
+      "sessionTimeoutHint": "Kati ya dakika 15 na 1440."
+    },
+    "plan": {
+      "none": "Hakuna kifurushi hai",
+      "price": "{{price}} kwa mwezi",
+      "trialEnds": "Majaribio yanaisha tarehe {{date}}.",
+      "users": "Watumiaji",
+      "branches": "Matawi",
+      "billingNote": "Malipo ya usajili mtandaoni bado hayapatikani. Wasiliana na LinenFlow kubadilisha kifurushi.",
+      "status": {
+        "TRIALING": "Majaribio",
+        "ACTIVE": "Hai",
+        "PAST_DUE": "Malipo yamechelewa",
+        "CANCELED": "Imesitishwa",
+        "EXPIRED": "Imeisha"
+      },
+      "features": {
+        "customerPortal": "Lango la wateja",
+        "advancedReports": "Ripoti za kina",
+        "offlineMode": "Kazi bila mtandao",
+        "api": "Ufikiaji wa API"
+      }
+    },
+    "channels": {
+      "title": "Njia za arifa",
+      "description": "Njia za nje zinabaki zimezimwa hadi mwendeshaji aweke mtoa huduma.",
+      "enabled": "Imewashwa",
+      "disabled": "Haijawekwa",
+      "names": {
+        "in_app": "Ndani ya programu",
+        "email": "Barua pepe",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp"
+      },
+      "reasons": {
+        "email": "SMTP haijawekwa",
+        "sms": "Hakuna mtoa huduma wa SMS",
+        "whatsapp": "WhatsApp Business API haijawekwa"
+      }
+    }
+  },
+  "profile": {
+    "title": "Wasifu wangu",
+    "description": "Taarifa za akaunti yako na usalama wa kuingia.",
+    "saved": "Wasifu umehifadhiwa",
+    "tabs": {
+      "account": "Akaunti",
+      "security": "Usalama"
+    },
+    "account": {
+      "title": "Taarifa za akaunti",
+      "description": "Jina na simu yako vinaonekana kwa wenzako.",
+      "name": "Jina kamili",
+      "phone": "Simu",
+      "email": "Barua pepe",
+      "emailHint": "Mwombe msimamizi abadilishe barua pepe yako.",
+      "role": "Jukumu"
+    },
+    "password": {
+      "title": "Nenosiri",
+      "description": "Kubadilisha nenosiri kunakutoa kwenye vifaa vingine vyote.",
+      "current": "Nenosiri la sasa",
+      "new": "Nenosiri jipya",
+      "confirm": "Thibitisha nenosiri jipya",
+      "mismatch": "Manenosiri hayalingani",
+      "submit": "Badilisha nenosiri",
+      "changed": "Nenosiri limebadilishwa",
+      "otherSessionsSignedOut": "Vipindi vyako vingine vimetolewa."
+    },
+    "twoFactor": {
+      "title": "Uthibitisho wa hatua mbili",
+      "description": "Hitaji namba kutoka programu ya uthibitisho (kama Google Authenticator au Microsoft Authenticator) unapoingia.",
+      "on": "Imewashwa",
+      "off": "Imezimwa",
+      "enable": "Andaa uthibitisho wa hatua mbili",
+      "disable": "Zima",
+      "enabled": "Uthibitisho wa hatua mbili umewashwa",
+      "disabled": "Uthibitisho wa hatua mbili umezimwa",
+      "setupTitle": "Andaa uthibitisho wa hatua mbili",
+      "setupDescription": "Changanua msimbo wa QR kwa programu yako ya uthibitisho, kisha weka namba 6 inazoonyesha.",
+      "manualEntry": "Huwezi kuchanganua? Weka ufunguo huu mwenyewe:",
+      "qrAlt": "Msimbo wa QR kwa programu ya uthibitisho",
+      "verify": "Thibitisha na uwashe",
+      "disableTitle": "Zima uthibitisho wa hatua mbili?",
+      "disableDescription": "Thibitisha kwa nenosiri lako na namba ya sasa. Akaunti yako itakuwa na ulinzi mdogo."
+    },
+    "sessions": {
+      "title": "Vipindi hai",
+      "description": "Vifaa vilivyoingia kwenye akaunti yako kwa sasa.",
+      "current": "Kifaa hiki",
+      "revoke": "Toa",
+      "revoked": "Kipindi kimetolewa",
+      "lastActive": "kilitumika {{when}}",
+      "signedIn": "kiliingia {{when}}"
+    }
+  },
+  "system": {
+    "backHome": "Rudi mwanzo",
+    "notFound": {
+      "title": "Ukurasa haupatikani",
+      "description": "Ukurasa unaoutafuta haupo au umehamishwa."
+    },
+    "forbidden": {
+      "title": "Huna ruhusa",
+      "description": "Jukumu lako halijumuishi ukurasa huu. Mwombe msimamizi kama unauhitaji."
+    },
+    "portal": {
+      "title": "Lango la wateja linakuja hivi karibuni",
+      "description": "Akaunti yako ni ya mteja. Lango la wateja bado halipatikani; mtoa huduma wako wa dobi atakujulisha likiwa tayari."
+    },
+    "crash": {
+      "title": "Hitilafu imetokea",
+      "description": "Hitilafu isiyotarajiwa imesimamisha ukurasa huu. Pakia upya kujaribu tena.",
+      "reload": "Pakia upya"
+    }
+  }
+}

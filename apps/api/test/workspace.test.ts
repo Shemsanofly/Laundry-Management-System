@@ -123,14 +123,12 @@ describe('users & roles management', () => {
     expect(created.body).toMatchObject({ email: 'neema@example.test', phone: '+255773000111' });
     expect(created.body.branches).toHaveLength(1);
 
-    const dup = await owner
-      .auth(api().post('/api/v1/users'))
-      .send({
-        name: 'Dup',
-        email: 'neema@example.test',
-        password: 'Neema-pass-123',
-        roleId: recept.id,
-      });
+    const dup = await owner.auth(api().post('/api/v1/users')).send({
+      name: 'Dup',
+      email: 'neema@example.test',
+      password: 'Neema-pass-123',
+      roleId: recept.id,
+    });
     expect(dup.status).toBe(409);
 
     const s = await login(t.slug, 'neema@example.test', 'Neema-pass-123');
@@ -143,14 +141,12 @@ describe('users & roles management', () => {
     expect((await owner.auth(api().delete(`/api/v1/users/${created.body.id}`))).status).toBe(204);
     expect((await owner.auth(api().get(`/api/v1/users/${created.body.id}`))).status).toBe(404);
     // Email can be reused after deletion.
-    const again = await owner
-      .auth(api().post('/api/v1/users'))
-      .send({
-        name: 'Neema 2',
-        email: 'neema@example.test',
-        password: 'Neema-pass-123',
-        roleId: recept.id,
-      });
+    const again = await owner.auth(api().post('/api/v1/users')).send({
+      name: 'Neema 2',
+      email: 'neema@example.test',
+      password: 'Neema-pass-123',
+      roleId: recept.id,
+    });
     expect(again.status).toBe(201);
 
     const trail = await owner.auth(api().get(`/api/v1/audit-logs?entityId=${created.body.id}`));

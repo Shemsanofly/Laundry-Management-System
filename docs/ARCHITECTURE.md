@@ -491,7 +491,8 @@ erDiagram
 │   │   │   ├── modules/<module>/  *.routes.ts · *.service.ts · *.schemas.ts (one folder per domain)
 │   │   │   ├── integrations/      adapters: email (SMTP | disabled), storage (local disk), …
 │   │   │   ├── realtime/          Socket.IO server, tenant rooms, event emitters
-│   │   │   └── openapi/           OpenAPI registry & document generation
+│   │   │   ├── openapi/           OpenAPI registry & document generation
+│   │   │   └── scripts/           bootstrap (migrations-time catalog sync), create-workspace CLI
 │   │   └── test/                  Vitest + Supertest integration tests (real MySQL)
 │   └── web/                       React SPA (back office, driver views, portal, platform)
 │       ├── src/
@@ -520,7 +521,8 @@ See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for tokens and component rules. Summa
   as the single primary action colour, slate neutrals, and semantic accents (emerald success,
   amber warning, rose danger, sky info). Status colours are reserved for status.
 - **Type:** Inter (variable) with tabular numerals for all figures; 14 px base in data views.
-- **Layout:** collapsible sidebar (icon rail at ≤ 1280 px), top bar with breadcrumbs, ⌘K command
+- **Layout:** collapsible sidebar (icon rail, remembered per device; slide-over menu below 1024 px),
+  top bar with breadcrumbs, ⌘K command
   palette, notification bell and user menu. Content max-width only on forms.
 - **Motion:** 120–200 ms ease-out for overlays and list changes via Framer Motion; respects
   `prefers-reduced-motion`.
