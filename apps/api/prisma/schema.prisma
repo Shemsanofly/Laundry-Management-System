@@ -136,43 +136,62 @@ model Tenant {
   priceLists      PriceList[]
   customers       Customer[]
   vehicles        Vehicle[]
+  inventoryItems  InventoryItem[]
+  suppliers       Supplier[]
+  expenses        Expense[]
+  departments     Department[]
 }
 
 model TenantSettings {
-  tenantId              String   @id
-  defaultCurrency       String   @default("TZS") @db.Char(3)
-  timezone              String   @default("Africa/Dar_es_Salaam") @db.VarChar(64)
-  locale                String   @default("en") @db.VarChar(5)
-  dateFormat            String   @default("dd/MM/yyyy") @db.VarChar(20)
+  tenantId                String   @id
+  defaultCurrency         String   @default("TZS") @db.Char(3)
+  timezone                String   @default("Africa/Dar_es_Salaam") @db.VarChar(64)
+  locale                  String   @default("en") @db.VarChar(5)
+  dateFormat              String   @default("dd/MM/yyyy") @db.VarChar(20)
   /// VAT is disabled until the business confirms it is VAT-registered.
-  vatEnabled            Boolean  @default(false)
-  vatRatePercent        Decimal  @default(18.00) @db.Decimal(5, 2)
-  invoicePrefix         String   @default("INV") @db.VarChar(6)
-  orderPrefix           String   @default("ORD") @db.VarChar(6)
-  sessionTimeoutMinutes Int      @default(480)
-  updatedAt             DateTime @updatedAt
+  vatEnabled              Boolean  @default(false)
+  vatRatePercent          Decimal  @default(18.00) @db.Decimal(5, 2)
+  invoicePrefix           String   @default("INV") @db.VarChar(6)
+  orderPrefix             String   @default("ORD") @db.VarChar(6)
+  sessionTimeoutMinutes   Int      @default(480)
+  /// Utility tariffs in TZS, used only for *estimated* batch energy and water costs.
+  electricityTariffPerKwh Decimal? @db.Decimal(10, 2)
+  waterTariffPerM3        Decimal? @db.Decimal(10, 2)
+  updatedAt               DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
 
 model Branch {
-  id        String   @id @default(cuid())
-  tenantId  String
-  code      String   @db.VarChar(12)
-  name      String   @db.VarChar(120)
-  address   String?  @db.VarChar(255)
-  city      String?  @db.VarChar(80)
-  phone     String?  @db.VarChar(20)
-  email     String?  @db.VarChar(191)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(cuid())
+  tenantId      String
+  code          String   @db.VarChar(12)
+  name          String   @db.VarChar(120)
+  address       String?  @db.VarChar(255)
+  city          String?  @db.VarChar(80)
+  phone         String?  @db.VarChar(20)
+  email         String?  @db.VarChar(191)
+  /// Daily production target in kg (washed).
+  dailyTargetKg Decimal? @db.Decimal(9, 2)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  users    UserBranch[]
-  orders   LaundryOrder[]
-  runs     DeliveryRun[]
-  invoices Invoice[]
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users           UserBranch[]
+  orders          LaundryOrder[]
+  runs            DeliveryRun[]
+  invoices        Invoice[]
+  machines        Machine[]
+  batches         ProductionBatch[]
+  stockLevels     StockLevel[]
+  stockMovements  StockMovement[]
+  purchaseOrders  PurchaseOrder[]
+  expenses        Expense[]
+  utilityReadings UtilityReading[]
+  employees       Employee[]
+  shifts          Shift[]
+  attendance      AttendanceRecord[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
@@ -290,6 +309,7 @@ model User {
   uploadedAttachments Attachment[]         @relation("AttachmentUploader")
   orderStatusChanges  OrderStatusHistory[]
   driverRuns          DeliveryRun[]        @relation("RunDriver")
+  employee            Employee?
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
@@ -722,15 +742,17 @@ model LaundryOrder {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  branch        Branch               @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
-  customer      Customer             @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
-  location      CustomerLocation?    @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  invoice       Invoice?             @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  branch        Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  customer      Customer               @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  location      CustomerLocation?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  invoice       Invoice?               @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   history       OrderStatusHistory[]
   countEvents   LinenCountEvent[]
   discrepancies Discrepancy[]
   stops         DeliveryStop[]
+  batches       ProductionBatchOrder[]
+  inspections   QualityInspection[]
 
   @@unique([tenantId, orderNumber])
   @@unique([tenantId, id])
@@ -1074,4 +1096,632 @@ model PaymentAllocation {
 
   @@unique([paymentId, invoiceId])
   @@index([tenantId, invoiceId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Equipment & maintenance (Phase 3)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum MachineType {
+  WASHER
+  DRYER
+  IRONER
+  BOILER
+  PUMP
+  GENERATOR
+  OTHER
+}
+
+enum MachineStatus {
+  OPERATIONAL
+  UNDER_MAINTENANCE
+  BROKEN_DOWN
+  RETIRED
+}
+
+model Machine {
+  id                      String        @id @default(cuid())
+  tenantId                String
+  branchId                String
+  code                    String        @db.VarChar(20)
+  name                    String        @db.VarChar(120)
+  type                    MachineType
+  status                  MachineStatus @default(OPERATIONAL)
+  /// Rated load per cycle (washers, dryers, ironers).
+  capacityKg              Decimal?      @db.Decimal(8, 2)
+  /// Typical cycle length; batches running longer than this are flagged as delayed.
+  cycleMinutes            Int?
+  /// Rated electrical power. Used only for *estimated* energy use.
+  powerKw                 Decimal?      @db.Decimal(8, 2)
+  /// Typical water use per cycle. Used only for *estimated* water use.
+  waterLitresPerCycle     Decimal?      @db.Decimal(8, 1)
+  manufacturer            String?       @db.VarChar(80)
+  model                   String?       @db.VarChar(80)
+  serialNumber            String?       @db.VarChar(80)
+  purchaseDate            DateTime?     @db.Date
+  /// Hour-meter reading; completed batches add their run time.
+  operatingHours          Decimal       @default(0) @db.Decimal(10, 1)
+  maintenanceIntervalDays Int?
+  nextMaintenanceDue      DateTime?     @db.Date
+  notes                   String?       @db.VarChar(1000)
+  version                 Int           @default(1)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  branch      Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  maintenance MaintenanceRecord[]
+  batches     ProductionBatch[]
+  expenses    Expense[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, type])
+  @@index([tenantId, nextMaintenanceDue])
+}
+
+enum MaintenanceType {
+  SCHEDULED
+  BREAKDOWN
+  INSPECTION
+}
+
+enum MaintenanceStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model MaintenanceRecord {
+  id              String            @id @default(cuid())
+  tenantId        String
+  machineId       String
+  type            MaintenanceType
+  status          MaintenanceStatus @default(OPEN)
+  title           String            @db.VarChar(160)
+  description     String?           @db.VarChar(2000)
+  scheduledFor    DateTime?         @db.Date
+  reportedAt      DateTime          @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  /// Minutes the machine was out of service (breakdowns from the report, other work from the start).
+  downtimeMinutes Int?
+  /// Repair or service cost in TZS; completing with a cost records an expense.
+  cost            Decimal?          @db.Decimal(14, 2)
+  performedBy     String?           @db.VarChar(120)
+  resolution      String?           @db.VarChar(1000)
+  reportedById    String?
+  completedById   String?
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  machine Machine  @relation(fields: [tenantId, machineId], references: [tenantId, id], onDelete: Restrict)
+  expense Expense?
+
+  @@unique([tenantId, id])
+  @@index([tenantId, machineId, reportedAt])
+  @@index([tenantId, status])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Production & quality control (Phase 3)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum BatchStage {
+  WASH
+  DRY
+  IRON
+}
+
+enum BatchStatus {
+  PLANNED
+  RUNNING
+  COMPLETED
+  CANCELLED
+}
+
+/// One machine load at one production stage.
+model ProductionBatch {
+  id              String      @id @default(cuid())
+  tenantId        String
+  branchId        String
+  batchNumber     String      @db.VarChar(30)
+  stage           BatchStage
+  status          BatchStatus @default(PLANNED)
+  machineId       String?
+  /// Employee running the load.
+  operatorId      String?
+  programme       String?     @db.VarChar(80)
+  /// Measured load weight; required to start the batch.
+  weightKg        Decimal?    @db.Decimal(9, 2)
+  isRewash        Boolean     @default(false)
+  plannedStartAt  DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  /// Copied from the machine's cycle length when the batch starts.
+  expectedMinutes Int?
+  /// Read from the machine's own meter, when it has one (measured).
+  energyKwh       Decimal?    @db.Decimal(10, 2)
+  waterLitres     Decimal?    @db.Decimal(10, 1)
+  notes           String?     @db.VarChar(1000)
+  createdById     String?
+  startedById     String?
+  completedById   String?
+  version         Int         @default(1)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  branch    Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  machine   Machine?               @relation(fields: [machineId], references: [id], onDelete: Restrict)
+  operator  Employee?              @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+  orders    ProductionBatchOrder[]
+  movements StockMovement[]
+
+  @@unique([tenantId, batchNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, stage])
+  @@index([tenantId, branchId, completedAt])
+  @@index([machineId, status])
+}
+
+model ProductionBatchOrder {
+  id       String   @id @default(cuid())
+  tenantId String
+  batchId  String
+  orderId  String
+  /// This order's share of the load in kg. When missing, costs are split by estimated weight.
+  weightKg Decimal? @db.Decimal(9, 2)
+  pieces   Int?
+
+  batch ProductionBatch @relation(fields: [tenantId, batchId], references: [tenantId, id], onDelete: Cascade)
+  order LaundryOrder    @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([batchId, orderId])
+  @@index([tenantId, orderId])
+}
+
+enum InspectionResult {
+  PASSED
+  FAILED
+}
+
+model QualityInspection {
+  id              String           @id @default(cuid())
+  tenantId        String
+  orderId         String
+  result          InspectionResult
+  /// Checklist answers: [{ key, passed, note }].
+  checklist       Json
+  piecesInspected Int?
+  /// False when the count at inspection differs from the received count.
+  countMatches    Boolean?
+  stainedPieces   Int              @default(0)
+  damagedPieces   Int              @default(0)
+  /// Pieces sent back to washing (failed inspections).
+  rewashPieces    Int              @default(0)
+  notes           String?          @db.VarChar(1000)
+  inspectorId     String?
+  /// Passed inspections release the order to packing once approved.
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  order LaundryOrder @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, orderId])
+  @@index([tenantId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Inventory & purchasing (Phase 3)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum InventoryCategory {
+  DETERGENT
+  BLEACH
+  SOFTENER
+  CHEMICAL
+  PACKAGING
+  BAGS
+  SPARE_PART
+  OTHER
+}
+
+enum StockUnit {
+  KG
+  LITRE
+  PIECE
+  BOX
+  ROLL
+}
+
+model InventoryItem {
+  id           String            @id @default(cuid())
+  tenantId     String
+  sku          String            @db.VarChar(30)
+  name         String            @db.VarChar(120)
+  category     InventoryCategory
+  unit         StockUnit
+  description  String?           @db.VarChar(500)
+  /// Default reorder level for branches that have not set their own.
+  reorderLevel Decimal?          @db.Decimal(14, 3)
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  levels    StockLevel[]
+  movements StockMovement[]
+  poLines   PurchaseOrderLine[]
+
+  @@unique([tenantId, sku])
+  @@unique([tenantId, id])
+  @@index([tenantId, isActive, name])
+}
+
+/// Current quantity and weighted-average cost of one item at one branch (derived from the ledger).
+model StockLevel {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  itemId             String
+  branchId           String
+  quantity           Decimal   @default(0) @db.Decimal(14, 3)
+  averageCost        Decimal   @default(0) @db.Decimal(14, 4)
+  reorderLevel       Decimal?  @db.Decimal(14, 3)
+  /// Set when a low-stock alert is sent; cleared when stock is back above the reorder level.
+  lowStockNotifiedAt DateTime?
+  version            Int       @default(1)
+  updatedAt          DateTime  @updatedAt
+
+  item   InventoryItem @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  branch Branch        @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, itemId, branchId])
+  @@index([tenantId, branchId])
+}
+
+enum StockMovementType {
+  OPENING
+  RECEIPT
+  CONSUMPTION
+  ADJUSTMENT
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+/// Append-only stock ledger. Rows are never updated or deleted; mistakes are reversed by adjustments.
+model StockMovement {
+  id             String            @id @default(cuid())
+  tenantId       String
+  itemId         String
+  branchId       String
+  type           StockMovementType
+  /// Signed: positive into stock, negative out of stock.
+  quantity       Decimal           @db.Decimal(14, 3)
+  unitCost       Decimal           @db.Decimal(14, 4)
+  /// Signed value of the movement in TZS.
+  totalCost      Decimal           @db.Decimal(14, 2)
+  balanceAfter   Decimal           @db.Decimal(14, 3)
+  reason         String?           @db.VarChar(255)
+  batchId        String?
+  goodsReceiptId String?
+  /// Pairs the two sides of a transfer between branches.
+  transferRef    String?           @db.VarChar(40)
+  createdById    String?
+  createdAt      DateTime          @default(now())
+
+  item         InventoryItem    @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  branch       Branch           @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  batch        ProductionBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  goodsReceipt GoodsReceipt?    @relation(fields: [goodsReceiptId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, itemId, branchId, createdAt])
+  @@index([tenantId, type, createdAt])
+  @@index([batchId])
+}
+
+model Supplier {
+  id               String   @id @default(cuid())
+  tenantId         String
+  code             String   @db.VarChar(20)
+  name             String   @db.VarChar(160)
+  contactName      String?  @db.VarChar(120)
+  email            String?  @db.VarChar(191)
+  phone            String?  @db.VarChar(20)
+  address          String?  @db.VarChar(255)
+  tin              String?  @db.VarChar(32)
+  paymentTermsDays Int      @default(30)
+  notes            String?  @db.VarChar(1000)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  purchaseOrders PurchaseOrder[]
+  expenses       Expense[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, id])
+  @@index([tenantId, isActive, name])
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+/// Purchase orders are in TZS, the currency stock is valued in.
+model PurchaseOrder {
+  id           String              @id @default(cuid())
+  tenantId     String
+  poNumber     String              @db.VarChar(30)
+  supplierId   String
+  branchId     String
+  status       PurchaseOrderStatus @default(DRAFT)
+  orderDate    DateTime            @db.Date
+  expectedDate DateTime?           @db.Date
+  total        Decimal             @default(0) @db.Decimal(14, 2)
+  notes        String?             @db.VarChar(1000)
+  createdById  String?
+  approvedById String?
+  approvedAt   DateTime?
+  cancelledAt  DateTime?
+  version      Int                 @default(1)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  supplier Supplier            @relation(fields: [tenantId, supplierId], references: [tenantId, id], onDelete: Restrict)
+  branch   Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  lines    PurchaseOrderLine[]
+  receipts GoodsReceipt[]
+
+  @@unique([tenantId, poNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, status])
+  @@index([tenantId, supplierId])
+}
+
+model PurchaseOrderLine {
+  id               String  @id @default(cuid())
+  tenantId         String
+  purchaseOrderId  String
+  itemId           String
+  quantityOrdered  Decimal @db.Decimal(14, 3)
+  quantityReceived Decimal @default(0) @db.Decimal(14, 3)
+  unitCost         Decimal @db.Decimal(14, 4)
+  lineTotal        Decimal @db.Decimal(14, 2)
+  sortOrder        Int     @default(0)
+
+  purchaseOrder PurchaseOrder      @relation(fields: [tenantId, purchaseOrderId], references: [tenantId, id], onDelete: Cascade)
+  item          InventoryItem      @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  receiptLines  GoodsReceiptLine[]
+
+  @@unique([tenantId, id])
+  @@index([purchaseOrderId])
+}
+
+model GoodsReceipt {
+  id              String   @id @default(cuid())
+  tenantId        String
+  receiptNumber   String   @db.VarChar(30)
+  purchaseOrderId String
+  receivedAt      DateTime
+  /// Supplier's delivery note or invoice number.
+  supplierRef     String?  @db.VarChar(60)
+  notes           String?  @db.VarChar(500)
+  receivedById    String?
+  createdAt       DateTime @default(now())
+
+  purchaseOrder PurchaseOrder      @relation(fields: [tenantId, purchaseOrderId], references: [tenantId, id], onDelete: Restrict)
+  lines         GoodsReceiptLine[]
+  movements     StockMovement[]
+
+  @@unique([tenantId, receiptNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, purchaseOrderId])
+}
+
+model GoodsReceiptLine {
+  id        String  @id @default(cuid())
+  tenantId  String
+  receiptId String
+  poLineId  String
+  quantity  Decimal @db.Decimal(14, 3)
+
+  receipt GoodsReceipt      @relation(fields: [tenantId, receiptId], references: [tenantId, id], onDelete: Cascade)
+  poLine  PurchaseOrderLine @relation(fields: [tenantId, poLineId], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([receiptId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Expenses & utilities (Phase 3)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum ExpenseCategory {
+  ELECTRICITY
+  WATER
+  FUEL
+  RENT
+  SALARIES
+  MAINTENANCE
+  SUPPLIES
+  TRANSPORT
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Operating costs in TZS. Only approved expenses count in cost reports.
+model Expense {
+  id              String          @id @default(cuid())
+  tenantId        String
+  expenseNumber   String          @db.VarChar(30)
+  branchId        String?
+  category        ExpenseCategory
+  description     String          @db.VarChar(255)
+  amount          Decimal         @db.Decimal(14, 2)
+  expenseDate     DateTime        @db.Date
+  supplierId      String?
+  machineId       String?
+  maintenanceId   String?         @unique
+  paymentMethod   PaymentMethod?
+  reference       String?         @db.VarChar(80)
+  notes           String?         @db.VarChar(1000)
+  status          ExpenseStatus   @default(PENDING)
+  submittedById   String?
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectionReason String?         @db.VarChar(255)
+  version         Int             @default(1)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch      Branch?            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  supplier    Supplier?          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  machine     Machine?           @relation(fields: [machineId], references: [id], onDelete: SetNull)
+  maintenance MaintenanceRecord? @relation(fields: [maintenanceId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, expenseNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, expenseDate])
+  @@index([tenantId, category, expenseDate])
+}
+
+enum UtilityType {
+  ELECTRICITY
+  WATER
+}
+
+/// A meter reading (kWh or m³). Consumption is the difference between consecutive readings.
+model UtilityReading {
+  id          String      @id @default(cuid())
+  tenantId    String
+  branchId    String
+  type        UtilityType
+  readingDate DateTime    @db.Date
+  meterValue  Decimal     @db.Decimal(14, 2)
+  notes       String?     @db.VarChar(255)
+  createdById String?
+  createdAt   DateTime    @default(now())
+
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, branchId, type, readingDate])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// People: employees, shifts & attendance (Phase 3)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Department {
+  id          String   @id @default(cuid())
+  tenantId    String
+  code        String   @db.VarChar(20)
+  name        String   @db.VarChar(120)
+  description String?  @db.VarChar(255)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employees Employee[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, id])
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// A member of staff. Not every employee has a LinenFlow login; `userId` links those who do.
+model Employee {
+  id             String         @id @default(cuid())
+  tenantId       String
+  employeeNumber String         @db.VarChar(20)
+  name           String         @db.VarChar(120)
+  phone          String?        @db.VarChar(20)
+  email          String?        @db.VarChar(191)
+  jobTitle       String?        @db.VarChar(80)
+  departmentId   String?
+  branchId       String
+  userId         String?        @unique
+  hireDate       DateTime?      @db.Date
+  status         EmployeeStatus @default(ACTIVE)
+  /// Hourly cost to the business, used to *estimate* labour cost from attendance.
+  hourlyCost     Decimal?       @db.Decimal(10, 2)
+  notes          String?        @db.VarChar(1000)
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  department Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  branch     Branch             @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  user       User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  shifts     Shift[]
+  attendance AttendanceRecord[]
+  batches    ProductionBatch[]
+
+  @@unique([tenantId, employeeNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, status])
+}
+
+model Shift {
+  id          String   @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  branchId    String
+  startsAt    DateTime
+  endsAt      DateTime
+  /// Station or task for the shift, e.g. "Washers" or "Ironing".
+  task        String?  @db.VarChar(80)
+  notes       String?  @db.VarChar(255)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee   Employee          @relation(fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Cascade)
+  branch     Branch            @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  attendance AttendanceRecord?
+
+  @@unique([tenantId, id])
+  @@index([tenantId, startsAt])
+  @@index([tenantId, employeeId, startsAt])
+}
+
+/// Clock-in and clock-out recorded by a supervisor (no biometric or device integration).
+model AttendanceRecord {
+  id           String    @id @default(cuid())
+  tenantId     String
+  employeeId   String
+  branchId     String
+  shiftId      String?   @unique
+  clockInAt    DateTime
+  clockOutAt   DateTime?
+  notes        String?   @db.VarChar(255)
+  recordedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  employee Employee @relation(fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Cascade)
+  branch   Branch   @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  shift    Shift?   @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, clockInAt])
+  @@index([tenantId, employeeId, clockInAt])
 }

@@ -117,6 +117,13 @@ export const branchCreateSchema = z.object({
   phone: tzPhoneSchema.nullable().optional(),
   email: emailSchema.nullable().optional(),
   isActive: z.boolean().default(true),
+  /** Daily washing target in kg, shown on the production board. */
+  dailyTargetKg: z
+    .string()
+    .trim()
+    .regex(/^\d{1,6}(\.\d{1,2})?$/, 'Enter kilograms with up to 2 decimal places')
+    .nullable()
+    .optional(),
 });
 export type BranchCreateInput = z.input<typeof branchCreateSchema>;
 export const branchUpdateSchema = branchCreateSchema.partial();
@@ -176,6 +183,11 @@ export const tenantProfileUpdateSchema = z.object({
 });
 export type TenantProfileUpdateInput = z.input<typeof tenantProfileUpdateSchema>;
 
+const tariffSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,8}(\.\d{1,2})?$/, 'Enter an amount with up to 2 decimal places');
+
 export const tenantSettingsUpdateSchema = z.object({
   defaultCurrency: z.enum(SUPPORTED_CURRENCIES).optional(),
   timezone: z.string().min(3).max(64).optional(),
@@ -196,5 +208,8 @@ export const tenantSettingsUpdateSchema = z.object({
     .regex(/^[A-Z]{2,6}$/, '2–6 letters')
     .optional(),
   sessionTimeoutMinutes: z.coerce.number().int().min(15).max(1440).optional(),
+  /** Utility tariffs in TZS, used only for estimated batch energy and water costs. */
+  electricityTariffPerKwh: tariffSchema.nullable().optional(),
+  waterTariffPerM3: tariffSchema.nullable().optional(),
 });
 export type TenantSettingsUpdateInput = z.input<typeof tenantSettingsUpdateSchema>;

@@ -21,6 +21,7 @@ export function toBranchDto(b: BranchRow) {
     phone: b.phone,
     email: b.email,
     isActive: b.isActive,
+    dailyTargetKg: b.dailyTargetKg === null ? null : b.dailyTargetKg.toFixed(2),
     userCount: b._count.users,
     createdAt: b.createdAt.toISOString(),
   };
@@ -83,6 +84,7 @@ export async function createBranch(
           phone: input.phone ?? null,
           email: input.email ?? null,
           isActive: input.isActive,
+          dailyTargetKg: input.dailyTargetKg ?? null,
         },
         include: branchInclude,
       });
@@ -130,6 +132,7 @@ export async function updateBranch(
           'phone',
           'email',
           'isActive',
+          'dailyTargetKg',
         ]),
         meta,
       });

@@ -279,6 +279,43 @@ export function BusinessSettingsForm({ tenant }: { tenant: TenantDto }) {
 
         <Card>
           <CardHeader>
+            <CardTitle>{t('settings.business.costing')}</CardTitle>
+            <CardDescription>{t('settings.business.costingDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t('settings.business.electricityTariff')}
+              htmlFor="s-kwh"
+              error={errors.electricityTariffPerKwh?.message}
+              hint={t('settings.business.tariffHint')}
+            >
+              <Input
+                inputMode="decimal"
+                placeholder="—"
+                {...form.register('electricityTariffPerKwh', {
+                  setValueAs: (v: string | null) => (v == null || v.trim() === '' ? null : v),
+                })}
+              />
+            </Field>
+            <Field
+              label={t('settings.business.waterTariff')}
+              htmlFor="s-m3"
+              error={errors.waterTariffPerM3?.message}
+              hint={t('settings.business.tariffHint')}
+            >
+              <Input
+                inputMode="decimal"
+                placeholder="—"
+                {...form.register('waterTariffPerM3', {
+                  setValueAs: (v: string | null) => (v == null || v.trim() === '' ? null : v),
+                })}
+              />
+            </Field>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>{t('settings.business.security')}</CardTitle>
             <CardDescription>{t('settings.business.securityDescription')}</CardDescription>
           </CardHeader>

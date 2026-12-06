@@ -21,7 +21,9 @@
       "administration": "Administration",
       "operations": "Operations",
       "commercial": "Customers & pricing",
-      "finance": "Finance"
+      "finance": "Finance",
+      "supply": "Stock & purchasing",
+      "people": "People"
     },
     "orders": "Orders",
     "logistics": "Collections & deliveries",
@@ -30,7 +32,18 @@
     "catalog": "Services & pricing",
     "invoices": "Invoices",
     "payments": "Payments",
-    "reports": "Reports"
+    "reports": "Reports",
+    "production": "Production",
+    "machines": "Machines",
+    "quality": "Quality control",
+    "inventory": "Inventory",
+    "purchaseOrders": "Purchase orders",
+    "suppliers": "Suppliers",
+    "expenses": "Expenses",
+    "utilities": "Utility meters",
+    "employees": "Employees",
+    "shifts": "Shifts",
+    "attendance": "Attendance"
   },
   "common": {
     "back": "Back",
@@ -411,8 +424,10 @@
       "email": "Email",
       "users": "Users",
       "status": "Status",
-      "active": "Active"
-    }
+      "active": "Active",
+      "dailyTargetKg": "Daily production target (kg)"
+    },
+    "dailyTargetHint": "Shown on the production board. Leave blank for no target."
   },
   "audit": {
     "title": "Audit log",
@@ -638,7 +653,12 @@
       "security": "Security",
       "securityDescription": "Session policy for everyone in this workspace.",
       "sessionTimeout": "Sign out after inactivity (minutes)",
-      "sessionTimeoutHint": "Between 15 and 1440 minutes."
+      "sessionTimeoutHint": "Between 15 and 1440 minutes.",
+      "costing": "Production costing",
+      "costingDescription": "Rates used to cost metered and estimated electricity and water. Leave blank if unknown: costs are then shown as not recorded instead of guessed.",
+      "electricityTariff": "Electricity tariff (TZS per kWh)",
+      "waterTariff": "Water tariff (TZS per m³)",
+      "tariffHint": "Use the rate on your latest utility bill."
     },
     "plan": {
       "none": "No active plan",
@@ -1732,7 +1752,7 @@
   },
   "reports": {
     "title": "Reports",
-    "description": "Sales, receivables, production and linen loss for a period you choose.",
+    "description": "Sales, receivables, production, linen loss and costs for a period you choose.",
     "exportCsv": "Export CSV",
     "period": "Report period",
     "presets": "Quick periods",
@@ -1759,7 +1779,10 @@
       "sales": "Sales",
       "aging": "Receivables aging",
       "production": "Production",
-      "loss": "Linen loss"
+      "loss": "Linen loss",
+      "costPerKg": "Cost per kg",
+      "batchCosts": "Batch costs",
+      "profitability": "Customer profitability"
     },
     "sales": {
       "empty": "No invoices issued in this period",
@@ -1820,6 +1843,136 @@
       "aboveLimit": "Above contract limit",
       "lossRate": "Loss rate",
       "contractMax": "Contract limit"
+    },
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "myBranches": "My branches"
+  },
+  "costing": {
+    "basisKey": "How to read the cost basis",
+    "basis": {
+      "MEASURED": "Measured",
+      "CALCULATED": "Calculated",
+      "ESTIMATED": "Estimated",
+      "ALLOCATED": "Allocated",
+      "MISSING": "Not recorded"
+    },
+    "basisShort": {
+      "MEASURED": "M",
+      "CALCULATED": "C",
+      "ESTIMATED": "E",
+      "ALLOCATED": "A",
+      "MISSING": "–"
+    },
+    "basisHelp": {
+      "MEASURED": "Amounts recorded in LinenFlow: approved expenses and stock consumed at its average cost.",
+      "CALCULATED": "Measured quantities (meter readings, batch meters, attendance hours) multiplied by the rates set for your workspace.",
+      "ESTIMATED": "Worked out from equipment ratings (rated power × run time, litres per cycle), not measured.",
+      "ALLOCATED": "A share of costs that belong to the whole workspace, divided by kilograms washed.",
+      "MISSING": "Nothing was recorded, so this cost is left out of the total."
+    },
+    "basisBarLabel": "Cost by basis: {{parts}}",
+    "component": {
+      "CHEMICALS": "Chemicals",
+      "ELECTRICITY": "Electricity",
+      "WATER": "Water",
+      "LABOUR": "Labour",
+      "MAINTENANCE": "Maintenance",
+      "OVERHEADS": "Overheads"
+    },
+    "sourceName": {
+      "STOCK_LEDGER": "Stock consumed",
+      "EXPENSES": "Approved expenses",
+      "METER_READINGS": "Meter readings × tariff",
+      "BATCH_METERS": "Batch meters × tariff",
+      "MACHINE_RATINGS": "Machine ratings × tariff",
+      "ATTENDANCE": "Attendance × hourly cost",
+      "NONE": "—"
+    },
+    "unit": {
+      "kWh": "{{value}} kWh",
+      "m3": "{{value}} m³",
+      "h": "{{value}} h"
+    },
+    "stockUnit": {
+      "KG": "kg",
+      "LITRE": "L",
+      "PIECE": "pcs",
+      "BOX": "boxes",
+      "ROLL": "rolls"
+    },
+    "stage": {
+      "WASH": "Wash",
+      "DRY": "Dry",
+      "IRON": "Iron"
+    },
+    "shareBasis": {
+      "WEIGHED": "{{percent}}% by weighed load",
+      "ESTIMATED_WEIGHT": "{{percent}}% by estimated weight",
+      "EQUAL": "{{percent}}% (equal share)"
+    },
+    "componentLabel": "Cost",
+    "basisLabel": "Basis",
+    "source": "Source",
+    "quantity": "Quantity",
+    "amount": "Amount",
+    "perKgShort": "Per kg",
+    "total": "Total",
+    "notRecorded": "Not recorded",
+    "rateMissing": "{{components}}: quantities were recorded but no tariff is set, so they are not costed.",
+    "setTariffs": "Set tariffs in Settings",
+    "perKg": {
+      "empty": "No production or costs in this period",
+      "summary": "Cost per kilogram summary",
+      "kgProcessed": "Kilograms washed",
+      "washBatches_one": "{{count}} wash batch",
+      "washBatches_other": "{{count}} wash batches",
+      "costPerKg": "Cost per kg",
+      "totalCost": "{{amount}} in total",
+      "revenuePerKg": "Revenue per kg",
+      "revenue": "{{amount}} invoiced (excl. VAT)",
+      "marginPerKg": "Margin per kg",
+      "measuredPercent": "{{value}}% of cost measured",
+      "breakdown": "Cost breakdown",
+      "allocatedPart": "includes {{amount}} shared with other branches",
+      "noKg": "No wash batches were completed in this period, so there is no cost per kilogram.",
+      "pendingExpenses_one": "{{count}} expense in this period is awaiting approval and is not counted.",
+      "pendingExpenses_other": "{{count}} expenses in this period are awaiting approval and are not counted.",
+      "otherCurrency_one": "{{count}} invoice in another currency is left out of revenue.",
+      "otherCurrency_other": "{{count}} invoices in other currencies are left out of revenue."
+    },
+    "batches": {
+      "empty": "No batches were completed in this period",
+      "summary": "Batch cost summary",
+      "count": "Completed batches",
+      "totalCost": "Batch costs",
+      "batch": "Batch",
+      "rewash": "Rewash",
+      "completed": "Completed",
+      "weight": "Weight",
+      "labourNote": "Batch costs cover chemicals, electricity and water. Labour, maintenance and overheads are reported for the period in Cost per kg.",
+      "detailTitle": "Batch {{number}}",
+      "duration": "{{minutes}} min",
+      "perKgValue": "{{amount}} per kg",
+      "consumption": "Stock consumed",
+      "consumed": "{{quantity}} {{unit}} at {{cost}}",
+      "noConsumption": "No stock was recorded against this batch.",
+      "orders": "Shared among orders",
+      "noOrders": "No orders are linked to this batch."
+    },
+    "profit": {
+      "empty": "No customer revenue or production in this period",
+      "summary": "Customer profitability summary",
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "costSplit": "{{direct}} direct, {{allocated}} allocated",
+      "profit": "Profit",
+      "kg": "Washed",
+      "direct": "Direct cost",
+      "allocated": "Allocated cost",
+      "margin": "Margin",
+      "includesEstimates": "Some of the costs behind these figures are estimated from equipment ratings.",
+      "method": "Revenue is from TZS invoices issued in the period, excluding VAT. Direct cost is each order's share of its batches. The rest of the period's cost is shared by kilograms washed."
     }
   }
 }

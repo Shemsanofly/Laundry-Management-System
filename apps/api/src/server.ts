@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { startMaintenanceReminders } from './jobs/maintenance-reminders.js';
 import { logger } from './lib/logger.js';
 import { syncPermissionCatalog } from './lib/permission-sync.js';
 import { prisma } from './lib/prisma.js';
@@ -16,6 +17,7 @@ async function main() {
   server.keepAliveTimeout = 65_000; // above typical load-balancer idle timeouts
   server.headersTimeout = 66_000;
   initRealtime(server);
+  const stopReminders = startMaintenanceReminders();
 
   server.listen(env.PORT, env.HOST, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'LinenFlow API listening');
@@ -27,6 +29,7 @@ async function main() {
     closing = true;
     logger.info({ signal }, 'shutting down gracefully');
     markShuttingDown();
+    stopReminders();
     const force = setTimeout(() => {
       logger.error('forced shutdown after timeout');
       process.exit(1);

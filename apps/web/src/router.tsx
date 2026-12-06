@@ -5,6 +5,9 @@ import { AppShell } from '@/components/layout/app-shell';
 import { RedirectIfAuthenticated, RequireAuth, RequirePermission } from '@/features/auth/guards';
 import { LoginPage } from '@/features/auth/login-page';
 import { HomePage } from '@/features/home/home-page';
+import { inventoryRoutes } from '@/features/inventory/routes';
+import { peopleRoutes } from '@/features/people/routes';
+import { productionRoutes } from '@/features/production/routes';
 import {
   NotFoundPage,
   PortalUnavailablePage,
@@ -310,6 +313,9 @@ export const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              ...productionRoutes,
+              ...inventoryRoutes,
+              ...peopleRoutes,
               { path: '*', element: <NotFoundPage /> },
             ],
           },

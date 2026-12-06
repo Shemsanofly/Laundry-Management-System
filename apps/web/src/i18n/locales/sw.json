@@ -21,7 +21,9 @@
       "administration": "Utawala",
       "operations": "Uendeshaji",
       "commercial": "Wateja na bei",
-      "finance": "Fedha"
+      "finance": "Fedha",
+      "supply": "Bidhaa na ununuzi",
+      "people": "Wafanyakazi"
     },
     "orders": "Oda",
     "logistics": "Ukusanyaji na usambazaji",
@@ -30,7 +32,18 @@
     "catalog": "Huduma na bei",
     "invoices": "Ankara",
     "payments": "Malipo",
-    "reports": "Ripoti"
+    "reports": "Ripoti",
+    "production": "Uzalishaji",
+    "machines": "Mashine",
+    "quality": "Udhibiti wa ubora",
+    "inventory": "Bidhaa ghalani",
+    "purchaseOrders": "Oda za ununuzi",
+    "suppliers": "Wasambazaji",
+    "expenses": "Matumizi",
+    "utilities": "Mita za huduma",
+    "employees": "Wafanyakazi",
+    "shifts": "Zamu",
+    "attendance": "Mahudhurio"
   },
   "common": {
     "back": "Rudi",
@@ -411,8 +424,10 @@
       "email": "Barua pepe",
       "users": "Watumiaji",
       "status": "Hali",
-      "active": "Hai"
-    }
+      "active": "Hai",
+      "dailyTargetKg": "Lengo la uzalishaji kwa siku (kg)"
+    },
+    "dailyTargetHint": "Huonyeshwa kwenye ubao wa uzalishaji. Acha wazi kama hakuna lengo."
   },
   "audit": {
     "title": "Kumbukumbu za ukaguzi",
@@ -638,7 +653,12 @@
       "security": "Usalama",
       "securityDescription": "Sera ya vipindi kwa kila mtu kwenye eneo hili la kazi.",
       "sessionTimeout": "Toa baada ya kutotumika (dakika)",
-      "sessionTimeoutHint": "Kati ya dakika 15 na 1440."
+      "sessionTimeoutHint": "Kati ya dakika 15 na 1440.",
+      "costing": "Gharama za uzalishaji",
+      "costingDescription": "Viwango vinavyotumika kukokotoa gharama za umeme na maji zilizopimwa au kukadiriwa. Acha wazi kama huvijui: gharama zitaonyeshwa kuwa hazijarekodiwa badala ya kubashiriwa.",
+      "electricityTariff": "Bei ya umeme (TZS kwa kWh)",
+      "waterTariff": "Bei ya maji (TZS kwa m³)",
+      "tariffHint": "Tumia bei iliyo kwenye bili yako ya hivi karibuni."
     },
     "plan": {
       "none": "Hakuna kifurushi hai",
@@ -1732,7 +1752,7 @@
   },
   "reports": {
     "title": "Ripoti",
-    "description": "Mauzo, madeni, uzalishaji na upotevu wa nguo kwa kipindi unachochagua.",
+    "description": "Mauzo, madeni, uzalishaji, upotevu wa nguo na gharama kwa kipindi unachochagua.",
     "exportCsv": "Hamisha CSV",
     "period": "Kipindi cha ripoti",
     "presets": "Vipindi vya haraka",
@@ -1759,7 +1779,10 @@
       "sales": "Mauzo",
       "aging": "Umri wa madeni",
       "production": "Uzalishaji",
-      "loss": "Upotevu wa nguo"
+      "loss": "Upotevu wa nguo",
+      "costPerKg": "Gharama kwa kilo",
+      "batchCosts": "Gharama za mizigo",
+      "profitability": "Faida kwa mteja"
     },
     "sales": {
       "empty": "Hakuna ankara zilizotolewa katika kipindi hiki",
@@ -1820,6 +1843,136 @@
       "aboveLimit": "Juu ya kiwango cha mkataba",
       "lossRate": "Kiwango cha upotevu",
       "contractMax": "Kiwango cha mkataba"
+    },
+    "branch": "Tawi",
+    "allBranches": "Matawi yote",
+    "myBranches": "Matawi yangu"
+  },
+  "costing": {
+    "basisKey": "Jinsi ya kusoma msingi wa gharama",
+    "basis": {
+      "MEASURED": "Imepimwa",
+      "CALCULATED": "Imekokotolewa",
+      "ESTIMATED": "Makadirio",
+      "ALLOCATED": "Imegawanywa",
+      "MISSING": "Haijarekodiwa"
+    },
+    "basisShort": {
+      "MEASURED": "P",
+      "CALCULATED": "K",
+      "ESTIMATED": "M",
+      "ALLOCATED": "G",
+      "MISSING": "–"
+    },
+    "basisHelp": {
+      "MEASURED": "Kiasi kilichorekodiwa kwenye LinenFlow: matumizi yaliyoidhinishwa na bidhaa zilizotumika kwa gharama yake ya wastani.",
+      "CALCULATED": "Vipimo halisi (usomaji wa mita, mita za mzigo, saa za mahudhurio) vikizidishwa kwa viwango vilivyowekwa kwenye eneo lako la kazi.",
+      "ESTIMATED": "Imetokana na viwango vya mashine (nguvu × muda wa kufanya kazi, lita kwa mzunguko), haijapimwa.",
+      "ALLOCATED": "Sehemu ya gharama za eneo zima la kazi, iliyogawanywa kwa kilo zilizofuliwa.",
+      "MISSING": "Hakuna kilichorekodiwa, kwa hiyo gharama hii haijajumuishwa kwenye jumla."
+    },
+    "basisBarLabel": "Gharama kwa msingi: {{parts}}",
+    "component": {
+      "CHEMICALS": "Kemikali",
+      "ELECTRICITY": "Umeme",
+      "WATER": "Maji",
+      "LABOUR": "Kazi",
+      "MAINTENANCE": "Matengenezo",
+      "OVERHEADS": "Gharama za jumla"
+    },
+    "sourceName": {
+      "STOCK_LEDGER": "Bidhaa zilizotumika",
+      "EXPENSES": "Matumizi yaliyoidhinishwa",
+      "METER_READINGS": "Usomaji wa mita × bei",
+      "BATCH_METERS": "Mita za mzigo × bei",
+      "MACHINE_RATINGS": "Viwango vya mashine × bei",
+      "ATTENDANCE": "Mahudhurio × gharama kwa saa",
+      "NONE": "—"
+    },
+    "unit": {
+      "kWh": "kWh {{value}}",
+      "m3": "m³ {{value}}",
+      "h": "saa {{value}}"
+    },
+    "stockUnit": {
+      "KG": "kg",
+      "LITRE": "L",
+      "PIECE": "vipande",
+      "BOX": "maboksi",
+      "ROLL": "roli"
+    },
+    "stage": {
+      "WASH": "Kufua",
+      "DRY": "Kukausha",
+      "IRON": "Kupiga pasi"
+    },
+    "shareBasis": {
+      "WEIGHED": "{{percent}}% kwa uzito uliopimwa",
+      "ESTIMATED_WEIGHT": "{{percent}}% kwa uzito wa makadirio",
+      "EQUAL": "{{percent}}% (sehemu sawa)"
+    },
+    "componentLabel": "Gharama",
+    "basisLabel": "Msingi",
+    "source": "Chanzo",
+    "quantity": "Kiasi",
+    "amount": "Kiasi cha pesa",
+    "perKgShort": "Kwa kilo",
+    "total": "Jumla",
+    "notRecorded": "Haijarekodiwa",
+    "rateMissing": "{{components}}: vipimo vilirekodiwa lakini hakuna bei iliyowekwa, kwa hiyo havijapewa gharama.",
+    "setTariffs": "Weka bei kwenye Mipangilio",
+    "perKg": {
+      "empty": "Hakuna uzalishaji wala gharama katika kipindi hiki",
+      "summary": "Muhtasari wa gharama kwa kilo",
+      "kgProcessed": "Kilo zilizofuliwa",
+      "washBatches_one": "Mzigo {{count}} wa kufua",
+      "washBatches_other": "Mizigo {{count}} ya kufua",
+      "costPerKg": "Gharama kwa kilo",
+      "totalCost": "{{amount}} kwa jumla",
+      "revenuePerKg": "Mapato kwa kilo",
+      "revenue": "{{amount}} kwenye ankara (bila VAT)",
+      "marginPerKg": "Faida kwa kilo",
+      "measuredPercent": "{{value}}% ya gharama imepimwa",
+      "breakdown": "Mchanganuo wa gharama",
+      "allocatedPart": "inajumuisha {{amount}} zinazogawanywa na matawi mengine",
+      "noKg": "Hakuna mzigo wa kufua uliokamilika katika kipindi hiki, kwa hiyo hakuna gharama kwa kilo.",
+      "pendingExpenses_one": "Matumizi {{count}} katika kipindi hiki yanasubiri idhini na hayajahesabiwa.",
+      "pendingExpenses_other": "Matumizi {{count}} katika kipindi hiki yanasubiri idhini na hayajahesabiwa.",
+      "otherCurrency_one": "Ankara {{count}} kwa sarafu nyingine haijajumuishwa kwenye mapato.",
+      "otherCurrency_other": "Ankara {{count}} kwa sarafu nyingine hazijajumuishwa kwenye mapato."
+    },
+    "batches": {
+      "empty": "Hakuna mzigo uliokamilika katika kipindi hiki",
+      "summary": "Muhtasari wa gharama za mizigo",
+      "count": "Mizigo iliyokamilika",
+      "totalCost": "Gharama za mizigo",
+      "batch": "Mzigo",
+      "rewash": "Kufua upya",
+      "completed": "Ilikamilika",
+      "weight": "Uzito",
+      "labourNote": "Gharama za mzigo zinajumuisha kemikali, umeme na maji. Kazi, matengenezo na gharama za jumla zinaonyeshwa kwa kipindi kwenye Gharama kwa kilo.",
+      "detailTitle": "Mzigo {{number}}",
+      "duration": "dakika {{minutes}}",
+      "perKgValue": "{{amount}} kwa kilo",
+      "consumption": "Bidhaa zilizotumika",
+      "consumed": "{{quantity}} {{unit}} kwa {{cost}}",
+      "noConsumption": "Hakuna bidhaa zilizorekodiwa kwa mzigo huu.",
+      "orders": "Imegawanywa kwa oda",
+      "noOrders": "Hakuna oda zilizounganishwa na mzigo huu."
+    },
+    "profit": {
+      "empty": "Hakuna mapato ya wateja wala uzalishaji katika kipindi hiki",
+      "summary": "Muhtasari wa faida kwa mteja",
+      "revenue": "Mapato",
+      "cost": "Gharama",
+      "costSplit": "{{direct}} za moja kwa moja, {{allocated}} zilizogawanywa",
+      "profit": "Faida",
+      "kg": "Zilizofuliwa",
+      "direct": "Gharama za moja kwa moja",
+      "allocated": "Gharama zilizogawanywa",
+      "margin": "Kiwango cha faida",
+      "includesEstimates": "Baadhi ya gharama za takwimu hizi ni makadirio kutoka viwango vya mashine.",
+      "method": "Mapato ni kutoka ankara za TZS zilizotolewa katika kipindi, bila VAT. Gharama za moja kwa moja ni sehemu ya kila oda kwenye mizigo yake. Gharama nyingine za kipindi zinagawanywa kwa kilo zilizofuliwa."
     }
   }
 }

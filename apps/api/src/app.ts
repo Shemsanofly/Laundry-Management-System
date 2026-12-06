@@ -28,6 +28,27 @@ import { runsRouter, vehiclesRouter } from './modules/logistics/logistics.routes
 import { discrepanciesRouter, ordersRouter } from './modules/orders/orders.routes.js';
 import { priceListsRouter } from './modules/pricing/pricing.routes.js';
 import { dashboardRouter, reportsRouter } from './modules/reports/reports.routes.js';
+import {
+  batchesRouter,
+  inspectionsRouter,
+  machinesRouter,
+  maintenanceRouter,
+  productionRouter,
+} from './modules/production/production.routes.js';
+import {
+  expensesRouter,
+  inventoryRouter,
+  purchaseOrdersRouter,
+  suppliersRouter,
+  utilityReadingsRouter,
+} from './modules/inventory/inventory.routes.js';
+import {
+  attendanceRouter,
+  departmentsRouter,
+  employeesRouter,
+  shiftsRouter,
+} from './modules/people/people.routes.js';
+import { costingRouter } from './modules/costing/costing.routes.js';
 import { generateOpenApiDocument } from './openapi/registry.js';
 
 const modules: ApiRouter[] = [
@@ -52,6 +73,21 @@ const modules: ApiRouter[] = [
   runsRouter,
   invoicesRouter,
   paymentsRouter,
+  machinesRouter,
+  maintenanceRouter,
+  batchesRouter,
+  inspectionsRouter,
+  productionRouter,
+  inventoryRouter,
+  suppliersRouter,
+  purchaseOrdersRouter,
+  expensesRouter,
+  utilityReadingsRouter,
+  departmentsRouter,
+  employeesRouter,
+  shiftsRouter,
+  attendanceRouter,
+  costingRouter,
   dashboardRouter,
   reportsRouter,
 ];

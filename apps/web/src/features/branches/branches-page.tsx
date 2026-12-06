@@ -181,6 +181,7 @@ function BranchForm({ branch, onClose }: { branch?: BranchDto; onClose: () => vo
       phone: branch?.phone ?? null,
       email: branch?.email ?? null,
       isActive: branch?.isActive ?? true,
+      dailyTargetKg: branch?.dailyTargetKg ?? null,
     },
   });
   const { errors } = form.formState;
@@ -289,6 +290,20 @@ function BranchForm({ branch, onClose }: { branch?: BranchDto; onClose: () => vo
                 />
               </Field>
             </div>
+            <Field
+              label={t('branches.fields.dailyTargetKg')}
+              htmlFor="b-target"
+              error={errors.dailyTargetKg?.message}
+              hint={t('branches.dailyTargetHint')}
+            >
+              <Input
+                inputMode="decimal"
+                className="max-w-40"
+                {...form.register('dailyTargetKg', {
+                  setValueAs: (v: string | null) => (v == null || v.trim() === '' ? null : v),
+                })}
+              />
+            </Field>
             <Controller
               control={form.control}
               name="isActive"

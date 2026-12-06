@@ -41,6 +41,7 @@ export interface BranchDto {
   phone: string | null;
   email: string | null;
   isActive: boolean;
+  dailyTargetKg: string | null;
   userCount: number;
   createdAt: string;
 }
@@ -99,6 +100,8 @@ export interface TenantDto {
     invoicePrefix: string;
     orderPrefix: string;
     sessionTimeoutMinutes: number;
+    electricityTariffPerKwh: string | null;
+    waterTariffPerM3: string | null;
   };
 }
 

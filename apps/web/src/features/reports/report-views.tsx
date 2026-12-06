@@ -51,7 +51,7 @@ import { ChartFrame, ChartLegend, SrDataTable } from './charts';
 
 type CustomerRef = { id: string; code: string; name: string };
 
-function CustomerCell({ customer }: { customer: CustomerRef }) {
+export function CustomerCell({ customer }: { customer: CustomerRef }) {
   const { can } = useAuth();
   const body = (
     <>
@@ -68,7 +68,7 @@ function CustomerCell({ customer }: { customer: CustomerRef }) {
   );
 }
 
-function Kpi({
+export function Kpi({
   label,
   value,
   hint,
@@ -97,7 +97,7 @@ function Kpi({
   );
 }
 
-function NoData({ title }: { title?: string }) {
+export function NoData({ title }: { title?: string }) {
   const { t } = useTranslation();
   return (
     <Card>

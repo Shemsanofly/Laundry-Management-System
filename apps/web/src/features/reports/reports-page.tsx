@@ -1,5 +1,8 @@
 import type {
   AgingReportDto,
+  BatchCostListDto,
+  CostPerKgDto,
+  CustomerProfitabilityDto,
   LossReportDto,
   ProductionReportDto,
   SalesReportDto,
@@ -16,16 +19,40 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useBranches } from '@/features/admin-queries';
 import { useAuth, useSession } from '@/features/auth/auth-context';
 import { opsKeys, todayInZone } from '@/features/ops/queries';
 import { api, download } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
+import { BatchCostsReport, CostPerKgReport, ProfitabilityReport } from './costing-views';
 import { AgingReport, LossReport, ProductionReport, SalesReport } from './report-views';
 
-export type ReportKey = 'sales' | 'aging' | 'production' | 'linen-loss';
-const REPORT_KEYS: ReportKey[] = ['sales', 'aging', 'production', 'linen-loss'];
+export type ReportKey =
+  'sales' | 'aging' | 'production' | 'linen-loss' | 'cost-per-kg' | 'batch-costs' | 'profitability';
+const REPORT_KEYS: ReportKey[] = [
+  'sales',
+  'aging',
+  'production',
+  'linen-loss',
+  'cost-per-kg',
+  'batch-costs',
+  'profitability',
+];
+/** Costing reports: served under /costing, filterable by branch. */
+const COSTING: Partial<Record<ReportKey, { path: string; exportPath?: string }>> = {
+  'cost-per-kg': { path: '/costing/cost-per-kg' },
+  'batch-costs': { path: '/costing/batches', exportPath: '/costing/batches/export' },
+  profitability: { path: '/costing/customers', exportPath: '/costing/customers/export' },
+};
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 type PresetKey = 'thisMonth' | 'lastMonth' | 'last30' | 'thisYear';
@@ -71,11 +98,19 @@ export function ReportsPage() {
   const to = toParam && DATE_RE.test(toParam) ? toParam : fallback.to;
   const asOf = asOfParam && DATE_RE.test(asOfParam) ? asOfParam : today;
   const [exporting, setExporting] = React.useState(false);
+  const costing = COSTING[report];
+  const branchParam = params.get('branchId') ?? '';
+  const pageParam = Math.max(1, Number(params.get('page')) || 1);
+  const branchQuery: Record<string, string> = branchParam ? { branchId: branchParam } : {};
 
   const update = (next: Record<string, string>) =>
     setParams(
       (p) => {
-        for (const [k, v] of Object.entries(next)) p.set(k, v);
+        for (const [k, v] of Object.entries(next)) {
+          if (v) p.set(k, v);
+          else p.delete(k);
+        }
+        if (!('page' in next)) p.delete('page');
         return p;
       },
       { replace: true },
@@ -92,9 +127,9 @@ export function ReportsPage() {
   const exportCsv = async () => {
     setExporting(true);
     try {
-      const query = report === 'aging' ? { asOf } : { from, to };
+      const query = report === 'aging' ? { asOf } : { from, to, ...(costing ? branchQuery : {}) };
       const name = report === 'aging' ? `aging-${asOf}.csv` : `${report}-${from}-${to}.csv`;
-      await download(`/reports/${report}/export`, query, name);
+      await download(costing?.exportPath ?? `/reports/${report}/export`, query, name);
     } catch (err) {
       showApiError(err);
     } finally {
@@ -108,7 +143,8 @@ export function ReportsPage() {
         title={t('reports.title')}
         description={t('reports.description')}
         actions={
-          can('reports.export') && (
+          can('reports.export') &&
+          (!costing || costing.exportPath) && (
             <Button
               variant="outline"
               onClick={() => void exportCsv()}
@@ -128,6 +164,9 @@ export function ReportsPage() {
             <TabsTrigger value="aging">{t('reports.tabs.aging')}</TabsTrigger>
             <TabsTrigger value="production">{t('reports.tabs.production')}</TabsTrigger>
             <TabsTrigger value="linen-loss">{t('reports.tabs.loss')}</TabsTrigger>
+            <TabsTrigger value="cost-per-kg">{t('reports.tabs.costPerKg')}</TabsTrigger>
+            <TabsTrigger value="batch-costs">{t('reports.tabs.batchCosts')}</TabsTrigger>
+            <TabsTrigger value="profitability">{t('reports.tabs.profitability')}</TabsTrigger>
           </TabsList>
 
           {report === 'aging' ? (
@@ -158,7 +197,10 @@ export function ReportsPage() {
                   </Button>
                 ))}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {costing && (
+                  <BranchFilter value={branchParam} onChange={(v) => update({ branchId: v })} />
+                )}
                 <div className="grid gap-1.5">
                   <Label htmlFor="report-from">{t('reports.from')}</Label>
                   <Input
@@ -224,8 +266,71 @@ export function ReportsPage() {
             {(data) => <LossReport data={data} />}
           </ReportQuery>
         </TabsContent>
+        <TabsContent value="cost-per-kg">
+          <ReportQuery<CostPerKgDto>
+            report="cost-per-kg"
+            query={{ from, to, ...branchQuery }}
+            enabled={periodValid}
+          >
+            {(data) => <CostPerKgReport data={data} />}
+          </ReportQuery>
+        </TabsContent>
+        <TabsContent value="batch-costs">
+          <ReportQuery<BatchCostListDto>
+            report="batch-costs"
+            query={{ from, to, ...branchQuery, page: String(pageParam), pageSize: '25' }}
+            enabled={periodValid}
+          >
+            {(data) => (
+              <BatchCostsReport
+                data={data}
+                onPageChange={(page) => update({ page: String(page) })}
+              />
+            )}
+          </ReportQuery>
+        </TabsContent>
+        <TabsContent value="profitability">
+          <ReportQuery<CustomerProfitabilityDto>
+            report="profitability"
+            query={{ from, to, ...branchQuery }}
+            enabled={periodValid}
+          >
+            {(data) => <ProfitabilityReport data={data} />}
+          </ReportQuery>
+        </TabsContent>
       </Tabs>
     </motion.div>
+  );
+}
+
+/** Branches the user may report on; hidden when they work in a single branch. */
+function BranchFilter({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  const { can, session } = useAuth();
+  const branches = useBranches();
+  const user = session?.user;
+  if (!can('branches.view') || !branches.data || !user) return null;
+  const options = branches.data.filter((b) => user.allBranches || user.branchIds.includes(b.id));
+  if (options.length < 2) return null;
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor="report-branch">{t('reports.branch')}</Label>
+      <Select value={value || 'all'} onValueChange={(v) => onChange(v === 'all' ? '' : v)}>
+        <SelectTrigger id="report-branch" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">
+            {user.allBranches ? t('reports.allBranches') : t('reports.myBranches')}
+          </SelectItem>
+          {options.map((b) => (
+            <SelectItem key={b.id} value={b.id}>
+              {b.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
@@ -243,7 +348,8 @@ function ReportQuery<T>({
 }) {
   const q = useQuery({
     queryKey: [...opsKeys.reports, report, query],
-    queryFn: ({ signal }) => api<T>(`/reports/${report}`, { signal, query }),
+    queryFn: ({ signal }) =>
+      api<T>(COSTING[report]?.path ?? `/reports/${report}`, { signal, query }),
     enabled,
     placeholderData: (prev) => prev,
   });

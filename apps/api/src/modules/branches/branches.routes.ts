@@ -14,6 +14,7 @@ const branchDto = z.object({
   phone: z.string().nullable(),
   email: z.string().nullable(),
   isActive: z.boolean(),
+  dailyTargetKg: z.string().nullable(),
   userCount: z.number().int(),
   createdAt: z.string(),
 });

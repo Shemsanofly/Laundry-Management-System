@@ -6,3 +6,7 @@ export * from './api-types.js';
 export * from './orders.js';
 export * from './operations.js';
 export * from './dto.js';
+export * from './production.js';
+export * from './inventory.js';
+export * from './people.js';
+export * from './costing.js';

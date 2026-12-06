@@ -45,6 +45,8 @@ const SETTINGS_FIELDS = [
   'invoicePrefix',
   'orderPrefix',
   'sessionTimeoutMinutes',
+  'electricityTariffPerKwh',
+  'waterTariffPerM3',
 ] as const;
 
 export async function getTenant(auth: AuthContext) {
@@ -82,6 +84,8 @@ export async function getTenant(auth: AuthContext) {
       invoicePrefix: s.invoicePrefix,
       orderPrefix: s.orderPrefix,
       sessionTimeoutMinutes: s.sessionTimeoutMinutes,
+      electricityTariffPerKwh: s.electricityTariffPerKwh?.toFixed(2) ?? null,
+      waterTariffPerM3: s.waterTariffPerM3?.toFixed(2) ?? null,
     },
   };
 }

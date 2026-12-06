@@ -40,6 +40,8 @@ const tenantResponse = z.object({
     invoicePrefix: z.string(),
     orderPrefix: z.string(),
     sessionTimeoutMinutes: z.number().int(),
+    electricityTariffPerKwh: z.string().nullable(),
+    waterTariffPerM3: z.string().nullable(),
   }),
 });
 
