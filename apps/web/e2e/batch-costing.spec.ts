@@ -25,7 +25,7 @@ test('batch costing: wash a load with chemicals and meter readings, then read it
   await signInAndWait(page, ZANZIBAR, 'owner@zanzibar-linen.test');
 
   // 1. Thirty bath towels are dropped off and sorted.
-  await mainNav(page).getByRole('link', { name: 'Orders' }).click();
+  await mainNav(page).getByRole('link', { name: 'Orders', exact: true }).click();
   await page.getByRole('link', { name: 'New order' }).click();
   await page.getByRole('combobox', { name: 'Customer' }).click();
   await page.getByPlaceholder('Search customers…').fill('Paje');
@@ -43,7 +43,7 @@ test('batch costing: wash a load with chemicals and meter readings, then read it
   await expect(heading).toContainText('Counted & sorted');
 
   // 2. The supervisor plans a wash batch on W-02 with that order.
-  await mainNav(page).getByRole('link', { name: 'Production' }).click();
+  await mainNav(page).getByRole('link', { name: 'Production', exact: true }).click();
   await page.getByRole('button', { name: 'New batch' }).click();
   const dialog = page.getByRole('dialog', { name: 'Plan a batch' });
   const branch = dialog.getByRole('combobox', { name: 'Branch' });
@@ -99,7 +99,7 @@ test('batch costing: wash a load with chemicals and meter readings, then read it
 
   // 5. Cost per kg: every component states its basis, and estimates are never called measured.
   await page.getByRole('tab', { name: 'Cost per kg' }).click();
-  await expect(page.getByText('Kilograms washed')).toBeVisible();
+  await expect(page.getByText('Kilograms washed', { exact: true })).toBeVisible();
   const breakdown = page.getByRole('table').filter({ hasText: 'Basis' });
   for (const name of ['Chemicals', 'Electricity', 'Water', 'Labour', 'Maintenance', 'Overheads']) {
     await expect(breakdown.getByRole('row', { name: new RegExp(`^${name}`) })).toContainText(

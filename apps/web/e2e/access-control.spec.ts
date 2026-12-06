@@ -3,8 +3,8 @@ import { DEMO_PASSWORD, mainNav, PEMBA, signInAndWait, ZANZIBAR } from './helper
 
 test('a laundry operator only sees the modules their role allows', async ({ page }) => {
   await signInAndWait(page, ZANZIBAR, 'operator@zanzibar-linen.test');
-  await expect(mainNav(page).getByRole('link', { name: 'Users' })).toHaveCount(0);
-  await expect(mainNav(page).getByRole('link', { name: 'Settings' })).toHaveCount(0);
+  await expect(mainNav(page).getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
+  await expect(mainNav(page).getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
 
   // Typing the URL shows the no-access page…
   await page.goto('/users');
@@ -24,7 +24,7 @@ test('a laundry operator only sees the modules their role allows', async ({ page
 
 test('workspaces are isolated: another tenant never sees Zanzibar users', async ({ page }) => {
   await signInAndWait(page, PEMBA, 'owner@pemba-laundry.test');
-  await mainNav(page).getByRole('link', { name: 'Users' }).click();
+  await mainNav(page).getByRole('link', { name: 'Users', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible();
   await expect(page.getByText('owner@pemba-laundry.test')).toBeVisible();
   await expect(page.getByText(/zanzibar-linen\.test/)).toHaveCount(0);
@@ -42,7 +42,7 @@ test('the owner adds a user who can then sign in with the assigned role', async 
   const email = `e2e.${Date.now()}@zanzibar-linen.test`;
   const password = 'E2e-initial-pass-1';
   await signInAndWait(page, ZANZIBAR, 'owner@zanzibar-linen.test', DEMO_PASSWORD);
-  await mainNav(page).getByRole('link', { name: 'Users' }).click();
+  await mainNav(page).getByRole('link', { name: 'Users', exact: true }).click();
   await page.getByRole('button', { name: 'Add user' }).click();
 
   const dialog = page.getByRole('dialog');

@@ -480,10 +480,17 @@ export async function seedProduction(prisma: PrismaClient, tenantId: string) {
     const startedAt = new Date(clock);
     const completedAt = new Date(clock + minutes * MINUTE);
     clock = completedAt.getTime() + 5 * MINUTE;
-    await prisma.productionBatch.update({
+    const batch = await prisma.productionBatch.update({
       where: { id: batchId },
       data: { createdAt: startedAt, startedAt, completedAt },
     });
+    // Completing the batch just now added no run time; credit the machine with the back-dated run.
+    if (batch.machineId) {
+      await prisma.machine.update({
+        where: { id: batch.machineId },
+        data: { operatingHours: { increment: (minutes / 60).toFixed(1) } },
+      });
+    }
     await prisma.stockMovement.updateMany({
       where: { tenantId, batchId },
       data: { createdAt: startedAt },

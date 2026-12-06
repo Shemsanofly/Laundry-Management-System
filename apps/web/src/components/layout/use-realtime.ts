@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/auth-context';
 import { invalidateOperations } from '@/features/ops/queries';
+import { invalidateProduction } from '@/features/production/queries';
 import { getAccessToken, refreshSession } from '@/lib/api';
 import type { NotificationDto } from '@/lib/types';
 
@@ -51,6 +52,8 @@ export function useRealtime(): ConnectionState {
     // Another user moved an order or run: refresh the boards, lists, balances and dashboard.
     socket.on('order:changed', () => invalidateOperations(qc));
     socket.on('run:changed', () => invalidateOperations(qc));
+    // A batch, machine or inspection changed: refresh the production board, stock and orders.
+    socket.on('batch:changed', () => invalidateProduction(qc));
     socket.on('tenant:changed', () => {
       void qc.invalidateQueries({ queryKey: ['tenant'] });
       void reloadSession();

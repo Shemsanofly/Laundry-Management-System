@@ -4,6 +4,7 @@ import type {
   ExpenseStatus,
   InventoryItemDto,
   PurchaseOrderStatus,
+  StockUnit,
   SupplierDto,
 } from '@linenflow/shared';
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from 'lucide-react';

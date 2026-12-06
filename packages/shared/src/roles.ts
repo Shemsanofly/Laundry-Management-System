@@ -133,6 +133,8 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
       'production.view',
       'production.edit',
       'machines.view',
+      // To pick the chemicals they record on a batch (read-only).
+      'inventory.view',
     ),
   },
   {
@@ -150,6 +152,8 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
       'quality.create',
       'quality.approve',
       'production.view',
+      // To open the machine a load ran on and report a breakdown from its page.
+      'machines.view',
     ),
   },
   {

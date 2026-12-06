@@ -4,7 +4,7 @@ import { mainNav, signIn, signInAndWait, ZANZIBAR } from './helpers';
 test('owner signs in, sees the workspace and signs out', async ({ page }) => {
   await signInAndWait(page, ZANZIBAR, 'owner@zanzibar-linen.test');
   await expect(page.getByText('Zanzibar Linen Services').first()).toBeVisible();
-  await expect(mainNav(page).getByRole('link', { name: 'Users' })).toBeVisible();
+  await expect(mainNav(page).getByRole('link', { name: 'Users', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();

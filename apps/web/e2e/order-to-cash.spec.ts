@@ -27,7 +27,7 @@ test('order to cash: drop-off, processing, delivery run, invoice and payment', a
   await signInAndWait(page, ZANZIBAR, 'owner@zanzibar-linen.test');
 
   // 1. A customer drops off 40 bath towels at the Stone Town counter.
-  await mainNav(page).getByRole('link', { name: 'Orders' }).click();
+  await mainNav(page).getByRole('link', { name: 'Orders', exact: true }).click();
   await page.getByRole('link', { name: 'New order' }).click();
   await page.getByRole('combobox', { name: 'Customer' }).click();
   await page.getByPlaceholder('Search customers…').fill('Paje');
@@ -58,7 +58,7 @@ test('order to cash: drop-off, processing, delivery run, invoice and payment', a
   }
 
   // 3. The owner plans a delivery run for the Stone Town driver.
-  await mainNav(page).getByRole('link', { name: 'Collections & deliveries' }).click();
+  await mainNav(page).getByRole('link', { name: 'Collections & deliveries', exact: true }).click();
   await page.getByRole('button', { name: 'Plan run' }).click();
   const plan = page.getByRole('dialog');
   await plan.getByRole('combobox', { name: 'Branch' }).click();
@@ -95,7 +95,7 @@ test('order to cash: drop-off, processing, delivery run, invoice and payment', a
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Delivered');
 
   // 5. Accounts bill the delivered order and issue the invoice.
-  await mainNav(page).getByRole('link', { name: 'Invoices' }).click();
+  await mainNav(page).getByRole('link', { name: 'Invoices', exact: true }).click();
   await page.getByRole('button', { name: 'Create invoice' }).click();
   const create = page.getByRole('dialog');
   await create.getByRole('combobox', { name: 'Customer' }).click();

@@ -128,7 +128,18 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   kilograms washed. Tariffs are entered by the workspace, not fetched from utilities.
 - The production forecast and machine utilisation assume a 10-hour working day; there is no
   per-branch setting yet. The maintenance reminder job runs inside the API process.
-- Employees cannot clock themselves in; attendance is recorded by users who can edit employees.
+- Employees cannot clock themselves in; attendance is recorded by users who can edit employees,
+  which the default Production Supervisor role cannot (it can view employees and plan shifts).
+- Default roles are copied into a workspace when it is created. Phase 3 gave the Laundry
+  Operator read access to inventory (to pick chemicals for a batch) and the QC Officer read
+  access to machines; workspaces created earlier keep their roles until an owner edits them.
+- Goods received against a purchase order are always dated at the moment they are recorded.
+  Cancelling or closing a purchase order needs the same permission as approving one.
+- A cancelled batch keeps no cancellation time, and order pages do not yet link to the batches
+  and inspections that handled the order.
+- Employee pickers list at most 100 employees; search narrows the list. CSV export file names
+  use the UTC date. Conflict messages from the API (for example a stale version) are in English
+  only.
 - Payments are recorded by staff after the money arrives; nothing is collected or verified with a
   bank or mobile-money provider. Invoices use a single VAT rate from the workspace settings and
   are not EFD receipts.
@@ -148,6 +159,10 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   issue, payment) is covered by a Playwright test (`apps/web/e2e/order-to-cash.spec.ts`).
   Collection runs, partial deliveries, failed and not-attempted stops, and voids are covered by
   API tests only.
+- Batch costing (plan, start, record chemicals, complete with meter readings, then read the
+  batch cost and cost per kg) is covered by `apps/web/e2e/batch-costing.spec.ts`; every Phase 3
+  screen is opened by `apps/web/e2e/operations-screens.spec.ts`. Maintenance, purchasing,
+  expenses, shifts and attendance flows are covered by API tests only.
 - The run list returns at most 300 runs per query (filter by date or status) and has no paging.
 - The overdue flag on invoice lists compares due dates with the UTC date, so it can change up to
   three hours apart from local midnight in East Africa.
