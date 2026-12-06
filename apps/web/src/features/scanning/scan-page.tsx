@@ -49,7 +49,7 @@ import { useWedgeScanner } from './use-wedge-scanner';
 /** The same code read again within this window is the camera seeing it twice. */
 const REPEAT_MS = 3000;
 
-export const scanKeys = { resolve: (code: string) => ['scan', code] as const };
+const scanKeys = { resolve: (code: string) => ['scan', code] as const };
 
 function normalise(raw: string) {
   return raw.trim().toUpperCase();
@@ -205,6 +205,7 @@ function useRecordScan(onDone: (entry: { code: string; at: number; queued: boole
   const { user, tenant } = useSession();
   const qc = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ code, checkpoint }: { code: string; checkpoint: ScanCheckpoint }) => {
       const clientEventId = crypto.randomUUID();
       return submitFieldAction<ScanEventDto>(
@@ -328,6 +329,8 @@ function ResultCard({
     queryKey: scanKeys.resolve(code),
     queryFn: ({ signal }) => api<ScanResolveDto>('/scan/resolve', { query: { code }, signal }),
     retry: false,
+    // Fail fast offline (instead of pausing) so the scan can still be recorded.
+    networkMode: 'always',
   });
   const offline = query.error instanceof ApiError && query.error.status === 0;
   const canScan = can('linen_tracking.create');
@@ -476,6 +479,7 @@ function OrderResult({
   const pieces = order.items.reduce((n, i) => n + i.qtyExpected, 0);
 
   const transition = useMutation({
+    networkMode: 'always',
     mutationFn: (to: (typeof order.nextStatuses)[number]) =>
       submitFieldAction(
         { userId: user.id, tenantId: tenant.id },

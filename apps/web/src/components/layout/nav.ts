@@ -17,6 +17,8 @@ import {
   IdCardIcon,
   ReceiptIcon,
   ScanLineIcon,
+  MessageSquareWarningIcon,
+  PackageCheckIcon,
   ShoppingCartIcon,
   TimerIcon,
   WalletIcon,
@@ -102,6 +104,12 @@ export const NAV: NavGroup[] = [
         shortcut: 'G F',
       },
       {
+        to: '/collection-requests',
+        labelKey: 'nav.collectionRequests',
+        icon: PackageCheckIcon,
+        anyOf: ['orders.view'],
+      },
+      {
         to: '/discrepancies',
         labelKey: 'nav.discrepancies',
         icon: AlertTriangleIcon,
@@ -118,6 +126,12 @@ export const NAV: NavGroup[] = [
         icon: HotelIcon,
         anyOf: ['customers.view'],
         shortcut: 'G C',
+      },
+      {
+        to: '/complaints',
+        labelKey: 'nav.complaints',
+        icon: MessageSquareWarningIcon,
+        anyOf: ['complaints.view'],
       },
       {
         to: '/catalog',

@@ -501,13 +501,15 @@ export async function completeStop(
 ) {
   const run = await loadRun(auth, runId);
   assertCanOperate(auth, run);
-  if (run.status !== 'IN_PROGRESS') throw conflict('Start the run first', 'RUN_NOT_IN_PROGRESS');
   const stop = await auth.db.deliveryStop.findFirst({
     where: { id: stopId, runId },
     include: { order: true },
   });
   if (!stop) throw notFound('Stop');
+  // Checked before the run's status: a stop recorded elsewhere (another device, dispatch) is the
+  // clearer reason when an offline record syncs after the run has closed.
   if (stop.status !== 'PENDING') throw conflict('This stop is already done', 'STOP_DONE');
+  if (run.status !== 'IN_PROGRESS') throw conflict('Start the run first', 'RUN_NOT_IN_PROGRESS');
   const succeeded = input.outcome === 'COMPLETED';
   if (succeeded && !auth.permissions.has('linen_tracking.create')) {
     throw forbidden('Recording linen counts requires linen tracking permission');

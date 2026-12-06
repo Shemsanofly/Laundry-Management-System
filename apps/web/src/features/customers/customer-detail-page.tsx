@@ -24,6 +24,7 @@ import { CustomerContactsTab } from './customer-contacts-tab';
 import { CustomerContractsTab } from './customer-contracts-tab';
 import { CustomerDetailsTab } from './customer-details-tab';
 import { CustomerLocationsTab } from './customer-locations-tab';
+import { CustomerPortalTab } from './customer-portal-tab';
 
 const TABS = [
   'details',
@@ -33,6 +34,7 @@ const TABS = [
   'pricing',
   'orders',
   'invoices',
+  'portal',
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -44,6 +46,7 @@ const TAB_LABELS: Record<Tab, string> = {
   pricing: 'customers.tabs.pricing',
   orders: 'customers.tabs.orders',
   invoices: 'customers.tabs.invoices',
+  portal: 'customers.tabs.portal',
 };
 
 export function CustomerDetailPage() {
@@ -66,6 +69,7 @@ export function CustomerDetailPage() {
     pricing: canAny(['pricing.view', 'orders.create', 'orders.edit']),
     orders: can('orders.view'),
     invoices: can('invoices.view'),
+    portal: can('users.view'),
   };
   const tabs = TABS.filter((k) => visible[k]);
   const requested = params.get('tab') as Tab | null;
@@ -245,6 +249,11 @@ export function CustomerDetailPage() {
         {visible.invoices && (
           <TabsContent value="invoices">
             <CustomerInvoicesTab customer={c} />
+          </TabsContent>
+        )}
+        {visible.portal && (
+          <TabsContent value="portal">
+            <CustomerPortalTab customer={c} />
           </TabsContent>
         )}
       </Tabs>

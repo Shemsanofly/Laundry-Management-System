@@ -64,6 +64,8 @@ export function RunDetailPage() {
     queryKey: opsKeys.run(id),
     queryFn: ({ signal }) =>
       withSavedCopy(user.id, opsKeys.run(id), () => api<RunDetailDto>(`/runs/${id}`, { signal })),
+    // Try even when the browser says it is offline, so the saved copy can be shown.
+    networkMode: 'offlineFirst',
   });
   const savedCopyAt = useSavedCopyTime(user.id, opsKeys.run(id));
   // The server's copy with this phone's unsent work applied on top.
@@ -72,6 +74,7 @@ export function RunDetailPage() {
   const canOperate = useCanOperateRun(run);
 
   const runStep = useMutation({
+    networkMode: 'always',
     mutationFn: (step: 'start' | 'finish') =>
       submitFieldAction<RunDetailDto>(
         { userId: user.id, tenantId: tenant.id },

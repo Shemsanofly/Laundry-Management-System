@@ -207,6 +207,19 @@ describe('conflicts between devices', () => {
     ).toBe(1);
   });
 
+  it('a late record of a stop on a run that has since closed still reads STOP_DONE', async () => {
+    // A one-stop run closes itself when its stop is recorded.
+    const { order, run, url } = await startedCollection();
+    const body = { outcome: 'COMPLETED', counts: countsFor(order, [10, 5]) };
+    expectStatus(await withKey(owner.auth(api().post(url)), key()).send(body), 200);
+    expect((await prisma.deliveryRun.findUniqueOrThrow({ where: { id: run.id } })).status).toBe(
+      'COMPLETED',
+    );
+    const late = await withKey(driver.auth(api().post(url)), key()).send(body);
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe('STOP_DONE');
+  });
+
   it('order moves captured offline apply in order using fromStatus', async () => {
     const o = await createOrder(owner, f, t.branch.id, { initialStatus: 'RECEIVED' });
     const steps = [

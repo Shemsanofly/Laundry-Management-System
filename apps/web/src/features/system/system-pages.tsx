@@ -2,17 +2,13 @@ import {
   ArrowLeftIcon,
   CompassIcon,
   LockIcon,
-  LogOutIcon,
-  StoreIcon,
   TriangleAlertIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, isRouteErrorResponse, useRouteError } from 'react-router';
-import { Logo } from '@/components/common/logo';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/features/auth/auth-context';
 
 function Message({
   icon: Icon,
@@ -79,29 +75,6 @@ export function ForbiddenPage() {
 }
 
 /** Customer (portal) accounts are recognised but the portal ships in a later phase. */
-export function PortalUnavailablePage() {
-  const { t } = useTranslation();
-  const { logout, status } = useAuth();
-  return (
-    <div className="bg-muted/40 flex min-h-dvh flex-col items-center justify-center">
-      <Logo className="mb-6" />
-      <div className="bg-card rounded-2xl border shadow-sm">
-        <Message
-          icon={StoreIcon}
-          title={t('system.portal.title')}
-          description={t('system.portal.description')}
-        >
-          {status === 'authenticated' && (
-            <Button variant="outline" onClick={() => void logout()}>
-              <LogOutIcon /> {t('nav.signOut')}
-            </Button>
-          )}
-        </Message>
-      </div>
-    </div>
-  );
-}
-
 /** Router error boundary: renders crashes without exposing stack traces. */
 export function RouteErrorPage() {
   const { t } = useTranslation();

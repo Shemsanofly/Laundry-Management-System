@@ -97,6 +97,8 @@ function CompleteStopForm({
   const succeeded = outcome === 'COMPLETED';
 
   const complete = useMutation({
+    // Runs offline too: the write is then saved in the outbox instead of waiting here.
+    networkMode: 'always',
     mutationFn: (values: FormValues) => {
       // Device time: a stop recorded offline keeps the time it happened, not the time it synced.
       const capturedAt = new Date().toISOString();
@@ -188,11 +190,16 @@ function CompleteStopForm({
           {stop.order.location ? ` · ${stop.order.location.name}` : ''} · {stop.order.orderNumber}
         </DialogDescription>
       </DialogHeader>
-      <form id="complete-stop" className="grid gap-4" noValidate onSubmit={submit}>
+      <form
+        id="complete-stop"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
+        noValidate
+        onSubmit={submit}
+      >
         <div
           role="radiogroup"
           aria-label={t('logistics.complete.outcome')}
-          className="grid grid-cols-2 gap-2"
+          className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2"
         >
           {(['COMPLETED', 'FAILED'] as const).map((o) => {
             const active = outcome === o;
@@ -229,7 +236,7 @@ function CompleteStopForm({
 
         {succeeded ? (
           <>
-            <fieldset className="grid gap-2">
+            <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
               <legend className="mb-1 text-sm font-medium">
                 {isDelivery
                   ? t('logistics.complete.countDelivered')

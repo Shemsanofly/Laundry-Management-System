@@ -33,3 +33,19 @@ export async function signInAndWait(
 export function mainNav(page: Page) {
   return page.getByRole('navigation', { name: 'Main navigation' });
 }
+
+/** Draws a short zig-zag on the stop dialog's signature pad (pointer events, like a finger). */
+export async function drawSignature(page: Page) {
+  const pad = page.getByTestId('signature-pad');
+  await pad.scrollIntoViewIfNeeded();
+  const box = await pad.boundingBox();
+  if (!box) throw new Error('Signature pad is not visible');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 24, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(box.x + 24 + i * 24, y + (i % 2 ? -24 : 24), { steps: 3 });
+  }
+  await page.mouse.up();
+  await expect(pad).toHaveAttribute('aria-label', 'Signature pad, signed');
+}

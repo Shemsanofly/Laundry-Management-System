@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
  * Opens an authenticated PDF (labels, receipts) in a new tab for printing. The tab is opened
  * before the request so pop-up blockers allow it; without one the file is downloaded instead.
  */
-export async function openPdf(path: string, fallbackName: string) {
+async function openPdf(path: string, fallbackName: string) {
   const tab = window.open('', '_blank');
   try {
     const res = await api<Response>(path, { raw: true });

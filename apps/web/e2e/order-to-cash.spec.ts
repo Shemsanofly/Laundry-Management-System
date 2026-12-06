@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mainNav, signInAndWait, ZANZIBAR } from './helpers';
+import { drawSignature, mainNav, signInAndWait, ZANZIBAR } from './helpers';
 
 /**
  * Phase 2 exit criterion: the whole order-to-cash flow through the real UI and API.
@@ -87,6 +87,8 @@ test('order to cash: drop-off, processing, delivery run, invoice and payment', a
   const record = driver.getByRole('dialog');
   await expect(record.getByRole('spinbutton')).toHaveValue('40');
   await record.getByLabel('Received by').fill('Front desk');
+  // Phase 4: a completed delivery needs the recipient's signature.
+  await drawSignature(driver);
   await record.getByRole('button', { name: 'Save' }).click();
   await expect(driver.getByText('All stops are done. The run is complete.')).toBeVisible();
   await driverContext.close();

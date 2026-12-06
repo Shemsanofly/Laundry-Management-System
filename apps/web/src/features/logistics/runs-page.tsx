@@ -309,6 +309,7 @@ function MyRuns() {
       withSavedCopy(user.id, listKey, () =>
         api<{ data: RunSummaryDto[] }>('/runs', { signal }).then((r) => r.data),
       ),
+    networkMode: 'offlineFirst',
   });
   const savedCopyAt = useSavedCopyTime(user.id, listKey);
 

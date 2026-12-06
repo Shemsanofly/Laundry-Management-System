@@ -3,16 +3,14 @@ import { createBrowserRouter, Outlet } from 'react-router';
 import type { RouteHandle } from '@/components/layout/breadcrumbs';
 import { AppShell } from '@/components/layout/app-shell';
 import { RedirectIfAuthenticated, RequireAuth, RequirePermission } from '@/features/auth/guards';
+import { serviceDeskRoutes } from '@/features/complaints/routes';
+import { portalRoutes } from '@/features/portal/routes';
 import { LoginPage } from '@/features/auth/login-page';
 import { HomePage } from '@/features/home/home-page';
 import { inventoryRoutes } from '@/features/inventory/routes';
 import { peopleRoutes } from '@/features/people/routes';
 import { productionRoutes } from '@/features/production/routes';
-import {
-  NotFoundPage,
-  PortalUnavailablePage,
-  RouteErrorPage,
-} from '@/features/system/system-pages';
+import { NotFoundPage, RouteErrorPage } from '@/features/system/system-pages';
 
 // Screens are split into their own chunks and loaded on first visit.
 const AuditLogPage = React.lazy(() =>
@@ -125,7 +123,7 @@ export const router = createBrowserRouter([
       },
       // Reachable signed in or not: the link in the email must work in any browser state.
       { path: '/reset-password', element: <ResetPasswordPage /> },
-      { path: '/portal-unavailable', element: <PortalUnavailablePage /> },
+      portalRoutes,
       {
         element: <RequireAuth />,
         children: [
@@ -334,6 +332,7 @@ export const router = createBrowserRouter([
               ...productionRoutes,
               ...inventoryRoutes,
               ...peopleRoutes,
+              ...serviceDeskRoutes,
               { path: '*', element: <NotFoundPage /> },
             ],
           },
