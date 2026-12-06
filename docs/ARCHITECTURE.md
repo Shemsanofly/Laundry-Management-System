@@ -41,8 +41,8 @@ unknown cost per kilogram.
 | AD-8  | **Socket.IO rooms per tenant (and per branch / customer)** with JWT handshake                                                                           | Real-time Kanban/production boards without leaking events across tenants.                                                                                           |
 | AD-9  | **Adapter pattern for every external integration** (email, SMS, WhatsApp, payment providers, file storage)                                              | Integrations stay disabled until configured; providers are replaceable. No simulated successes.                                                                     |
 | AD-10 | **Append-only financial & inventory ledgers**                                                                                                           | Finalized invoices are immutable; corrections are credit notes / reversing stock movements. Historical accuracy is preserved.                                       |
-| AD-11 | **Idempotency keys** on mutating operational and financial endpoints _(Phase 2+)_                                                                       | Safe retries from flaky mobile connections and offline sync queues.                                                                                                 |
-| AD-12 | **Offline capture via an IndexedDB outbox** for selected driver/operator actions _(Phase 4)_                                                            | Never silently discards unsynced data; conflicts are surfaced to the user.                                                                                          |
+| AD-11 | **Idempotency keys** on mutating operational and financial endpoints _(implemented)_                                                                    | Safe retries from flaky mobile connections and offline sync queues.                                                                                                 |
+| AD-12 | **Offline capture via an IndexedDB outbox** for selected driver/operator actions _(implemented)_                                                        | Never silently discards unsynced data; conflicts are surfaced to the user.                                                                                          |
 
 ## 3. System context
 
@@ -626,8 +626,86 @@ carries a basis:
 
 Tests (`apps/api/test/costing.test.ts`) check these figures against hand-calculated values.
 
-**Not built yet (moved to later phases):** credit notes, quotations, recurring invoices, linen
-bags and scan events, and customer complaints.
+**Not built yet (moved to later phases):** credit notes, quotations and recurring invoices. Linen
+bags, scan events and customer complaints arrived in Phase 4 (§5.6).
+
+### 5.6 Customer experience: portal, scanning, signatures and offline _(Phase 4 — implemented)_
+
+```mermaid
+erDiagram
+  Customer ||--o{ User : "portal accounts"
+  Customer ||--o{ CollectionRequest : ""
+  CollectionRequest ||--o{ CollectionRequestLine : ""
+  CollectionRequest |o--o| LaundryOrder : "becomes"
+  Customer ||--o{ Complaint : ""
+  Complaint ||--o{ ComplaintMessage : ""
+  Complaint }o--o| LaundryOrder : "about"
+  Complaint }o--o| Invoice : "about"
+  LaundryOrder ||--o{ OrderBag : ""
+  OrderBag ||--o{ ScanEvent : ""
+  DeliveryStop |o--o| Attachment : "signature"
+  User ||--o{ IdempotencyRecord : ""
+```
+
+**Customer portal.** A portal account is a `User` with a role whose audience is `CUSTOMER` and a
+`customerId`. Authentication refuses an account where the two disagree. Portal routes
+(`/api/v1/portal/*`, `audience: 'CUSTOMER'`) take the customer from the session, never from the
+request, and every query filters by it: another customer's order, invoice, complaint, request or
+signature returns 404. Staff routes refuse portal accounts, and portal routes refuse staff.
+Portal users see orders and their progress, item counts per stage, linen issues, deliveries with
+signatures and photos, invoices and their balance, payments, agreements (contracts and price
+lists), and a monthly report (screen and PDF). They can request collections, confirm or dispute
+deliveries, and raise and follow complaints. Staff manage portal accounts from the customer's
+**Portal access** tab (`customers.view` with `users.view`, `users.create` or `users.edit`). Internal complaint notes are never
+returned to the portal.
+
+**Collection requests** are reviewed by staff (`orders.create`): accepted (which creates the
+collection order) or declined with a reason. **Complaints** have a number, category, priority,
+assignee, conversation and resolution, and can be raised by staff for a customer too.
+
+**Scanning.** Orders get numbered bags (`OrderBag`, a per-tenant unique code), printed as
+Code 128 / QR labels (PDF). The `/scan` screen reads codes with the camera (`BarcodeDetector`,
+else ZXing) or a keyboard-wedge scanner, resolves orders, bags and batches, and records
+checkpoint scans (`ScanEvent`). Each scan has a client event id, so a scan replayed by the
+offline outbox is recorded once; scans older than 7 days are refused.
+
+**Signatures and photos.** Completing a delivery stop can carry a drawn signature (PNG, at most
+300 KB) and hand-over photos (PNG/JPEG, at most 1 MB each). The API checks the real type from
+magic bytes, stores them as attachments and serves them through signed, expiring links.
+
+**Real-time notifications.** Notifications have a type (`area.event`) and parameters; the web app
+renders the text in the reader's language and shows a toast (and a browser notification when
+the person allowed it). Portal sockets join only their customer's room
+(`customer:{tenantId}:{customerId}`), never the tenant room. Scheduled reminders (late orders,
+tomorrow's collections, overdue invoices, expiring contracts) run inside the API process; each is
+claimed in `ReminderLog` first, so it is sent once even if two processes run.
+
+**Offline outbox (AD-12).** Driver and operator writes (start or finish a run, record a stop with
+its signature and photos, a scan, an order status move) go through `submitFieldAction`: sent at
+once when online, else saved in IndexedDB with an idempotency key. The sync engine sends queued
+writes in order when the device is back online, on a 30 s timer and when the app becomes
+visible; one tab at a time (Web Locks). Network errors never use up attempts; server errors back
+off and stop after 6 tries (`failed`); a refusal (for example the stop was already recorded, or
+an order status move made from a stale `fromStatus`) becomes a `conflict`. Failed and conflicting
+writes stay on the device until a person retries or discards them in the **Sync center**; nothing
+is dropped silently. A 401 pauses the queue until the person signs in again. The top-bar
+indicator shows offline, waiting and needs-attention counts.
+
+**Idempotency (AD-11).** Mutating field endpoints accept an `Idempotency-Key` header scoped to
+(tenant, user, key). A repeat of the same request returns the stored response with
+`Idempotent-Replayed: true`; the same key with a different body is refused (422); a repeat while
+the first is running gets 409. Server errors and 401/403/408/429 are not stored. Records are kept
+for 7 days.
+
+**Localisation.** Every screen, notification, PDF and server message has an English and a
+Kiswahili text. A test fails when a key is missing in either language, and another when a
+message the API can return has no translation.
+
+Tests: `portal-isolation.test.ts` (portal users against other customers, other tenants and staff
+routes), `portal.test.ts` (portal flows), `offline-sync.test.ts` (idempotent replay, key reuse,
+stale transitions, stop-already-recorded conflicts, scan replays), `reminders.test.ts`, and the
+Playwright specs `portal.spec.ts` and `offline-delivery.spec.ts` (a driver records two stops
+offline with a signature; one syncs, the other conflicts and is resolved in the Sync center).
 
 ## 6. Folder structure
 
@@ -690,7 +768,7 @@ See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for tokens and component rules. Summa
 | **1. Foundation** _(implemented)_               | Monorepo, Docker, MySQL + Prisma, auth (login, refresh rotation, logout, lockout, password reset, TOTP 2FA), multi-tenancy, RBAC with role editor, users, branches, tenant settings & branding, audit log, notification center (in-app), OpenAPI docs, Socket.IO foundation, design system, app shell, i18n (en/sw), CI | Typecheck, lint, tests (incl. cross-tenant & permission-bypass) green; migrations apply on clean DB; documented |
 | **2. Commercial MVP** _(implemented)_           | Dashboard (real aggregates), customers & locations & contracts, price lists, orders + workflow + Kanban, linen counts & reconciliation, collections & deliveries, invoices & payments (manual records), basic reports, PDFs                                                                                             | End-to-end order-to-cash flow verified                                                                          |
 | **3. Operational intelligence** _(implemented)_ | Production batches, machines & maintenance, QC, inventory & purchase orders, employees/shifts/attendance, advanced reports with measured vs estimated costs                                                                                                                                                             | Batch costing and cost-per-kg reports verified                                                                  |
-| **4. Customer experience**                      | Customer portal, QR/barcode scanning, digital signatures, real-time notifications, offline outbox for driver/operator flows, full Kiswahili coverage                                                                                                                                                                    | Offline sync conflict tests; portal isolation tests                                                             |
+| **4. Customer experience** _(implemented)_      | Customer portal, QR/barcode scanning, digital signatures, real-time notifications, offline outbox for driver/operator flows, full Kiswahili coverage                                                                                                                                                                    | Offline sync conflict tests; portal isolation tests                                                             |
 | **5. SaaS commercialization**                   | Platform console, plans/limits enforcement UI, payment provider adapters (sandbox-verified only), SMS/WhatsApp adapters, security review, performance work, deployment hardening                                                                                                                                        | External security review; load test; runbooks                                                                   |
 
 ## 9. Assumptions

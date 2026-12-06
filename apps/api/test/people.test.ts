@@ -138,10 +138,15 @@ describe('employees', () => {
     const logs = await prisma.auditLog.findMany({
       where: { tenantId: A.tenant.id, entityType: 'employee', entityId: e.id },
     });
-    const text = JSON.stringify(logs.map((l) => l.changes));
-    expect(text).not.toContain('2500');
-    expect(text).not.toContain('3000');
-    expect(text).toContain('[REDACTED]');
+    // Look at values, skipping ids: a generated id can contain these digits by chance.
+    const values: string[] = [];
+    const collect = (v: unknown, key = ''): void => {
+      if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => collect(x, k));
+      else if (!/id$/i.test(key)) values.push(String(v));
+    };
+    logs.forEach((l) => collect(l.changes));
+    expect(values.filter((v) => /2500|3000/.test(v))).toEqual([]);
+    expect(values).toContain('[REDACTED]');
 
     const stale = await owner
       .auth(api().patch(`/api/v1/employees/${e.id}`))

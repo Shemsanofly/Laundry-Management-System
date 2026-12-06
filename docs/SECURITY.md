@@ -1,6 +1,6 @@
 # Security
 
-This document lists the security controls in Phases 1 and 2 and what still has to happen before
+This document lists the security controls built so far (Phases 1–4) and what still has to happen before
 LinenFlow handles real customer data. Report vulnerabilities privately to the maintainers; do not
 open public issues for them.
 
@@ -35,6 +35,15 @@ open public issues for them.
   reports: another tenant's records return 404, never appear in lists or totals, and cannot be
   referenced (for example another tenant's machine, order, item or employee on a batch, or their
   branch as a report filter).
+- Customer portal (Phase 4): a portal account belongs to one customer, and the API takes that
+  customer from the session, never from the request. `apps/api/test/portal-isolation.test.ts`
+  signs in as a portal user and tries to read another customer's orders, delivery notes,
+  signatures, invoices, complaints, collection requests and reports in the same workspace and in
+  another workspace, to raise complaints about another customer's orders or invoices, to request
+  collections at another customer's locations, and to call staff endpoints. Every attempt must
+  return 404 (or 403 for staff endpoints) and change nothing; staff accounts are refused on portal
+  endpoints. Internal complaint notes never reach the portal. Real-time events for portal users
+  go only to their customer's room, never the workspace room.
 
 ### Authentication and sessions
 
@@ -88,6 +97,10 @@ open public issues for them.
 - Uploads: the type comes from magic bytes (PNG, JPEG, WebP only), never the file name or the
   client's MIME type. Files are stored outside the web root and served only through
   HMAC-signed, expiring URLs.
+- Delivery signatures (PNG, at most 300 KB) and hand-over photos (PNG/JPEG, at most 1 MB) arrive
+  as data URLs; the API decodes them, checks the real type from magic bytes and the decoded size,
+  and stores them like other uploads. Their links are signed, expire, and are only issued to
+  people allowed to see the stop (staff of the workspace, or the portal users of that customer).
 - CSV exports neutralise spreadsheet formula injection.
 - Helmet security headers and a strict CSP on the API. nginx sends CSP (no inline scripts),
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Permissions-Policy` for the SPA.
@@ -106,6 +119,16 @@ open public issues for them.
   than an invoice's balance or the payment's amount. Payments carry an idempotency key, so a
   retried submission is not recorded twice. Issued invoices are immutable; corrections go through
   void (only without payments) and re-invoicing. Every financial action is audited.
+- Field writes that may be retried (run start and finish, stop completion, scans, order status
+  moves) accept an `Idempotency-Key` scoped to the tenant and user, so a retried or replayed
+  request is applied once. Reusing a key for a different request is refused. Order status moves
+  sent from the offline outbox carry the status they were made from and are refused (409) if the
+  order has moved on, instead of overwriting the newer state.
+- Writes captured offline stay in the device's IndexedDB until the server accepts them or a
+  person discards them; they are kept per user and tenant and are only sent for the account that
+  made them. Signing out does not delete them (that would lose them); they are sent when the same
+  person signs in again. They can include delivery signatures and photos, so a phone holding
+  unsynced work should be synced before it is passed to someone else.
 - Stock is an append-only ledger: every movement is written inside the business transaction by a
   single function that locks the stock level row, refuses negative stock and stores the running
   balance and weighted average cost. Movements are never edited or deleted; corrections are

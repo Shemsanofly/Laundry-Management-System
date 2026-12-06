@@ -3,9 +3,8 @@
 LinenFlow is a multi-tenant B2B laundry management platform for commercial laundries in
 Zanzibar and mainland Tanzania that serve hotels, hospitals and other businesses.
 
-> **Status: Phase 1 (foundation).** Authentication, multi-tenancy, roles and permissions, users,
-> branches, workspace settings, audit log, notifications and the app shell are in place. Orders,
-> customers, production, logistics, inventory and finance follow in later phases (see the
+> **Status: Phases 1–4 built** (foundation, commercial MVP, operational intelligence and customer
+> experience). SaaS commercialisation (Phase 5) is next (see the
 > [roadmap](docs/ARCHITECTURE.md#8-implementation-roadmap)). LinenFlow is **not production-ready**:
 > see [Known limitations](#known-limitations) and the
 > [pre-production checklist](docs/SECURITY.md#pre-production-checklist).
@@ -80,13 +79,16 @@ and delivery runs, an automatic shortage, an overdue part-paid invoice and a pai
 Phase 3 data: washers, a dryer and an ironer (one broken down), consumables with opening stock, a
 supplier with a part-received purchase order, expenses, a week of meter readings, staff with
 shifts and attendance, and five days of wash, dry and iron batches with chemical consumption,
-QC (including one rewash), delivery and invoicing. Tariffs, rates and prices are fictional; the
+QC (including one rewash), delivery and invoicing. Phase 4 adds a customer-portal account for
+Shangani Heritage Hotel with a pending and a scheduled collection request, a complaint answered
+by staff (with an internal note) and a confirmed delivery. Tariffs, rates and prices are fictional; the
 history batches' times are moved back by the seed to spread them over the week.
 Every account uses the password `LinenFlow#2026`. Never run it against a production database.
 
 | Workspace        | Accounts                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `zanzibar-linen` | `owner@`, `manager@`, `reception@`, `supervisor@`, `operator@`, `qc@`, `driver@`, `accounts@` + `zanzibar-linen.test`, one per default role |
+| `zanzibar-linen` | `portal@shangani-heritage.test`, a customer-portal account (sign in at the same page; it opens the portal)                                  |
 | `pemba-laundry`  | `owner@pemba-laundry.test`, a second tenant that makes isolation visible                                                                    |
 
 ## Commands
@@ -120,8 +122,10 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   runs, invoices, manually recorded payments, dashboard, reports and PDFs) and operational
   intelligence (Phase 3: production batches and board, machines and maintenance, QC inspections,
   inventory with a stock ledger, suppliers and purchase orders, expenses, utility meters,
-  employees, shifts, attendance and costing reports). Credit notes, quotations, recurring
-  invoices, linen bags and scan events, and complaints are not built.
+  employees, shifts, attendance and costing reports) and customer experience (Phase 4: customer
+  portal, collection requests, complaints, bag labels and scanning, delivery signatures and
+  photos, real-time notifications and reminders, offline capture for drivers and operators, and
+  full Kiswahili). Credit notes, quotations and recurring invoices are not built.
 - Costs are only as good as what is recorded. Energy and water for a batch are estimated from
   machine ratings unless the machine's own meter is read; labour is costed for the period only
   (from salary expenses or attendance × hourly cost), not per batch; overheads are shared by
@@ -138,8 +142,7 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 - A cancelled batch keeps no cancellation time, and order pages do not yet link to the batches
   and inspections that handled the order.
 - Employee pickers list at most 100 employees; search narrows the list. CSV export file names
-  use the UTC date. Conflict messages from the API (for example a stale version) are in English
-  only.
+  use the UTC date.
 - Payments are recorded by staff after the money arrives; nothing is collected or verified with a
   bank or mobile-money provider. Invoices use a single VAT rate from the workspace settings and
   are not EFD receipts.
@@ -148,8 +151,22 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 - No integrations: email works only when SMTP is configured; SMS, WhatsApp and payment providers
   (M-Pesa, Airtel Money, card) are not implemented and show as unavailable. No TRA/EFD
   integration, and LinenFlow makes no regulatory compliance claims.
-- Customer portal, offline mode and the platform admin console are planned for later phases.
-  Plans are assigned with the CLI; there is no billing.
+- The platform admin console is planned for Phase 5. Plans are assigned with the CLI; there is
+  no billing.
+- Portal accounts are created by staff, who set the first password and pass it on; no invitation
+  or notification email is sent to portal users. Portal users get in-app and browser
+  notifications only while the app is open; there is no web push or SMS.
+- Reminders (late orders, tomorrow's collections, overdue invoices, expiring contracts) run on a
+  timer inside the API process, like the maintenance reminders. They are sent once each, but
+  nothing runs while the API is down.
+- Offline capture covers run start and finish, stop completion (with signature and photos), scans
+  and order status moves. Everything else needs a connection. The app shell is cached only in
+  production builds, and a driver whose session has ended must be online to sign in again;
+  queued work stays on the phone meanwhile. Writes waiting on a phone are only visible on that
+  phone until they sync. The installable app uses the SVG logo as its icon; some Android
+  launchers expect PNG icons.
+- Tracking is by order and bag. Individual items are counted, not tagged, so there is no per-item
+  (RFID or per-piece barcode) history.
 - Rate limits use an in-process store and Socket.IO has no Redis adapter, so the API runs as a
   single replica for now.
 - File storage is the local `uploads` volume.
@@ -163,6 +180,9 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   batch cost and cost per kg) is covered by `apps/web/e2e/batch-costing.spec.ts`; every Phase 3
   screen is opened by `apps/web/e2e/operations-screens.spec.ts`. Maintenance, purchasing,
   expenses, shifts and attendance flows are covered by API tests only.
+- The customer portal (requests, deliveries, complaints, invoices and isolation from other
+  customers) is covered by `apps/web/e2e/portal.spec.ts`; recording stops offline, the sync
+  conflict and its resolution by `apps/web/e2e/offline-delivery.spec.ts`.
 - The run list returns at most 300 runs per query (filter by date or status) and has no paging.
 - The overdue flag on invoice lists compares due dates with the UTC date, so it can change up to
   three hours apart from local midnight in East Africa.
