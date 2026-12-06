@@ -8,5 +8,5 @@
     "types": ["node"],
     "declaration": false
   },
-  "include": ["src", "test", "prisma/seed.ts", "prisma/seed-operations.ts", "vitest.config.ts"]
+  "include": ["src", "test", "prisma/seed.ts", "prisma/seed-operations.ts", "prisma/seed-production.ts", "vitest.config.ts"]
 }

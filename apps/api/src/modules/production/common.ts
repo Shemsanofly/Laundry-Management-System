@@ -47,9 +47,6 @@ export function minutesBetween(from: Date, to: Date): number {
   return Math.max(0, Math.round((to.getTime() - from.getTime()) / 60_000));
 }
 
-export function decimalString(
-  v: Prisma.Decimal | null | undefined,
-  places: number,
-): string | null {
+export function decimalString(v: Prisma.Decimal | null | undefined, places: number): string | null {
   return v === null || v === undefined ? null : v.toFixed(places);
 }

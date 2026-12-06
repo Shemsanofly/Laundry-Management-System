@@ -29,6 +29,12 @@ open public issues for them.
   creating orders, invoices, payments, runs, contracts and price lists that reference another
   tenant's records must fail and leave that tenant's data unchanged. Branch-restricted users
   cannot read or move orders of other branches.
+- The Phase 3 suites (`production.test.ts`, `inventory.test.ts`, `people.test.ts`,
+  `costing.test.ts`) repeat this for machines, maintenance, batches, inspections, stock, purchase
+  orders, suppliers, expenses, meter readings, employees, shifts, attendance and the costing
+  reports: another tenant's records return 404, never appear in lists or totals, and cannot be
+  referenced (for example another tenant's machine, order, item or employee on a batch, or their
+  branch as a report filter).
 
 ### Authentication and sessions
 
@@ -67,6 +73,13 @@ open public issues for them.
   receptionist issuing or voiding invoices, an operator reading finance data, an accountant
   creating orders, a QC officer changing prices, a driver opening another driver's run or the
   back office.
+- Phase 3 bypass attempts are tested too: an operator creating machines, scheduling maintenance,
+  approving inspections or cancelling a running batch; a driver reaching production, inventory or
+  costing endpoints; a view-only supervisor editing employees; stock adjustments without
+  `inventory.approve`; expense approval without `expenses.approve`; reports without
+  `reports.view`/`reports.export`; and branch-restricted managers reaching other branches.
+- Employees' hourly cost is returned only to users who can edit employees and is redacted from
+  audit diffs. Per-batch costs never include labour, so they reveal no pay rates.
 - Plan limits (users, branches) are enforced server-side.
 
 ### Input, output and transport
@@ -93,6 +106,13 @@ open public issues for them.
   than an invoice's balance or the payment's amount. Payments carry an idempotency key, so a
   retried submission is not recorded twice. Issued invoices are immutable; corrections go through
   void (only without payments) and re-invoicing. Every financial action is audited.
+- Stock is an append-only ledger: every movement is written inside the business transaction by a
+  single function that locks the stock level row, refuses negative stock and stores the running
+  balance and weighted average cost. Movements are never edited or deleted; corrections are
+  approved adjustments. Purchase orders, batches, expenses and employees use optimistic locking,
+  and goods receipts cannot exceed the quantity ordered.
+- Costing reports label every figure as measured, calculated, estimated, allocated or missing.
+  Missing data is shown as missing and never filled in with a guess.
 - Payments are manual records of money received outside LinenFlow. No payment gateway is
   integrated and nothing in the app moves money. PDFs state that they are not fiscal (EFD)
   receipts.

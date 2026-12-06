@@ -15,6 +15,7 @@ import { hashPassword } from '../src/lib/password.js';
 import { syncPermissionCatalog } from '../src/lib/permission-sync.js';
 import { provisionTenant } from '../src/modules/tenant/provisioning.js';
 import { seedOperations } from './seed-operations.js';
+import { seedProduction } from './seed-production.js';
 
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'LinenFlow#2026';
@@ -182,6 +183,7 @@ async function main() {
   await seedPlatformAdmin();
   const demoTenantId = await seedDemoTenant();
   await seedOperations(prisma, demoTenantId);
+  await seedProduction(prisma, demoTenantId);
   await seedSecondTenant();
   console.log(`\nDemo accounts (development only) — password for all: ${DEMO_PASSWORD}`);
   console.log(

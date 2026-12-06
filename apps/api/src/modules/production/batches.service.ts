@@ -89,8 +89,7 @@ export function isDelayed(
     b.status === 'RUNNING' &&
     !!b.startedAt &&
     !!b.expectedMinutes &&
-    now.getTime() >
-      b.startedAt.getTime() + (b.expectedMinutes + BATCH_DELAY_GRACE_MINUTES) * 60_000
+    now.getTime() > b.startedAt.getTime() + (b.expectedMinutes + BATCH_DELAY_GRACE_MINUTES) * 60_000
   );
 }
 
@@ -255,17 +254,24 @@ async function checkMachine(
     ]);
   }
   if (m.type !== STAGE_MACHINE_TYPE[stage]) {
-    throw badRequest(`A ${stage.toLowerCase()} batch needs a ${STAGE_MACHINE_TYPE[stage].toLowerCase()}`, [
-      { path: 'machineId', message: 'Wrong machine type for this stage' },
-    ]);
+    throw badRequest(
+      `A ${stage.toLowerCase()} batch needs a ${STAGE_MACHINE_TYPE[stage].toLowerCase()}`,
+      [{ path: 'machineId', message: 'Wrong machine type for this stage' }],
+    );
   }
   if (m.status !== 'OPERATIONAL') {
-    throw conflict(`${m.name} is not available (${m.status.toLowerCase().replace('_', ' ')})`, 'MACHINE_UNAVAILABLE');
+    throw conflict(
+      `${m.name} is not available (${m.status.toLowerCase().replace('_', ' ')})`,
+      'MACHINE_UNAVAILABLE',
+    );
   }
   return m;
 }
 
-function checkCapacity(machine: MachineRow | null, weightKg: Prisma.Decimal.Value | null | undefined) {
+function checkCapacity(
+  machine: MachineRow | null,
+  weightKg: Prisma.Decimal.Value | null | undefined,
+) {
   if (machine?.capacityKg && weightKg && dec(weightKg).gt(machine.capacityKg)) {
     throw conflict(
       `${dec(weightKg).toFixed(2)} kg is over ${machine.name}’s capacity of ${dec(machine.capacityKg).toFixed(2)} kg`,
@@ -274,7 +280,11 @@ function checkCapacity(machine: MachineRow | null, weightKg: Prisma.Decimal.Valu
   }
 }
 
-async function checkOperator(db: AuthContext['db'] | TenantTx, operatorId: string, branchId: string) {
+async function checkOperator(
+  db: AuthContext['db'] | TenantTx,
+  operatorId: string,
+  branchId: string,
+) {
   const e = await db.employee.findFirst({ where: { id: operatorId } });
   if (!e || e.branchId !== branchId || e.status !== 'ACTIVE') {
     throw badRequest('Choose an active employee of the batch’s branch', [
@@ -393,7 +403,8 @@ export async function updateBatch(
 ) {
   const b = await loadBatch(auth.db, auth, id);
   if (b.version !== input.version) versionConflict('batch');
-  if (b.status !== 'PLANNED') throw conflict('Only planned batches can be changed', 'INVALID_STATE');
+  if (b.status !== 'PLANNED')
+    throw conflict('Only planned batches can be changed', 'INVALID_STATE');
   const stage = b.stage as BatchStage;
   const machineId = input.machineId === undefined ? b.machineId : input.machineId;
   const machine = machineId
@@ -449,7 +460,8 @@ export async function startBatch(
 ) {
   const b = await loadBatch(auth.db, auth, id);
   if (b.version !== input.version) versionConflict('batch');
-  if (b.status !== 'PLANNED') throw conflict('Only planned batches can be started', 'INVALID_STATE');
+  if (b.status !== 'PLANNED')
+    throw conflict('Only planned batches can be started', 'INVALID_STATE');
   if (!b.machineId) {
     throw badRequest('Assign a machine before starting', [
       { path: 'machineId', message: 'Required to start' },
@@ -521,7 +533,8 @@ export async function completeBatch(
 ) {
   const b = await loadBatch(auth.db, auth, id);
   if (b.version !== input.version) versionConflict('batch');
-  if (b.status !== 'RUNNING') throw conflict('Only running batches can be completed', 'INVALID_STATE');
+  if (b.status !== 'RUNNING')
+    throw conflict('Only running batches can be completed', 'INVALID_STATE');
   const now = new Date();
   const hours = dec(now.getTime() - b.startedAt!.getTime())
     .dividedBy(3_600_000)
@@ -609,7 +622,8 @@ export async function recordConsumption(
   }
   // One movement per item, even if the item is listed twice.
   const totals = new Map<string, Prisma.Decimal>();
-  for (const i of input.items) totals.set(i.itemId, (totals.get(i.itemId) ?? dec(0)).plus(i.quantity));
+  for (const i of input.items)
+    totals.set(i.itemId, (totals.get(i.itemId) ?? dec(0)).plus(i.quantity));
 
   const alerts = await auth.db.$transaction(async (tx) => {
     const out: (LowStockAlert | null)[] = [];

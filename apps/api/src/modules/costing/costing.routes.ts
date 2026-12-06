@@ -45,10 +45,18 @@ export const costingRouter = new ApiRouter('/costing', 'Costing')
     query: period.extend({ stage: z.enum(['WASH', 'DRY', 'IRON']).optional() }),
     handler: async ({ auth, query, req, res }) => {
       const all = await costing.listBatchCosts(auth, { ...query, page: 1, pageSize: 100_000 });
-      await auditByUser(auth.db, auth, requestMeta(req), 'report.exported', 'report', 'batch-costs', {
-        from: query.from,
-        to: query.to,
-      });
+      await auditByUser(
+        auth.db,
+        auth,
+        requestMeta(req),
+        'report.exported',
+        'report',
+        'batch-costs',
+        {
+          from: query.from,
+          to: query.to,
+        },
+      );
       const amount = (row: (typeof all.data)[number], key: string) => {
         const c = row.components.find((x) => x.key === key);
         return c ? [c.amount ?? '', c.basis] : ['', ''];

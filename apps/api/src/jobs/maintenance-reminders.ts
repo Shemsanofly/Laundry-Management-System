@@ -21,7 +21,9 @@ export async function sendMaintenanceReminders(now = new Date()): Promise<number
       nextMaintenanceDue: { not: null, lte: addDays(now, REMIND_DAYS_AHEAD + 1) },
       branch: { isActive: true, tenant: { status: { in: ['TRIAL', 'ACTIVE'] } } },
       // Work already booked or under way needs no reminder.
-      maintenance: { none: { type: { not: 'BREAKDOWN' }, status: { in: ['OPEN', 'IN_PROGRESS'] } } },
+      maintenance: {
+        none: { type: { not: 'BREAKDOWN' }, status: { in: ['OPEN', 'IN_PROGRESS'] } },
+      },
     },
     select: {
       id: true,

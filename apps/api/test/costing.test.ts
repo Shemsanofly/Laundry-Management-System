@@ -71,7 +71,12 @@ async function batch(data: {
   });
   for (const o of data.orders) {
     await prisma.productionBatchOrder.create({
-      data: { tenantId: t.tenant.id, batchId: b.id, orderId: o.orderId, weightKg: o.weightKg ?? null },
+      data: {
+        tenantId: t.tenant.id,
+        batchId: b.id,
+        orderId: o.orderId,
+        weightKg: o.weightKg ?? null,
+      },
     });
   }
   return b.id;
@@ -99,10 +104,15 @@ beforeAll(async () => {
     201,
   ).id;
   const orderA = await createOrder(owner, f, t.branch.id, { sheets: 10, towels: 5 });
-  const orderB = await createOrder(owner, { ...f, customerId: customerB, locationId: undefined! }, t.branch.id, {
-    sheets: 20,
-    towels: 1,
-  });
+  const orderB = await createOrder(
+    owner,
+    { ...f, customerId: customerB, locationId: undefined! },
+    t.branch.id,
+    {
+      sheets: 20,
+      towels: 1,
+    },
+  );
   const orderA2 = await createOrder(owner, f, branch2.id, { sheets: 10, towels: 1 });
 
   const washer = await prisma.machine.create({
@@ -330,7 +340,10 @@ describe('batch costing', () => {
 
 describe('cost per kilogram', () => {
   it('combines bills, meter readings, attendance and stock for the whole workspace', async () => {
-    const r = expectStatus(await owner.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`)), 200);
+    const r = expectStatus(
+      await owner.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`)),
+      200,
+    );
     expect(r.kgProcessed).toBe('80.00');
     expect(r.washBatches).toBe(3);
     expect(component(r, 'CHEMICALS')).toMatchObject({ amount: '6000.00', basis: 'MEASURED' });
@@ -406,10 +419,12 @@ describe('cost per kilogram', () => {
 
   it('rejects a reversed or over-long period', async () => {
     expect(
-      (await owner.auth(api().get(`/api/v1/costing/cost-per-kg?from=${today}&to=${yesterday}`))).status,
+      (await owner.auth(api().get(`/api/v1/costing/cost-per-kg?from=${today}&to=${yesterday}`)))
+        .status,
     ).toBe(400);
     expect(
-      (await owner.auth(api().get('/api/v1/costing/cost-per-kg?from=2024-01-01&to=2025-06-01'))).status,
+      (await owner.auth(api().get('/api/v1/costing/cost-per-kg?from=2024-01-01&to=2025-06-01')))
+        .status,
     ).toBe(400);
   });
 });
@@ -469,7 +484,9 @@ describe('missing rates', () => {
 describe('costing access', () => {
   it('needs reports permissions', async () => {
     const driver = await login(t.slug, (await createUser(t.tenant.id, 'driver')).email);
-    expect((await driver.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`))).status).toBe(403);
+    expect((await driver.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`))).status).toBe(
+      403,
+    );
     expect((await driver.auth(api().get(`/api/v1/costing/batches/${batch1}`))).status).toBe(403);
     const accountant = await login(t.slug, (await createUser(t.tenant.id, 'accountant')).email);
     expect((await accountant.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`))).status).toBe(
@@ -482,11 +499,17 @@ describe('costing access', () => {
       t.slug,
       (await createUser(t.tenant.id, 'branch_manager', { branchIds: [branch2.id] })).email,
     );
-    const mine = expectStatus(await manager.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`)), 200);
+    const mine = expectStatus(
+      await manager.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`)),
+      200,
+    );
     expect(mine.kgProcessed).toBe('20.00');
     expect(
-      (await manager.auth(api().get(`/api/v1/costing/cost-per-kg?${period}&branchId=${t.branch.id}`)))
-        .status,
+      (
+        await manager.auth(
+          api().get(`/api/v1/costing/cost-per-kg?${period}&branchId=${t.branch.id}`),
+        )
+      ).status,
     ).toBe(404);
     expect((await manager.auth(api().get(`/api/v1/costing/batches/${batch1}`))).status).toBe(404);
   });
@@ -496,15 +519,21 @@ describe('costing access', () => {
     const intruder = await login(other.slug, other.email);
     expect((await intruder.auth(api().get(`/api/v1/costing/batches/${batch1}`))).status).toBe(404);
     expect(
-      (await intruder.auth(api().get(`/api/v1/costing/cost-per-kg?${period}&branchId=${t.branch.id}`)))
-        .status,
+      (
+        await intruder.auth(
+          api().get(`/api/v1/costing/cost-per-kg?${period}&branchId=${t.branch.id}`),
+        )
+      ).status,
     ).toBe(404);
     const theirs = expectStatus(
       await intruder.auth(api().get(`/api/v1/costing/cost-per-kg?${period}`)),
       200,
     );
     expect(theirs).toMatchObject({ kgProcessed: '0.00', totalCost: '0.00', costPerKg: null });
-    const list = expectStatus(await intruder.auth(api().get(`/api/v1/costing/batches?${period}`)), 200);
+    const list = expectStatus(
+      await intruder.auth(api().get(`/api/v1/costing/batches?${period}`)),
+      200,
+    );
     expect(list.data).toEqual([]);
   });
 });

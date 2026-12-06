@@ -162,7 +162,11 @@ export async function listInspections(auth: AuthContext, q: InspectionListQuery)
   );
 }
 
-function piecesOf(i: { qtyReceived: number | null; qtyCollected: number | null; qtyExpected: number }) {
+function piecesOf(i: {
+  qtyReceived: number | null;
+  qtyCollected: number | null;
+  qtyExpected: number;
+}) {
   return i.qtyReceived ?? i.qtyCollected ?? i.qtyExpected;
 }
 
@@ -225,7 +229,11 @@ export async function createInspection(
         tenantId: auth.tenantId,
         orderId: order.id,
         result: input.result,
-        checklist: input.checklist.map((c) => ({ key: c.key, passed: c.passed, note: c.note ?? null })),
+        checklist: input.checklist.map((c) => ({
+          key: c.key,
+          passed: c.passed,
+          note: c.note ?? null,
+        })),
         piecesInspected: input.piecesInspected ?? null,
         countMatches,
         stainedPieces: input.stainedPieces,
@@ -305,7 +313,8 @@ export async function createInspection(
 
 export async function approveInspection(auth: AuthContext, id: string, meta: RequestMeta) {
   const i = await findInspection(auth, id);
-  if (i.result !== 'PASSED') throw conflict('Only passed inspections are approved', 'INVALID_STATE');
+  if (i.result !== 'PASSED')
+    throw conflict('Only passed inspections are approved', 'INVALID_STATE');
   if (i.approvedAt) throw conflict('This inspection is already approved', 'INVALID_STATE');
   const effects = await auth.db.$transaction(async (tx) => {
     const res = await tx.qualityInspection.updateMany({
@@ -367,8 +376,7 @@ export async function addInspectionPhoto(
           tenantId: auth.tenantId,
           entityType: PHOTO_ENTITY,
           entityId: i.id,
-          fileName:
-            file.originalname.replace(/[^\w.\- ]/g, '_').slice(0, 200) || `photo.${ext}`,
+          fileName: file.originalname.replace(/[^\w.\- ]/g, '_').slice(0, 200) || `photo.${ext}`,
           mimeType: detected.mime,
           sizeBytes: file.size,
           storageKey: key,

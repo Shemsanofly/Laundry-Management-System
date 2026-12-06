@@ -33,11 +33,10 @@ const kwSchema = decimal(6, 2, 'Enter kW with up to 2 decimal places');
 const litresSchema = decimal(8, 1, 'Enter litres with up to 1 decimal place');
 const kwhSchema = decimal(8, 2, 'Enter kWh with up to 2 decimal places');
 /** Stock quantity with up to 3 decimals, more than 0. */
-const stockQuantitySchema = decimal(
-  10,
-  3,
-  'Enter a quantity with up to 3 decimal places',
-).refine((v) => Number(v) > 0, 'Must be more than 0');
+const stockQuantitySchema = decimal(10, 3, 'Enter a quantity with up to 3 decimal places').refine(
+  (v) => Number(v) > 0,
+  'Must be more than 0',
+);
 
 const codeSchema = z
   .string()
@@ -215,7 +214,14 @@ export type BatchConsumptionInput = z.input<typeof batchConsumptionSchema>;
 
 // ── Quality control ─────────────────────────────────────────────────────────
 
-export const QC_CHECKLIST = ['CLEANLINESS', 'STAINS', 'ODOUR', 'DAMAGE', 'FOLDING', 'COUNT'] as const;
+export const QC_CHECKLIST = [
+  'CLEANLINESS',
+  'STAINS',
+  'ODOUR',
+  'DAMAGE',
+  'FOLDING',
+  'COUNT',
+] as const;
 export type QcCheckKey = (typeof QC_CHECKLIST)[number];
 export const INSPECTION_RESULTS = ['PASSED', 'FAILED'] as const;
 export type InspectionResult = (typeof INSPECTION_RESULTS)[number];
@@ -319,9 +325,7 @@ export const maintenanceDto = z.object({
   resolution: z.string().nullable(),
   reportedBy: userRef,
   completedBy: userRef,
-  expense: z
-    .object({ id: z.string(), expenseNumber: z.string(), status: z.string() })
-    .nullable(),
+  expense: z.object({ id: z.string(), expenseNumber: z.string(), status: z.string() }).nullable(),
   /** Set when a breakdown was reported while a batch was running on the machine. */
   runningBatch: batchRef.nullable(),
   version: z.number().int(),
@@ -372,7 +376,12 @@ export const batchSummaryDto = z.object({
   status: z.enum(BATCH_STATUSES),
   branch: branchRef,
   machine: z
-    .object({ id: z.string(), code: z.string(), name: z.string(), capacityKg: z.string().nullable() })
+    .object({
+      id: z.string(),
+      code: z.string(),
+      name: z.string(),
+      capacityKg: z.string().nullable(),
+    })
     .nullable(),
   operator: z.object({ id: z.string(), name: z.string() }).nullable(),
   programme: z.string().nullable(),

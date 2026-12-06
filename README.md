@@ -76,7 +76,12 @@ API documentation is at http://localhost:4000/api/docs in development.
 `pnpm db:seed` is a **development seed**. It creates two demo workspaces with fictional data.
 `zanzibar-linen` also gets fictional operations data: a catalog and price lists, five customers
 (one with an active contract), vehicles, and orders at each stage of the workflow with collection
-and delivery runs, an automatic shortage, an overdue part-paid invoice and a paid one.
+and delivery runs, an automatic shortage, an overdue part-paid invoice and a paid one, plus
+Phase 3 data: washers, a dryer and an ironer (one broken down), consumables with opening stock, a
+supplier with a part-received purchase order, expenses, a week of meter readings, staff with
+shifts and attendance, and five days of wash, dry and iron batches with chemical consumption,
+QC (including one rewash), delivery and invoicing. Tariffs, rates and prices are fictional; the
+history batches' times are moved back by the seed to spread them over the week.
 Every account uses the password `LinenFlow#2026`. Never run it against a production database.
 
 | Workspace        | Accounts                                                                                                                                    |
@@ -110,11 +115,20 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 
 ## Known limitations
 
-- Built so far: foundation (Phase 1) and the commercial MVP (Phase 2: customers, contracts,
-  price lists, orders with the workflow board, linen counts and discrepancies, collection and
-  delivery runs, invoices, manually recorded payments, dashboard, reports and PDFs). Production
-  batches, machines, QC inspections, inventory, purchasing, expenses, credit notes, quotations,
-  recurring invoices and staff scheduling are Phase 3 and later.
+- Built so far: foundation (Phase 1), the commercial MVP (Phase 2: customers, contracts, price
+  lists, orders with the workflow board, linen counts and discrepancies, collection and delivery
+  runs, invoices, manually recorded payments, dashboard, reports and PDFs) and operational
+  intelligence (Phase 3: production batches and board, machines and maintenance, QC inspections,
+  inventory with a stock ledger, suppliers and purchase orders, expenses, utility meters,
+  employees, shifts, attendance and costing reports). Credit notes, quotations, recurring
+  invoices, linen bags and scan events, and complaints are not built.
+- Costs are only as good as what is recorded. Energy and water for a batch are estimated from
+  machine ratings unless the machine's own meter is read; labour is costed for the period only
+  (from salary expenses or attendance × hourly cost), not per batch; overheads are shared by
+  kilograms washed. Tariffs are entered by the workspace, not fetched from utilities.
+- The production forecast and machine utilisation assume a 10-hour working day; there is no
+  per-branch setting yet. The maintenance reminder job runs inside the API process.
+- Employees cannot clock themselves in; attendance is recorded by users who can edit employees.
 - Payments are recorded by staff after the money arrives; nothing is collected or verified with a
   bank or mobile-money provider. Invoices use a single VAT rate from the workspace settings and
   are not EFD receipts.

@@ -171,7 +171,8 @@ function runHours(b: { startedAt: Date | null; completedAt: Date | null }): D | 
 function batchKwh(b: BatchRow): { kwh: D; measured: boolean } | null {
   if (b.energyKwh !== null) return { kwh: dec(b.energyKwh), measured: true };
   const hours = runHours(b);
-  if (b.machine?.powerKw && hours) return { kwh: dec(b.machine.powerKw).times(hours), measured: false };
+  if (b.machine?.powerKw && hours)
+    return { kwh: dec(b.machine.powerKw).times(hours), measured: false };
   return null;
 }
 
@@ -183,7 +184,11 @@ function batchM3(b: BatchRow): { m3: D; measured: boolean } | null {
   return null;
 }
 
-function costBatch(b: BatchRow, chem: Chemicals | undefined, c: Pick<Ctx, 'electricityTariff' | 'waterTariff'>) {
+function costBatch(
+  b: BatchRow,
+  chem: Chemicals | undefined,
+  c: Pick<Ctx, 'electricityTariff' | 'waterTariff'>,
+) {
   const components: CostComponentDto[] = [];
   components.push(
     chem && chem.count > 0
@@ -346,7 +351,9 @@ const shareInclude = {
     },
   },
 } satisfies Prisma.ProductionBatchInclude;
-type ShareLink = Prisma.ProductionBatchGetPayload<{ include: typeof shareInclude }>['orders'][number];
+type ShareLink = Prisma.ProductionBatchGetPayload<{
+  include: typeof shareInclude;
+}>['orders'][number];
 
 /** Estimated linen weight of an order: weighed kg items plus pieces × standard weight. */
 function estimatedOrderKg(items: ShareLink['order']['items']): D {
@@ -360,11 +367,17 @@ function estimatedOrderKg(items: ShareLink['order']['items']): D {
 type ShareBasis = 'WEIGHED' | 'ESTIMATED_WEIGHT' | 'EQUAL';
 
 /** How a batch is shared among its orders: weighed shares, else estimated weight, else equally. */
-export function orderShares(links: ShareLink[]): { link: ShareLink; share: D; basis: ShareBasis }[] {
+export function orderShares(
+  links: ShareLink[],
+): { link: ShareLink; share: D; basis: ShareBasis }[] {
   if (!links.length) return [];
   if (links.every((l) => l.weightKg !== null && dec(l.weightKg).gt(0))) {
     const total = links.reduce<D>((a, l) => a.plus(dec(l.weightKg)), ZERO);
-    return links.map((l) => ({ link: l, share: dec(l.weightKg).dividedBy(total), basis: 'WEIGHED' }));
+    return links.map((l) => ({
+      link: l,
+      share: dec(l.weightKg).dividedBy(total),
+      basis: 'WEIGHED',
+    }));
   }
   const est = links.map((l) => estimatedOrderKg(l.order.items));
   const total = est.reduce<D>((a, v) => a.plus(v), ZERO);
@@ -555,7 +568,11 @@ async function labourComponent(auth: AuthContext, c: Ctx, salaries: ExpenseTotal
     });
   }
   const records = await auth.db.attendanceRecord.findMany({
-    where: { clockInAt: { gte: c.start, lt: c.end }, clockOutAt: { not: null }, ...inScope(c.branchIds) },
+    where: {
+      clockInAt: { gte: c.start, lt: c.end },
+      clockOutAt: { not: null },
+      ...inScope(c.branchIds),
+    },
     select: { clockInAt: true, clockOutAt: true, employee: { select: { hourlyCost: true } } },
   });
   if (!records.length) return missing('LABOUR');
@@ -569,7 +586,10 @@ async function labourComponent(auth: AuthContext, c: Ctx, salaries: ExpenseTotal
     else cost = cost.plus(h.times(r.employee.hourlyCost));
   }
   if (cost.isZero()) {
-    return component('LABOUR', 'MISSING', 'ATTENDANCE', null, { quantity: hours, rateMissing: true });
+    return component('LABOUR', 'MISSING', 'ATTENDANCE', null, {
+      quantity: hours,
+      rateMissing: true,
+    });
   }
   return component('LABOUR', 'CALCULATED', 'ATTENDANCE', round2(cost), {
     quantity: hours,
@@ -618,7 +638,12 @@ async function periodCosts(auth: AuthContext, c: Ctx) {
   });
   const components: CostComponentDto[] = [
     chem._count._all > 0
-      ? component('CHEMICALS', 'MEASURED', 'STOCK_LEDGER', round2(dec(chem._sum.totalCost).negated()))
+      ? component(
+          'CHEMICALS',
+          'MEASURED',
+          'STOCK_LEDGER',
+          round2(dec(chem._sum.totalCost).negated()),
+        )
       : missing('CHEMICALS'),
     utilityComponent(
       'ELECTRICITY',
@@ -647,7 +672,13 @@ async function periodCosts(auth: AuthContext, c: Ctx) {
         : missing(key),
     );
   }
-  return { kg: scoped.kg, washBatches: scoped.batches, components, batches, pending: expenses.pending };
+  return {
+    kg: scoped.kg,
+    washBatches: scoped.batches,
+    components,
+    batches,
+    pending: expenses.pending,
+  };
 }
 
 export async function costPerKg(auth: AuthContext, q: CostingQuery): Promise<CostPerKgDto> {
@@ -749,7 +780,9 @@ export async function customerProfitability(
       _sort: rev,
     };
   });
-  rows.sort((a, b) => b._sort.comparedTo(a._sort) || a.customer.name.localeCompare(b.customer.name));
+  rows.sort(
+    (a, b) => b._sort.comparedTo(a._sort) || a.customer.name.localeCompare(b.customer.name),
+  );
   return {
     from: c.from,
     to: c.to,

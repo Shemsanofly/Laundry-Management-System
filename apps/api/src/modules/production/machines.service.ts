@@ -14,7 +14,13 @@ import type { Prisma } from '@prisma/client';
 import type { z } from 'zod';
 import { auditByUser } from '../../lib/audit.js';
 import { branchFilter, requireBranch } from '../../lib/branch-access.js';
-import { addDays, dateOnlyOrNull, formatDateOnly, localDate, parseDateOnly } from '../../lib/dates.js';
+import {
+  addDays,
+  dateOnlyOrNull,
+  formatDateOnly,
+  localDate,
+  parseDateOnly,
+} from '../../lib/dates.js';
 import { conflict, forbidden, notFound } from '../../lib/errors.js';
 import { dec } from '../../lib/money.js';
 import { nextDocumentNumber } from '../../lib/numbering.js';
@@ -75,9 +81,7 @@ export function toMachineDto(m: MachineRow, today: string) {
     isAvailable: m.status === 'OPERATIONAL' && !running,
     currentBatch: running,
     maintenanceDue:
-      !!due &&
-      m.status !== 'RETIRED' &&
-      due <= formatDateOnly(addDays(parseDateOnly(today), 7)),
+      !!due && m.status !== 'RETIRED' && due <= formatDateOnly(addDays(parseDateOnly(today), 7)),
     openMaintenance: m._count.maintenance,
     version: m.version,
     createdAt: m.createdAt.toISOString(),
@@ -209,7 +213,8 @@ export async function updateMachine(
   });
   if (input.branchId && input.branchId !== before.branchId) {
     await requireBranch(auth, input.branchId);
-    if (running) throw conflict('Finish the running batch before moving the machine', 'MACHINE_BUSY');
+    if (running)
+      throw conflict('Finish the running batch before moving the machine', 'MACHINE_BUSY');
   }
   if (input.type && input.type !== before.type) {
     const used = await auth.db.productionBatch.count({ where: { machineId: id } });
@@ -498,7 +503,7 @@ export async function createMaintenance(
     });
   }
   publishProduction(auth, { machineId: machine.id });
-  return getMaintenance(auth, record.id, input.type === 'BREAKDOWN' ? running : null);
+  return getMaintenance(auth, record.id, running);
 }
 
 export async function startMaintenance(
@@ -514,8 +519,7 @@ export async function startMaintenance(
     const running = await auth.db.productionBatch.count({
       where: { machineId: r.machineId, status: 'RUNNING' },
     });
-    if (running)
-      throw conflict('Finish the batch running on this machine first', 'MACHINE_BUSY');
+    if (running) throw conflict('Finish the batch running on this machine first', 'MACHINE_BUSY');
   }
   await auth.db.$transaction(async (tx) => {
     const res = await tx.maintenanceRecord.updateMany({

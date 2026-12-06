@@ -495,12 +495,139 @@ erDiagram
 - PDFs (invoice, receipt, delivery note) are generated server-side with pdfkit and state that they
   are not fiscal (EFD) receipts.
 
-### 5.5 Planned for Phase 3
+### 5.5 Production, inventory, people and costing _(Phase 3 — implemented)_
 
-Production batches, machines and maintenance, QC inspections, chemical consumption, linen bags and
-scan events, inventory with an append-only stock ledger, suppliers and purchase orders, credit
-notes, quotations, recurring invoices, expenses, shifts and attendance. Their designs will be added
-here when they are built.
+```mermaid
+erDiagram
+  Branch ||--o{ Machine : ""
+  Machine ||--o{ MaintenanceRecord : ""
+  MaintenanceRecord |o--o| Expense : "cost"
+  Branch ||--o{ ProductionBatch : ""
+  Machine |o--o{ ProductionBatch : ""
+  Employee |o--o{ ProductionBatch : "operator"
+  ProductionBatch ||--o{ ProductionBatchOrder : ""
+  LaundryOrder ||--o{ ProductionBatchOrder : ""
+  LaundryOrder ||--o{ QualityInspection : ""
+  InventoryItem ||--o{ StockLevel : "per branch"
+  InventoryItem ||--o{ StockMovement : ""
+  ProductionBatch |o--o{ StockMovement : "consumption"
+  Supplier ||--o{ PurchaseOrder : ""
+  PurchaseOrder ||--o{ PurchaseOrderLine : ""
+  PurchaseOrder ||--o{ GoodsReceipt : ""
+  GoodsReceipt ||--o{ GoodsReceiptLine : ""
+  GoodsReceipt |o--o{ StockMovement : "receipt"
+  Branch ||--o{ UtilityReading : ""
+  Department |o--o{ Employee : ""
+  User |o--o| Employee : "login"
+  Employee ||--o{ Shift : ""
+  Employee ||--o{ AttendanceRecord : ""
+  Shift |o--o| AttendanceRecord : ""
+  Machine {
+    enum type "WASHER|DRYER|IRONER|BOILER|PUMP|GENERATOR|OTHER"
+    enum status "OPERATIONAL|UNDER_MAINTENANCE|BROKEN_DOWN|RETIRED"
+    decimal capacityKg
+    int cycleMinutes
+    decimal powerKw "rating, estimates only"
+    decimal waterLitresPerCycle "rating, estimates only"
+    decimal operatingHours
+    date nextMaintenanceDue
+  }
+  ProductionBatch {
+    string batchNumber "BAT-YYYY-000001"
+    enum stage "WASH|DRY|IRON"
+    enum status "PLANNED|RUNNING|COMPLETED|CANCELLED"
+    decimal weightKg "measured load"
+    bool isRewash
+    int expectedMinutes "machine cycle at start"
+    decimal energyKwh "machine meter, if read"
+    decimal waterLitres "machine meter, if read"
+  }
+  StockMovement {
+    enum type "OPENING|RECEIPT|CONSUMPTION|ADJUSTMENT|TRANSFER_IN|TRANSFER_OUT"
+    decimal quantity "signed"
+    decimal unitCost "weighted average for outbound"
+    decimal totalCost "signed"
+    decimal balanceAfter
+  }
+  Expense {
+    string expenseNumber "EXP-YYYY-000001"
+    enum category "ELECTRICITY|WATER|FUEL|RENT|SALARIES|MAINTENANCE|SUPPLIES|TRANSPORT|OTHER"
+    enum status "PENDING|APPROVED|REJECTED"
+    string branchId "null = whole workspace"
+  }
+```
+
+**Production.** A batch is one machine load at one stage. Creating it checks that the machine is
+the right type for the stage, at the batch's branch and `OPERATIONAL` (machines that are broken
+down, under maintenance or retired cannot be assigned), that the load fits the rated capacity,
+that the operator is an active employee of the branch, and that each order is at the branch, in
+a status the stage accepts and not on another open batch of that stage. Starting a batch locks
+the machine row (one running batch per machine), records the expected cycle time and moves the
+orders on through the order workflow (wash → `WASHING`, dry → `DRYING`, iron → `IRONING`); a
+batch running past its expected time plus 10 minutes is flagged as delayed. Completing it adds
+the run time to the machine's hour meter. The production board (queues per stage, running loads,
+machine availability, today's kilograms against the branch's daily target) is refreshed over
+Socket.IO. The workload forecast is labelled as an estimate.
+
+**Maintenance.** A reported breakdown sets the machine to `BROKEN_DOWN` and alerts supervisors;
+work in progress sets `UNDER_MAINTENANCE`; completion restores `OPERATIONAL`, moves the next due
+date by the machine's interval and, when it has a cost, creates a `PENDING` maintenance expense
+for approval. An hourly job inside the API notifies supervisors of maintenance due within three
+days or overdue, once per due date.
+
+**Quality control.** An inspection answers a fixed checklist for an order in `QUALITY_CONTROL`.
+A failed inspection sends the order to `REWASH_REQUIRED` (it then joins a rewash batch); a passed
+one moves it to `PACKING` when recorded or approved by someone with `quality.approve`. Stained
+and damaged pieces become linen discrepancies. Photos are checked by content and served through
+signed URLs.
+
+**Inventory.** Stock is kept per item and branch. Every change is an append-only
+`StockMovement` written by one function (`postStockMovement`) inside the caller's transaction: it
+locks the `StockLevel` row (`SELECT … FOR UPDATE`), refuses to go below zero
+(`INSUFFICIENT_STOCK`), values outbound movements at the current weighted average cost and
+recomputes the average on receipts, and stores the balance after the movement. Movements are
+never edited or deleted; corrections are adjustments (which need `inventory.approve`). Low-stock
+alerts are sent once when a level falls to its reorder level and re-armed when it recovers.
+Purchase orders (draft → approved → partially received → received, or cancelled/closed) receive
+goods through numbered goods receipts that post receipt movements at the order line's cost.
+
+**Expenses and utility meters.** Expenses are recorded by branch or for the whole workspace and
+counted in reports only once approved. Utility meter readings (electricity in kWh, water in m³)
+must increase over time; consumption is the difference between readings.
+
+**People.** Employees may be linked to a login. Hourly cost is shown only to users who can edit
+employees and is redacted from audit diffs. Shifts cannot overlap; clock-in links the covering
+shift and marks lateness after a 5-minute grace; a shift that ends without a clock-in is shown as
+absent.
+
+**Costing.** Reports separate what was measured from what was derived. Every cost component
+carries a basis:
+
+| Basis        | Meaning                                                                                     | Examples                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `MEASURED`   | An amount recorded in LinenFlow                                                             | Approved expenses; stock consumed, valued at its weighted average cost   |
+| `CALCULATED` | A measured quantity multiplied by a rate set in the workspace                               | Meter readings × tariff; a batch's own meter × tariff; attendance × rate |
+| `ESTIMATED`  | Derived from equipment ratings, not measured                                                | Rated kW × run time; rated litres per cycle                              |
+| `ALLOCATED`  | A share of costs that belong to the whole workspace, split by kilograms washed              | Workspace-wide rent shown in a branch report                             |
+| `MISSING`    | Nothing was recorded (or no tariff is set); left out of the total and shown as not recorded | —                                                                        |
+
+- _Batch cost_ = chemicals consumed on the batch + electricity + water. Electricity and water come
+  from the batch's own meter readings when present (calculated) or from the machine's ratings and
+  the run time (estimated). Labour is not costed per batch.
+- _Cost per kg_ for a period = (chemicals consumed + electricity + water + labour + maintenance +
+  overheads) ÷ kilograms of wash batches completed. For electricity and water the most direct
+  source wins: approved utility bills (measured), then meter readings × tariff (calculated), then
+  the batches' figures. Labour is approved salary expenses, else attendance hours × hourly cost.
+  Revenue per kg uses TZS invoices issued in the period (excluding VAT); invoices in other
+  currencies and expenses still pending approval are counted and reported but left out.
+- _Customer profitability_ shares each batch's cost among its orders by weighed load, else by the
+  orders' estimated weight (items × standard weight), else equally; the rest of the period's cost
+  is allocated by each customer's washed kilograms.
+
+Tests (`apps/api/test/costing.test.ts`) check these figures against hand-calculated values.
+
+**Not built yet (moved to later phases):** credit notes, quotations, recurring invoices, linen
+bags and scan events, and customer complaints.
 
 ## 6. Folder structure
 
@@ -558,13 +685,13 @@ See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for tokens and component rules. Summa
 
 ## 8. Implementation roadmap
 
-| Phase                                 | Scope                                                                                                                                                                                                                                                                                                                   | Exit criteria                                                                                                   |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **1. Foundation** _(implemented)_     | Monorepo, Docker, MySQL + Prisma, auth (login, refresh rotation, logout, lockout, password reset, TOTP 2FA), multi-tenancy, RBAC with role editor, users, branches, tenant settings & branding, audit log, notification center (in-app), OpenAPI docs, Socket.IO foundation, design system, app shell, i18n (en/sw), CI | Typecheck, lint, tests (incl. cross-tenant & permission-bypass) green; migrations apply on clean DB; documented |
-| **2. Commercial MVP** _(implemented)_ | Dashboard (real aggregates), customers & locations & contracts, price lists, orders + workflow + Kanban, linen counts & reconciliation, collections & deliveries, invoices & payments (manual records), basic reports, PDFs                                                                                             | End-to-end order-to-cash flow verified                                                                          |
-| **3. Operational intelligence**       | Production batches, machines & maintenance, QC, inventory & purchase orders, employees/shifts/attendance, advanced reports with measured vs estimated costs                                                                                                                                                             | Batch costing and cost-per-kg reports verified                                                                  |
-| **4. Customer experience**            | Customer portal, QR/barcode scanning, digital signatures, real-time notifications, offline outbox for driver/operator flows, full Kiswahili coverage                                                                                                                                                                    | Offline sync conflict tests; portal isolation tests                                                             |
-| **5. SaaS commercialization**         | Platform console, plans/limits enforcement UI, payment provider adapters (sandbox-verified only), SMS/WhatsApp adapters, security review, performance work, deployment hardening                                                                                                                                        | External security review; load test; runbooks                                                                   |
+| Phase                                           | Scope                                                                                                                                                                                                                                                                                                                   | Exit criteria                                                                                                   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **1. Foundation** _(implemented)_               | Monorepo, Docker, MySQL + Prisma, auth (login, refresh rotation, logout, lockout, password reset, TOTP 2FA), multi-tenancy, RBAC with role editor, users, branches, tenant settings & branding, audit log, notification center (in-app), OpenAPI docs, Socket.IO foundation, design system, app shell, i18n (en/sw), CI | Typecheck, lint, tests (incl. cross-tenant & permission-bypass) green; migrations apply on clean DB; documented |
+| **2. Commercial MVP** _(implemented)_           | Dashboard (real aggregates), customers & locations & contracts, price lists, orders + workflow + Kanban, linen counts & reconciliation, collections & deliveries, invoices & payments (manual records), basic reports, PDFs                                                                                             | End-to-end order-to-cash flow verified                                                                          |
+| **3. Operational intelligence** _(implemented)_ | Production batches, machines & maintenance, QC, inventory & purchase orders, employees/shifts/attendance, advanced reports with measured vs estimated costs                                                                                                                                                             | Batch costing and cost-per-kg reports verified                                                                  |
+| **4. Customer experience**                      | Customer portal, QR/barcode scanning, digital signatures, real-time notifications, offline outbox for driver/operator flows, full Kiswahili coverage                                                                                                                                                                    | Offline sync conflict tests; portal isolation tests                                                             |
+| **5. SaaS commercialization**                   | Platform console, plans/limits enforcement UI, payment provider adapters (sandbox-verified only), SMS/WhatsApp adapters, security review, performance work, deployment hardening                                                                                                                                        | External security review; load test; runbooks                                                                   |
 
 ## 9. Assumptions
 

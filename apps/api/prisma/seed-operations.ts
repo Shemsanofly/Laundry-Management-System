@@ -37,9 +37,9 @@ import * as logistics from '../src/modules/logistics/logistics.service.js';
 import * as orders from '../src/modules/orders/orders.service.js';
 import * as pricing from '../src/modules/pricing/pricing.service.js';
 
-const meta: RequestMeta = { ip: null, userAgent: 'linenflow-seed', requestId: null };
+export const meta: RequestMeta = { ip: null, userAgent: 'linenflow-seed', requestId: null };
 
-async function contextFor(prisma: PrismaClient, tenantId: string, email: string) {
+export async function contextFor(prisma: PrismaClient, tenantId: string, email: string) {
   const user = await prisma.user.findFirstOrThrow({
     where: { tenantId, email },
     include: {
