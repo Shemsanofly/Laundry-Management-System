@@ -74,6 +74,9 @@ API documentation is at http://localhost:4000/api/docs in development.
 ### Demo accounts (seed only)
 
 `pnpm db:seed` is a **development seed**. It creates two demo workspaces with fictional data.
+`zanzibar-linen` also gets fictional operations data: a catalog and price lists, five customers
+(one with an active contract), vehicles, and orders at each stage of the workflow with collection
+and delivery runs, an automatic shortage, an overdue part-paid invoice and a paid one.
 Every account uses the password `LinenFlow#2026`. Never run it against a production database.
 
 | Workspace        | Accounts                                                                                                                                    |
@@ -107,9 +110,16 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 
 ## Known limitations
 
-- Phase 1 only: the business modules (customers, orders, linen tracking, production, logistics,
-  inventory, invoicing and payments) are not built yet, so the home page shows setup progress,
-  not operational metrics.
+- Built so far: foundation (Phase 1) and the commercial MVP (Phase 2: customers, contracts,
+  price lists, orders with the workflow board, linen counts and discrepancies, collection and
+  delivery runs, invoices, manually recorded payments, dashboard, reports and PDFs). Production
+  batches, machines, QC inspections, inventory, purchasing, expenses, credit notes, quotations,
+  recurring invoices and staff scheduling are Phase 3 and later.
+- Payments are recorded by staff after the money arrives; nothing is collected or verified with a
+  bank or mobile-money provider. Invoices use a single VAT rate from the workspace settings and
+  are not EFD receipts.
+- Dashboard and report figures come from live queries; there are no materialised aggregates
+  yet, so very large workspaces may need indexes or caching tuned after a load test.
 - No integrations: email works only when SMTP is configured; SMS, WhatsApp and payment providers
   (M-Pesa, Airtel Money, card) are not implemented and show as unavailable. No TRA/EFD
   integration, and LinenFlow makes no regulatory compliance claims.

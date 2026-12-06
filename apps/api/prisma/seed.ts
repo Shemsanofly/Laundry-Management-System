@@ -1,6 +1,7 @@
 /**
  * DEVELOPMENT / DEMO SEED — creates subscription plans, the permission catalog, a platform admin
- * and two demo laundry workspaces with one account per default role.
+ * and two demo laundry workspaces with one account per default role. The first workspace also gets
+ * demo operations data (see seed-operations.ts).
  *
  * Demo data exists ONLY through this script. With NODE_ENV=production it only seeds the plans and
  * the permission catalog (safe and idempotent) and never creates demo workspaces or accounts.
@@ -13,6 +14,7 @@ import { seedDefaultPlans } from '../src/lib/default-plans.js';
 import { hashPassword } from '../src/lib/password.js';
 import { syncPermissionCatalog } from '../src/lib/permission-sync.js';
 import { provisionTenant } from '../src/modules/tenant/provisioning.js';
+import { seedOperations } from './seed-operations.js';
 
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'LinenFlow#2026';
@@ -56,7 +58,7 @@ const ROLE_USERS: Record<
     name: 'Juma Haji',
     email: 'driver@zanzibar-linen.test',
     jobTitle: 'Driver',
-    branch: 'NGW',
+    branch: 'STN',
   },
   accountant: { name: 'Zuhura Ali', email: 'accounts@zanzibar-linen.test', jobTitle: 'Accountant' },
 };
@@ -80,8 +82,8 @@ async function seedPlatformAdmin() {
 async function seedDemoTenant() {
   const existing = await prisma.tenant.findUnique({ where: { slug: 'zanzibar-linen' } });
   if (existing) {
-    console.log('  demo workspace "zanzibar-linen" already exists — skipping');
-    return;
+    console.log('  demo workspace "zanzibar-linen" already exists — skipping accounts');
+    return existing.id;
   }
   const { tenant } = await provisionTenant({
     name: 'Zanzibar Linen Services',
@@ -147,6 +149,7 @@ async function seedDemoTenant() {
     }
   }
   console.log('  demo workspace "zanzibar-linen" created');
+  return tenant.id;
 }
 
 async function seedSecondTenant() {
@@ -177,7 +180,8 @@ async function main() {
     return;
   }
   await seedPlatformAdmin();
-  await seedDemoTenant();
+  const demoTenantId = await seedDemoTenant();
+  await seedOperations(prisma, demoTenantId);
   await seedSecondTenant();
   console.log(`\nDemo accounts (development only) — password for all: ${DEMO_PASSWORD}`);
   console.log(

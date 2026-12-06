@@ -86,8 +86,9 @@ export const runsRouter = new ApiRouter('/runs', 'Logistics')
     path: '/drivers',
     summary: 'Staff who can be assigned as drivers',
     anyPermission: ['logistics.create', 'logistics.edit'],
+    query: z.object({ branchId: z.string().min(1).max(40).optional() }),
     response: z.object({ data: z.array(z.object({ id: z.string(), name: z.string() })) }),
-    handler: ({ auth }) => logistics.listDrivers(auth),
+    handler: ({ auth, query }) => logistics.listDrivers(auth, query.branchId),
   })
   .route({
     method: 'post',

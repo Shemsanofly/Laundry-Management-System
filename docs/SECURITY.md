@@ -1,6 +1,6 @@
 # Security
 
-This document lists the security controls in Phase 1 and what still has to happen before
+This document lists the security controls in Phases 1 and 2 and what still has to happen before
 LinenFlow handles real customer data. Report vulnerabilities privately to the maintainers; do not
 open public issues for them.
 
@@ -11,8 +11,11 @@ open public issues for them.
 - Every tenant-owned table has a `tenantId`. Services use `tenantDb(tenantId)`, a Prisma client
   extension that adds the tenant filter to every read, update and delete and sets `tenantId` on
   every create, for all tenant-scoped models.
-- Composite foreign keys (`[tenantId, roleId]`, `[tenantId, branchId]`) make cross-tenant
-  references impossible at the database level.
+- Composite foreign keys (`[tenantId, roleId]`, `[tenantId, branchId]`, `[tenantId, customerId]`,
+  `[tenantId, orderId]`, …) make cross-tenant references impossible at the database level for
+  required relations. Optional relations (an order's location or price list, a run's vehicle, a
+  contract's price list) use plain foreign keys, so the services load the target through the
+  tenant-scoped client before linking it.
 - The tenant comes from the authenticated session, never from the request body or URL.
 - Integration tests (`apps/api/test/tenant-isolation.test.ts`) try to list, filter, update and
   delete another tenant's users, roles, branches, settings, sessions and notifications, to assign
@@ -20,6 +23,12 @@ open public issues for them.
   fail. They also check the Prisma extension directly, including that every model with a
   `tenantId` column is registered with it. Playwright repeats the check through the UI and
   search.
+- `apps/api/test/ops-isolation.test.ts` does the same for the Phase 2 resources: another tenant's
+  customers, locations, orders, PDFs, invoices, payments, runs, price lists, contracts, vehicles
+  and discrepancies must return 404 and never appear in lists, search, the dashboard or reports;
+  creating orders, invoices, payments, runs, contracts and price lists that reference another
+  tenant's records must fail and leave that tenant's data unchanged. Branch-restricted users
+  cannot read or move orders of other branches.
 
 ### Authentication and sessions
 
@@ -50,7 +59,14 @@ open public issues for them.
 - Escalation guards: non-owners cannot grant permissions they do not hold, assign roles above
   their own, or modify owners. The owner role is protected and the last owner cannot be removed.
   Users cannot change their own role or disable themselves.
-- Branch-restricted users only see and assign their branches.
+- Branch-restricted users only see and assign their branches, and only see that branch's orders,
+  runs and invoices.
+- Drivers (`logistics.view_assigned`) only see and operate the runs assigned to them, and can
+  only be assigned to runs of a branch they work at.
+- `apps/api/test/ops-permissions.test.ts` covers bypass attempts on the Phase 2 routes: a
+  receptionist issuing or voiding invoices, an operator reading finance data, an accountant
+  creating orders, a QC officer changing prices, a driver opening another driver's run or the
+  back office.
 - Plan limits (users, branches) are enforced server-side.
 
 ### Input, output and transport
@@ -66,6 +82,20 @@ open public issues for them.
   `COOKIE_SECURE=false`.
 - Rate limits: global (1500 / 5 min / IP), login (30 / 15 min), password reset and sign-up
   (10 / hour).
+
+### Financial and workflow integrity
+
+- Order, invoice, receipt and run numbers come from a per-tenant sequence incremented inside the
+  same transaction, so numbers are unique and gap-free even under concurrency.
+- Orders use optimistic locking (`version`); concurrent changes get 409 instead of overwriting
+  each other. The allowed status moves are enforced by the API, not only by the UI.
+- Payment allocation locks the invoice rows (`SELECT … FOR UPDATE`) and refuses to allocate more
+  than an invoice's balance or the payment's amount. Payments carry an idempotency key, so a
+  retried submission is not recorded twice. Issued invoices are immutable; corrections go through
+  void (only without payments) and re-invoicing. Every financial action is audited.
+- Payments are manual records of money received outside LinenFlow. No payment gateway is
+  integrated and nothing in the app moves money. PDFs state that they are not fiscal (EFD)
+  receipts.
 
 ### Logging and audit
 
@@ -97,7 +127,7 @@ Do not put real customer data on LinenFlow until each item is done and signed of
 - [ ] Database user with least privilege (the compose file already uses a non-root user) and
       encrypted backups tested by restore ([BACKUP_RESTORE.md](./BACKUP_RESTORE.md))
 - [ ] Log shipping and alerting (e.g. on `auth.refresh_token_reuse` and `auth.account_locked`)
-- [ ] Load test of login, refresh and list endpoints at the expected peak
+- [ ] Load test of login, refresh, list, board and report endpoints at the expected peak
 - [ ] Data-protection review for Tanzania's Personal Data Protection Act (2022) and the client
       contracts. LinenFlow does not claim compliance on its own.
 - [ ] Incident response runbook and contact list

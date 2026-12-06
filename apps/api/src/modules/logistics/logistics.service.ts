@@ -257,12 +257,24 @@ export async function getRun(auth: AuthContext, id: string) {
   return { ...toRunSummary(r), stops: stops.map(toStopDto) };
 }
 
-/** Staff who can be assigned as drivers (their role grants `logistics.view_assigned`). */
-export async function listDrivers(auth: AuthContext) {
+/**
+ * A driver can work a run when they have no branch restriction or are assigned to the run's
+ * branch; otherwise they could not see the run they were given.
+ */
+const worksAtBranch = (branchId: string) => ({
+  OR: [{ branches: { none: {} } }, { branches: { some: { branchId } } }],
+});
+
+/**
+ * Staff who can be assigned as drivers (their role grants `logistics.view_assigned`), optionally
+ * only those who can work runs of one branch.
+ */
+export async function listDrivers(auth: AuthContext, branchId?: string) {
   const users = await auth.db.user.findMany({
     where: {
       status: 'ACTIVE',
       deletedAt: null,
+      ...(branchId ? worksAtBranch(branchId) : {}),
       role: {
         audience: 'STAFF',
         isProtected: false,
@@ -278,11 +290,14 @@ export async function listDrivers(auth: AuthContext) {
 const COLLECTABLE: OrderStatus[] = ['SCHEDULED_COLLECTION'];
 const DELIVERABLE: OrderStatus[] = ['READY_FOR_DELIVERY', 'PARTIALLY_DELIVERED'];
 
-async function assertDriver(auth: AuthContext, driverId: string) {
+async function assertDriver(auth: AuthContext, driverId: string, branchId: string) {
   const driver = await auth.db.user.findFirst({
     where: { id: driverId, status: 'ACTIVE', deletedAt: null, role: { audience: 'STAFF' } },
+    select: { branches: { select: { branchId: true } } },
   });
   if (!driver) throw badRequest('Driver not found or inactive');
+  if (driver.branches.length && !driver.branches.some((b) => b.branchId === branchId))
+    throw badRequest('This driver is not assigned to the run’s branch');
 }
 
 async function assertVehicle(auth: AuthContext, vehicleId: string | null | undefined) {
@@ -299,7 +314,7 @@ export async function createRun(
   if (!canUseBranch(auth, input.branchId)) throw forbidden('You cannot plan runs for this branch');
   const branch = await auth.db.branch.findFirst({ where: { id: input.branchId, isActive: true } });
   if (!branch) throw badRequest('Branch not found or inactive');
-  await assertDriver(auth, input.driverId);
+  await assertDriver(auth, input.driverId, input.branchId);
   await assertVehicle(auth, input.vehicleId);
   const keys = input.stops.map((s) => `${s.orderId}:${s.type}`);
   if (new Set(keys).size !== keys.length) throw badRequest('An order appears twice on the run');
@@ -389,7 +404,7 @@ export async function updateRun(
   const run = await loadRun(auth, id);
   if (run.status !== 'PLANNED')
     throw conflict('Only planned runs can be changed', 'RUN_NOT_PLANNED');
-  if (input.driverId) await assertDriver(auth, input.driverId);
+  if (input.driverId) await assertDriver(auth, input.driverId, run.branchId);
   await assertVehicle(auth, input.vehicleId);
   await auth.db.$transaction(async (tx) => {
     await tx.deliveryRun.update({

@@ -264,46 +264,57 @@ erDiagram
   }
 ```
 
-### 5.2 Customers, contracts & pricing _(Phase 2)_
+### 5.2 Customers, contracts & pricing _(Phase 2 — implemented)_
+
+Every table below carries `tenantId`; required references use composite foreign keys
+`(tenantId, xId)` so a row can never point at another tenant's row. Optional references use plain
+foreign keys (Prisma cannot express optional composite relations) and the services check the target
+through the tenant-scoped client before writing.
 
 ```mermaid
 erDiagram
   Customer ||--o{ CustomerLocation : "has sites"
-  Customer ||--o{ ContactPerson : ""
+  Customer ||--o{ CustomerContact : ""
   Customer ||--o{ Contract : "signs"
-  Contract ||--o{ ServiceAgreement : "SLA terms"
   Customer ||--o{ PriceList : "customer-specific"
-  PriceList ||--o{ PricingRule : ""
-  Service ||--o{ PricingRule : ""
-  LinenCategory ||--o{ PricingRule : ""
-  Customer ||--o{ CollectionSchedule : "recurring pickups"
+  Contract }o--o| PriceList : "negotiated rates"
+  PriceList ||--o{ PriceListItem : ""
+  Service ||--o{ PriceListItem : ""
+  LinenCategory ||--o{ PriceListItem : ""
   Customer {
     string id PK
     string tenantId FK
-    string code UK
+    string code UK "unique per tenant"
     string name
-    enum type "HOTEL|VILLA|HOSPITAL|RESTAURANT|SPA|TOUR|OTHER"
-    decimal creditLimit
-    int paymentTermsDays
+    enum type "HOTEL|VILLA|HOSPITAL|RESTAURANT|SPA|TOUR_OPERATOR|OTHER"
+    string tin
+    string vrn
     string currency
-    datetime deletedAt
+    int paymentTermsDays
+    decimal creditLimit
+    bool isActive
   }
   Contract {
     string id PK
     string customerId FK
+    string reference UK
+    enum status "DRAFT|ACTIVE|EXPIRED|TERMINATED"
     date startDate
     date endDate
-    enum status
-    string attachmentId FK
+    int turnaroundHours "SLA"
+    decimal maxLossRatePct "SLA"
+    decimal minimumMonthlyValue
+    string priceListId FK
   }
-  ServiceAgreement {
+  PriceList {
     string id PK
-    string contractId FK
-    int turnaroundHours
-    decimal maxLossRatePct
-    json terms
+    string currency
+    string customerId FK "null = general list"
+    bool isDefault "one per currency"
+    date validFrom
+    date validTo
   }
-  PricingRule {
+  PriceListItem {
     string id PK
     string priceListId FK
     string serviceId FK
@@ -311,12 +322,16 @@ erDiagram
     enum unit "PIECE|KG"
     decimal unitPrice
     decimal expressSurchargePct
-    date validFrom
-    date validTo
   }
 ```
 
-### 5.3 Orders, linen tracking & production _(Phases 2–3)_
+The SLA terms planned as a separate `ServiceAgreement` are fields of `Contract`. **Price
+resolution** for an order: the price list of the customer's active contract, else the customer's
+own active list, else the default list in the customer's currency. Prices are copied onto the
+order items, so later price changes never alter existing orders or invoices. Recurring collection
+schedules are not implemented yet.
+
+### 5.3 Orders and linen tracking _(Phase 2 — implemented)_
 
 ```mermaid
 erDiagram
@@ -324,156 +339,166 @@ erDiagram
   CustomerLocation ||--o{ LaundryOrder : "collected from"
   LaundryOrder ||--o{ OrderItem : contains
   LinenCategory ||--o{ OrderItem : ""
+  Service ||--o{ OrderItem : ""
   LaundryOrder ||--o{ OrderStatusHistory : "lifecycle"
-  LaundryOrder ||--o{ LinenBag : "packed in"
-  LinenBag ||--o{ LinenTrackingEvent : ""
-  OrderItem ||--o{ LinenTrackingEvent : "count checkpoints"
+  OrderItem ||--o{ LinenCountEvent : "count checkpoints"
   LaundryOrder ||--o{ Discrepancy : "reconciliation"
-  Discrepancy ||--o{ DiscrepancyAdjustment : "approved adjustments"
-  ProductionBatch ||--o{ BatchOrderItem : ""
-  OrderItem ||--o{ BatchOrderItem : ""
-  Machine ||--o{ ProductionBatch : runs
-  Machine ||--o{ MaintenanceRecord : ""
-  LaundryOrder ||--o{ QualityInspection : ""
-  QualityInspection ||--o{ InspectionFinding : ""
-  ProductionBatch ||--o{ ChemicalConsumption : ""
   LaundryOrder {
     string id PK
-    string tenantId FK
     string branchId FK
-    string orderNumber "unique per tenant"
+    string orderNumber "ORD-YYYY-000001, gap-free per tenant"
     string customerId FK
-    enum status "13 workflow + exception states"
-    enum priority
+    string priceListId FK
+    enum status "17 workflow and exception states"
+    enum statusBeforeHold
+    enum priority "NORMAL|HIGH|URGENT"
     bool isExpress
-    decimal totalWeightKg
-    datetime expectedAt
+    datetime dueAt
+    decimal subtotal
+    string invoiceId FK
     int version "optimistic locking"
   }
   OrderItem {
     string id PK
-    string orderId FK
+    string serviceId FK
     string linenCategoryId FK
-    enum ownership "CUSTOMER|LAUNDRY"
+    enum unit "PIECE|KG"
+    decimal unitPrice "copied from the price list"
+    decimal expressSurchargePct
+    int qtyExpected
     int qtyCollected
     int qtyReceived
-    int qtyProcessed
-    int qtyRejected
-    int qtyDamaged
-    int qtyLost
-    int qtyReturned
-    decimal unitPrice
-  }
-  OrderStatusHistory {
-    bigint id PK
-    string orderId FK
-    enum fromStatus
-    enum toStatus
-    string actorUserId FK
-    string note
-    datetime at
-  }
-  LinenTrackingEvent {
-    bigint id PK
-    string tenantId FK
-    string orderItemId FK
-    string bagId FK
-    enum checkpoint "COLLECTED|RECEIVED|SORTED|PROCESSED|QC|PACKED|DELIVERED|RETURNED"
-    int quantity
-    string scannedCode
-    string actorUserId FK
-  }
-  ProductionBatch {
-    string id PK
-    string batchNumber
-    string machineId FK
-    enum stage "WASH|DRY|IRON"
+    int qtyDelivered
     decimal weightKg
-    datetime startedAt
-    datetime completedAt
+    decimal lineTotal
   }
-  Machine {
+  LinenCountEvent {
+    bigint id PK
+    string orderItemId FK
+    enum checkpoint "COLLECTED|RECEIVED|DELIVERED"
+    int quantity
+    int previousQuantity "set on corrections"
+    string actorUserId FK
+  }
+  Discrepancy {
     string id PK
-    string branchId FK
-    enum type "WASHER|DRYER|IRONER|BOILER|PUMP|GENERATOR|OTHER"
-    decimal capacityKg
-    enum status "AVAILABLE|IN_USE|MAINTENANCE|BROKEN|RETIRED"
-    decimal operatingHours
+    string orderItemId FK
+    enum type "SHORTAGE|EXCESS|DAMAGED|STAINED|LOST"
+    int quantity
+    bool isAutomatic "raised by a count mismatch"
+    enum status "OPEN|RESOLVED|WRITTEN_OFF"
   }
 ```
 
-**Order workflow (validated server-side by a transition table in `packages/shared`):**
+**Order workflow** (validated server-side by `ORDER_TRANSITIONS` in `packages/shared/src/orders.ts`;
+the web app offers only the allowed moves):
 
 ```mermaid
 stateDiagram-v2
   [*] --> SCHEDULED_COLLECTION
-  SCHEDULED_COLLECTION --> COLLECTED --> RECEIVED --> COUNTED_SORTED --> WASHING --> DRYING --> IRONING --> QUALITY_CONTROL --> PACKING --> READY_FOR_DELIVERY --> OUT_FOR_DELIVERY --> DELIVERED --> COMPLETED
+  [*] --> RECEIVED : drop-off
+  SCHEDULED_COLLECTION --> COLLECTED --> RECEIVED --> COUNTED_SORTED --> WASHING --> DRYING
+  DRYING --> IRONING --> QUALITY_CONTROL
+  DRYING --> QUALITY_CONTROL
   QUALITY_CONTROL --> REWASH_REQUIRED --> WASHING
-  QUALITY_CONTROL --> QC_REJECTED
+  QUALITY_CONTROL --> PACKING --> READY_FOR_DELIVERY
+  READY_FOR_DELIVERY --> OUT_FOR_DELIVERY
+  READY_FOR_DELIVERY --> DELIVERED : counter pick-up
+  OUT_FOR_DELIVERY --> DELIVERED
   OUT_FOR_DELIVERY --> PARTIALLY_DELIVERED --> OUT_FOR_DELIVERY
+  OUT_FOR_DELIVERY --> READY_FOR_DELIVERY : failed delivery
+  DELIVERED --> COMPLETED : invoiced (or orders.approve)
   note right of SCHEDULED_COLLECTION
-    ON_HOLD reachable from any active state (returns to previous)
-    CANCELLED reachable before WASHING (needs orders.approve after)
-    DAMAGED / MISSING are item-level flags raising Discrepancies
+    ON_HOLD from any active state, resumes to the previous state.
+    CANCELLED freely up to COUNTED_SORTED; later needs orders.approve.
   end note
 ```
 
-### 5.4 Logistics, inventory, finance, people _(Phases 2–3)_
+- Moving to COLLECTED, RECEIVED, PARTIALLY_DELIVERED or DELIVERED requires a count for every item.
+  Received vs collected and (on final delivery) delivered vs received mismatches raise automatic
+  SHORTAGE/EXCESS discrepancies and notify holders of `linen_tracking.approve`. Staff can report
+  DAMAGED/STAINED/LOST items; corrections of a count (`linen_tracking.approve`) recompute the
+  automatic discrepancy and keep the previous value in the event log.
+- Billable quantity is the received count (else collected, else expected) for per-piece items and
+  the recorded weight for per-kg items, which must be weighed before invoicing.
+- Every change bumps `version`; a stale version returns 409 `ORDER_VERSION_CONFLICT`, so two people
+  moving the same order never overwrite each other.
+
+### 5.4 Logistics and finance _(Phase 2 — implemented)_
 
 ```mermaid
 erDiagram
-  CollectionRequest }o--|| Customer : ""
-  CollectionRequest ||--o| LaundryOrder : "becomes"
   DeliveryRun ||--o{ DeliveryStop : ""
-  DeliveryRun }o--|| Vehicle : ""
+  DeliveryRun }o--o| Vehicle : ""
   DeliveryRun }o--|| User : "driver"
   DeliveryStop }o--|| LaundryOrder : ""
-  DeliveryStop ||--o{ ProofOfDelivery : "signature, photos, counts"
-  Supplier ||--o{ PurchaseOrder : ""
-  PurchaseOrder ||--o{ PurchaseOrderLine : ""
-  InventoryItem ||--o{ StockMovement : "append-only ledger"
-  InventoryItem ||--o{ BranchStock : "per branch"
+  Customer ||--o{ Invoice : ""
   Invoice ||--o{ InvoiceLine : ""
+  LaundryOrder }o--o| Invoice : "billed on"
   Invoice ||--o{ PaymentAllocation : ""
   Payment ||--o{ PaymentAllocation : ""
-  Invoice ||--o{ CreditNote : "corrections"
-  Customer ||--o{ Invoice : ""
-  Quotation ||--o| Invoice : "converts"
-  RecurringInvoiceTemplate ||--o{ Invoice : generates
-  Expense }o--o| Supplier : ""
-  User ||--o{ Shift : ""
-  User ||--o{ AttendanceRecord : ""
+  DeliveryRun {
+    string id PK
+    string runNumber "RUN-YYYY-000001"
+    string branchId FK
+    date scheduledDate
+    string driverId FK
+    enum status "PLANNED|IN_PROGRESS|COMPLETED|CANCELLED"
+  }
+  DeliveryStop {
+    string id PK
+    enum type "COLLECTION|DELIVERY"
+    int sequence
+    enum status "PENDING|COMPLETED|FAILED"
+    string recipientName
+    string failureReason
+  }
   Invoice {
     string id PK
-    string invoiceNumber "unique per tenant"
+    string invoiceNumber "INV-YYYY-000001, assigned on issue"
     enum status "DRAFT|ISSUED|PARTIALLY_PAID|PAID|VOID"
     string currency
-    decimal fxRateToBase
+    date issueDate
+    date dueDate "issueDate + payment terms"
     decimal subtotal
+    decimal vatRatePct
     decimal taxTotal
     decimal total
     decimal amountPaid
-    datetime issuedAt "immutable after issue"
+    string billingName "snapshot at issue"
   }
   Payment {
     string id PK
-    enum method "CASH|BANK_TRANSFER|MOBILE_MONEY|CREDIT"
-    string provider "MPESA|AIRTEL|MIXX|null"
-    string externalRef
-    enum status "RECORDED|PENDING|CONFIRMED|FAILED|REVERSED"
-    string idempotencyKey UK
-  }
-  StockMovement {
-    bigint id PK
-    string itemId FK
-    string branchId FK
-    enum type "RECEIPT|CONSUMPTION|ADJUSTMENT|TRANSFER_IN|TRANSFER_OUT|REVERSAL"
-    decimal quantity "signed"
-    decimal unitCost
-    string batchId FK
-    string reversesId FK
+    string receiptNumber "RCT-YYYY-000001"
+    decimal amount
+    enum method "CASH|BANK_TRANSFER|MOBILE_MONEY|CHEQUE|CARD"
+    string reference
+    enum status "RECORDED|VOID"
+    string idempotencyKey UK "per tenant"
   }
 ```
+
+- Drivers (`logistics.view_assigned`) see and operate only their own runs; a driver can only be
+  assigned to runs of a branch they work at. Starting a run moves its delivery orders to
+  OUT_FOR_DELIVERY; completing a stop records the counts; a failed delivery returns the order to
+  READY_FOR_DELIVERY; the run completes when no stop is pending.
+- Invoices are drafted from delivered orders of one customer, branch and currency. Issuing
+  assigns the number, snapshots the billing details and completes the orders; voiding is only
+  possible without payments and releases the orders so they can be invoiced again.
+- **Payments are records of money received outside LinenFlow.** No payment provider is
+  integrated. Allocations lock the invoice rows (`SELECT … FOR UPDATE`), cannot exceed an
+  invoice's balance, and leave the remainder as unapplied credit. A retried submission with the
+  same idempotency key returns the payment already recorded. Voiding a payment reverses its
+  allocations.
+- PDFs (invoice, receipt, delivery note) are generated server-side with pdfkit and state that they
+  are not fiscal (EFD) receipts.
+
+### 5.5 Planned for Phase 3
+
+Production batches, machines and maintenance, QC inspections, chemical consumption, linen bags and
+scan events, inventory with an append-only stock ledger, suppliers and purchase orders, credit
+notes, quotations, recurring invoices, expenses, shifts and attendance. Their designs will be added
+here when they are built.
 
 ## 6. Folder structure
 
@@ -531,13 +556,13 @@ See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for tokens and component rules. Summa
 
 ## 8. Implementation roadmap
 
-| Phase                              | Scope                                                                                                                                                                                                                                                                                                                   | Exit criteria                                                                                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **1. Foundation** _(this release)_ | Monorepo, Docker, MySQL + Prisma, auth (login, refresh rotation, logout, lockout, password reset, TOTP 2FA), multi-tenancy, RBAC with role editor, users, branches, tenant settings & branding, audit log, notification center (in-app), OpenAPI docs, Socket.IO foundation, design system, app shell, i18n (en/sw), CI | Typecheck, lint, tests (incl. cross-tenant & permission-bypass) green; migrations apply on clean DB; documented |
-| **2. Commercial MVP**              | Dashboard (real aggregates), customers & locations & contracts, price lists, orders + workflow + Kanban, linen counts & reconciliation, collections & deliveries, invoices & payments (manual records), basic reports, PDFs                                                                                             | End-to-end order-to-cash flow verified                                                                          |
-| **3. Operational intelligence**    | Production batches, machines & maintenance, QC, inventory & purchase orders, employees/shifts/attendance, advanced reports with measured vs estimated costs                                                                                                                                                             | Batch costing and cost-per-kg reports verified                                                                  |
-| **4. Customer experience**         | Customer portal, QR/barcode scanning, digital signatures, real-time notifications, offline outbox for driver/operator flows, full Kiswahili coverage                                                                                                                                                                    | Offline sync conflict tests; portal isolation tests                                                             |
-| **5. SaaS commercialization**      | Platform console, plans/limits enforcement UI, payment provider adapters (sandbox-verified only), SMS/WhatsApp adapters, security review, performance work, deployment hardening                                                                                                                                        | External security review; load test; runbooks                                                                   |
+| Phase                                 | Scope                                                                                                                                                                                                                                                                                                                   | Exit criteria                                                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **1. Foundation** _(implemented)_     | Monorepo, Docker, MySQL + Prisma, auth (login, refresh rotation, logout, lockout, password reset, TOTP 2FA), multi-tenancy, RBAC with role editor, users, branches, tenant settings & branding, audit log, notification center (in-app), OpenAPI docs, Socket.IO foundation, design system, app shell, i18n (en/sw), CI | Typecheck, lint, tests (incl. cross-tenant & permission-bypass) green; migrations apply on clean DB; documented |
+| **2. Commercial MVP** _(implemented)_ | Dashboard (real aggregates), customers & locations & contracts, price lists, orders + workflow + Kanban, linen counts & reconciliation, collections & deliveries, invoices & payments (manual records), basic reports, PDFs                                                                                             | End-to-end order-to-cash flow verified                                                                          |
+| **3. Operational intelligence**       | Production batches, machines & maintenance, QC, inventory & purchase orders, employees/shifts/attendance, advanced reports with measured vs estimated costs                                                                                                                                                             | Batch costing and cost-per-kg reports verified                                                                  |
+| **4. Customer experience**            | Customer portal, QR/barcode scanning, digital signatures, real-time notifications, offline outbox for driver/operator flows, full Kiswahili coverage                                                                                                                                                                    | Offline sync conflict tests; portal isolation tests                                                             |
+| **5. SaaS commercialization**         | Platform console, plans/limits enforcement UI, payment provider adapters (sandbox-verified only), SMS/WhatsApp adapters, security review, performance work, deployment hardening                                                                                                                                        | External security review; load test; runbooks                                                                   |
 
 ## 9. Assumptions
 

@@ -257,14 +257,12 @@ describe('drivers', () => {
   it('cannot plan, reassign or operate another driver’s run', async () => {
     expect(
       (
-        await driver
-          .auth(api().post('/api/v1/runs'))
-          .send({
-            branchId: t.branch.id,
-            scheduledDate: today(),
-            driverId,
-            stops: [{ orderId, type: 'COLLECTION' }],
-          })
+        await driver.auth(api().post('/api/v1/runs')).send({
+          branchId: t.branch.id,
+          scheduledDate: today(),
+          driverId,
+          stops: [{ orderId, type: 'COLLECTION' }],
+        })
       ).status,
     ).toBe(403);
     expect(
@@ -302,5 +300,32 @@ describe('drivers', () => {
           .send({ checkpoint: 'COLLECTED', counts: [], reason: 'Adjust' })
       ).status,
     ).toBe(403);
+  });
+});
+
+describe('driver assignment', () => {
+  it('only offers and accepts drivers who work at the run’s branch', async () => {
+    const other = expectStatus(
+      await owner
+        .auth(api().post('/api/v1/branches'))
+        .send({ name: 'Paje', code: 'PJE', city: 'Paje' }),
+      201,
+    );
+    const elsewhere = await createUser(t.tenant.id, 'driver', { branchIds: [other.id] });
+    const drivers = expectStatus(
+      await owner.auth(api().get(`/api/v1/runs/drivers?branchId=${t.branch.id}`)),
+      200,
+    );
+    const ids = drivers.data.map((d: any) => d.id);
+    expect(ids).toContain(driverId);
+    expect(ids).not.toContain(elsewhere.id);
+    const order = await createOrder(owner, f, t.branch.id);
+    const res = await owner.auth(api().post('/api/v1/runs')).send({
+      branchId: t.branch.id,
+      scheduledDate: today(),
+      driverId: elsewhere.id,
+      stops: [{ orderId: order.id, type: 'COLLECTION' }],
+    });
+    expect(res.status).toBe(400);
   });
 });
