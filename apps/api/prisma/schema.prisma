@@ -310,11 +310,13 @@ model User {
   orderStatusChanges  OrderStatusHistory[]
   driverRuns          DeliveryRun[]        @relation("RunDriver")
   employee            Employee?
+  customer            Customer?            @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
   @@index([tenantId, status])
   @@index([tenantId, roleId])
+  @@index([customerId])
 }
 
 model UserBranch {
@@ -452,9 +454,10 @@ model Attachment {
   uploadedById String?
   createdAt    DateTime @default(now())
 
-  tenant     Tenant  @relation("TenantAttachments", fields: [tenantId], references: [id], onDelete: Restrict)
-  uploadedBy User?   @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
-  logoOf     Tenant? @relation("TenantLogo")
+  tenant          Tenant        @relation("TenantAttachments", fields: [tenantId], references: [id], onDelete: Restrict)
+  uploadedBy      User?         @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  logoOf          Tenant?       @relation("TenantLogo")
+  signatureOfStop DeliveryStop? @relation("StopSignature")
 
   @@index([tenantId, entityType, entityId])
 }
@@ -502,9 +505,10 @@ model LinenCategory {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
-  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  priceListItems PriceListItem[]
-  orderItems     OrderItem[]
+  tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  priceListItems         PriceListItem[]
+  orderItems             OrderItem[]
+  collectionRequestLines CollectionRequestLine[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
@@ -589,14 +593,17 @@ model Customer {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  locations  CustomerLocation[]
-  contacts   CustomerContact[]
-  contracts  Contract[]
-  priceLists PriceList[]
-  orders     LaundryOrder[]
-  invoices   Invoice[]
-  payments   Payment[]
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  locations          CustomerLocation[]
+  contacts           CustomerContact[]
+  contracts          Contract[]
+  priceLists         PriceList[]
+  orders             LaundryOrder[]
+  invoices           Invoice[]
+  payments           Payment[]
+  portalUsers        User[]
+  collectionRequests CollectionRequest[]
+  complaints         Complaint[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
@@ -619,8 +626,9 @@ model CustomerLocation {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  customer Customer       @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Cascade)
-  orders   LaundryOrder[]
+  customer           Customer            @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Cascade)
+  orders             LaundryOrder[]
+  collectionRequests CollectionRequest[]
 
   @@unique([tenantId, id])
   @@index([tenantId, customerId])
@@ -710,49 +718,57 @@ enum OrderPriority {
 }
 
 model LaundryOrder {
-  id                String        @id @default(cuid())
-  tenantId          String
-  branchId          String
-  orderNumber       String        @db.VarChar(30)
-  customerId        String
-  locationId        String?
+  id                       String                @id @default(cuid())
+  tenantId                 String
+  branchId                 String
+  orderNumber              String                @db.VarChar(30)
+  customerId               String
+  locationId               String?
   /// Price list the item prices were taken from (prices are copied onto items).
-  priceListId       String?
-  currency          String        @db.Char(3)
-  status            OrderStatus
+  priceListId              String?
+  currency                 String                @db.Char(3)
+  status                   OrderStatus
   /// The state to return to when an ON_HOLD order is resumed.
-  statusBeforeHold  OrderStatus?
-  priority          OrderPriority @default(NORMAL)
-  isExpress         Boolean       @default(false)
-  collectionDate    DateTime?
-  dueAt             DateTime?
-  receivedAt        DateTime?
-  deliveredAt       DateTime?
-  completedAt       DateTime?
-  cancelledAt       DateTime?
-  cancelReason      String?       @db.VarChar(255)
-  customerReference String?       @db.VarChar(60)
-  notes             String?       @db.VarChar(1000)
+  statusBeforeHold         OrderStatus?
+  priority                 OrderPriority         @default(NORMAL)
+  isExpress                Boolean               @default(false)
+  collectionDate           DateTime?
+  dueAt                    DateTime?
+  receivedAt               DateTime?
+  deliveredAt              DateTime?
+  completedAt              DateTime?
+  cancelledAt              DateTime?
+  cancelReason             String?               @db.VarChar(255)
+  customerReference        String?               @db.VarChar(60)
+  notes                    String?               @db.VarChar(1000)
   /// Value at the current counts; recalculated whenever items or counts change.
-  subtotal          Decimal       @default(0) @db.Decimal(14, 2)
-  invoiceId         String?
+  subtotal                 Decimal               @default(0) @db.Decimal(14, 2)
+  invoiceId                String?
   /// Optimistic locking: every state change increments it.
-  version           Int           @default(1)
-  createdById       String?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  version                  Int                   @default(1)
+  createdById              String?
+  /// Portal sign-off of a delivery by the customer.
+  customerConfirmation     DeliveryConfirmation?
+  customerConfirmedAt      DateTime?
+  customerConfirmedById    String?
+  customerConfirmationNote String?               @db.VarChar(500)
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
 
-  branch        Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
-  customer      Customer               @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
-  location      CustomerLocation?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  invoice       Invoice?               @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
-  items         OrderItem[]
-  history       OrderStatusHistory[]
-  countEvents   LinenCountEvent[]
-  discrepancies Discrepancy[]
-  stops         DeliveryStop[]
-  batches       ProductionBatchOrder[]
-  inspections   QualityInspection[]
+  branch            Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  customer          Customer               @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  location          CustomerLocation?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  invoice           Invoice?               @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  items             OrderItem[]
+  history           OrderStatusHistory[]
+  countEvents       LinenCountEvent[]
+  discrepancies     Discrepancy[]
+  stops             DeliveryStop[]
+  batches           ProductionBatchOrder[]
+  inspections       QualityInspection[]
+  bags              OrderBag[]
+  complaints        Complaint[]
+  collectionRequest CollectionRequest?
 
   @@unique([tenantId, orderNumber])
   @@unique([tenantId, id])
@@ -945,22 +961,26 @@ enum StopStatus {
 }
 
 model DeliveryStop {
-  id            String     @id @default(cuid())
-  tenantId      String
-  runId         String
-  orderId       String
-  type          StopType
-  sequence      Int
-  status        StopStatus @default(PENDING)
-  completedAt   DateTime?
+  id                    String     @id @default(cuid())
+  tenantId              String
+  runId                 String
+  orderId               String
+  type                  StopType
+  sequence              Int
+  status                StopStatus @default(PENDING)
+  completedAt           DateTime?
   /// Proof of delivery: who signed for the linen.
-  recipientName String?    @db.VarChar(120)
-  failureReason String?    @db.VarChar(255)
-  notes         String?    @db.VarChar(500)
-  completedById String?
+  recipientName         String?    @db.VarChar(120)
+  failureReason         String?    @db.VarChar(255)
+  notes                 String?    @db.VarChar(500)
+  completedById         String?
+  /// Proof of hand-over: the signature drawn by the person who received or handed over the linen.
+  signatureAttachmentId String?    @unique
+  signedAt              DateTime?
 
-  run   DeliveryRun  @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
-  order LaundryOrder @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict)
+  run       DeliveryRun  @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
+  order     LaundryOrder @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict)
+  signature Attachment?  @relation("StopSignature", fields: [signatureAttachmentId], references: [id], onDelete: SetNull)
 
   @@unique([runId, orderId, type])
   @@index([tenantId, orderId])
@@ -1013,6 +1033,7 @@ model Invoice {
   lines       InvoiceLine[]
   allocations PaymentAllocation[]
   orders      LaundryOrder[]
+  complaints  Complaint[]
 
   @@unique([tenantId, invoiceNumber])
   @@unique([tenantId, id])
@@ -1724,4 +1745,257 @@ model AttendanceRecord {
 
   @@index([tenantId, clockInAt])
   @@index([tenantId, employeeId, clockInAt])
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Phase 4 — customer experience: portal requests, complaints, scanning, offline sync
+// ════════════════════════════════════════════════════════════════════════════
+
+enum CollectionWindow {
+  ANY
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
+enum CollectionRequestStatus {
+  REQUESTED
+  SCHEDULED
+  DECLINED
+  CANCELLED
+}
+
+/// A customer's request for a pickup, made in the portal (or by staff on the customer's behalf).
+/// Staff schedule it by creating the order it becomes, or decline it with a reason.
+model CollectionRequest {
+  id            String                  @id @default(cuid())
+  tenantId      String
+  /// REQ-YYYY-000001, gap-free per tenant.
+  requestNumber String                  @db.VarChar(30)
+  customerId    String
+  locationId    String?
+  requestedDate DateTime                @db.Date
+  timeWindow    CollectionWindow        @default(ANY)
+  isExpress     Boolean                 @default(false)
+  notes         String?                 @db.VarChar(1000)
+  status        CollectionRequestStatus @default(REQUESTED)
+  declineReason String?                 @db.VarChar(255)
+  /// The order created when the request was scheduled.
+  orderId       String?                 @unique
+  requestedById String?
+  handledById   String?
+  handledAt     DateTime?
+  version       Int                     @default(1)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  customer Customer                @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  location CustomerLocation?       @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  order    LaundryOrder?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  lines    CollectionRequestLine[]
+
+  @@unique([tenantId, requestNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, requestedDate])
+  @@index([tenantId, customerId, createdAt])
+}
+
+/// Estimated pieces per linen category; the counts that matter are recorded at collection.
+model CollectionRequestLine {
+  id              String @id @default(cuid())
+  tenantId        String
+  requestId       String
+  linenCategoryId String
+  quantity        Int
+
+  request       CollectionRequest @relation(fields: [tenantId, requestId], references: [tenantId, id], onDelete: Cascade)
+  linenCategory LinenCategory     @relation(fields: [linenCategoryId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, linenCategoryId])
+  @@index([tenantId, requestId])
+}
+
+enum ComplaintCategory {
+  MISSING_ITEMS
+  DAMAGED_ITEMS
+  QUALITY
+  LATE_SERVICE
+  BILLING
+  STAFF_CONDUCT
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintSource {
+  PORTAL
+  STAFF
+}
+
+/// A customer complaint, raised in the portal or recorded by staff, with a message thread.
+model Complaint {
+  id              String            @id @default(cuid())
+  tenantId        String
+  /// CMP-YYYY-000001, gap-free per tenant.
+  complaintNumber String            @db.VarChar(30)
+  customerId      String
+  orderId         String?
+  invoiceId       String?
+  category        ComplaintCategory
+  subject         String            @db.VarChar(160)
+  description     String            @db.VarChar(2000)
+  status          ComplaintStatus   @default(OPEN)
+  priority        OrderPriority     @default(NORMAL)
+  source          ComplaintSource
+  raisedById      String?
+  assignedToId    String?
+  resolution      String?           @db.VarChar(1000)
+  resolvedById    String?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  customer Customer           @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  order    LaundryOrder?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  invoice  Invoice?           @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  messages ComplaintMessage[]
+
+  @@unique([tenantId, complaintNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, customerId, createdAt])
+  @@index([tenantId, orderId])
+}
+
+model ComplaintMessage {
+  id           String   @id @default(cuid())
+  tenantId     String
+  complaintId  String
+  authorId     String?
+  /// Written by a portal user of the customer (else by laundry staff).
+  fromCustomer Boolean
+  /// Staff-only note; never shown in the portal.
+  isInternal   Boolean  @default(false)
+  body         String   @db.VarChar(2000)
+  createdAt    DateTime @default(now())
+
+  complaint Complaint @relation(fields: [tenantId, complaintId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, complaintId, createdAt])
+}
+
+enum DeliveryConfirmation {
+  CONFIRMED
+  DISPUTED
+}
+
+/// A labelled bag of an order. Its code is printed as a QR code and a barcode on the bag tag.
+model OrderBag {
+  id             String          @id @default(cuid())
+  tenantId       String
+  orderId        String
+  /// ORD-YYYY-000001-B01: unique per tenant, encoded on the label.
+  code           String          @db.VarChar(40)
+  sequence       Int
+  label          String?         @db.VarChar(60)
+  pieceCount     Int?
+  lastCheckpoint ScanCheckpoint?
+  lastScannedAt  DateTime?
+  createdById    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  order LaundryOrder @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@unique([orderId, sequence])
+  @@unique([tenantId, id])
+  @@index([tenantId, orderId])
+}
+
+enum ScanEntity {
+  ORDER
+  BAG
+  BATCH
+}
+
+enum ScanCheckpoint {
+  COLLECTED
+  RECEIVED
+  SORTED
+  WASHING
+  DRYING
+  IRONING
+  QUALITY_CONTROL
+  PACKED
+  LOADED
+  DELIVERED
+}
+
+/// Append-only trail of label scans. `scannedAt` is the device time (offline scans sync later);
+/// `receivedAt` is when the server stored it.
+model ScanEvent {
+  id            BigInt         @id @default(autoincrement())
+  tenantId      String
+  entityType    ScanEntity
+  entityId      String         @db.VarChar(40)
+  orderId       String?
+  code          String         @db.VarChar(60)
+  checkpoint    ScanCheckpoint
+  branchId      String?
+  scannedById   String
+  scannedAt     DateTime
+  receivedAt    DateTime       @default(now())
+  /// Client-generated id; a replayed offline scan is stored once.
+  clientEventId String?        @db.VarChar(64)
+
+  @@unique([tenantId, clientEventId])
+  @@index([tenantId, orderId, scannedAt])
+  @@index([tenantId, entityType, entityId])
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// Result of a mutating request sent with an `Idempotency-Key` header, so a retried request (a
+/// flaky connection or the offline outbox replaying) gets the first result instead of acting twice.
+model IdempotencyRecord {
+  id             String            @id @default(cuid())
+  tenantId       String
+  userId         String
+  key            String            @db.VarChar(64)
+  method         String            @db.VarChar(8)
+  path           String            @db.VarChar(255)
+  requestHash    String            @db.Char(64)
+  status         IdempotencyStatus @default(IN_PROGRESS)
+  responseStatus Int?
+  responseBody   Json?
+  createdAt      DateTime          @default(now())
+  completedAt    DateTime?
+
+  @@unique([tenantId, userId, key])
+  @@index([createdAt])
+}
+
+/// Remembers which scheduled reminders were sent, so a job that runs again sends each once.
+model ReminderLog {
+  id        BigInt   @id @default(autoincrement())
+  tenantId  String
+  kind      String   @db.VarChar(40)
+  entityId  String   @db.VarChar(40)
+  /// The occurrence, e.g. the date or the due date the reminder is about.
+  dueKey    String   @db.VarChar(20)
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, kind, entityId, dueKey])
+  @@index([createdAt])
 }

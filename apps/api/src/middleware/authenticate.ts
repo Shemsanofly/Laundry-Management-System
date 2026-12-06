@@ -14,6 +14,11 @@ export interface AuthContext {
   roleKey: string | null;
   roleIsProtected: boolean;
   audience: 'STAFF' | 'CUSTOMER';
+  /**
+   * The customer organisation of a portal (CUSTOMER audience) account; null for staff. Portal
+   * services filter every query by it, and it only ever comes from the user record.
+   */
+  customerId: string | null;
   permissions: Set<PermissionKey>;
   /** Branch ids the user is restricted to. Empty + allBranches=true means unrestricted. */
   branchIds: string[];
@@ -50,6 +55,7 @@ export async function resolvePrincipal(token: string): Promise<AuthContext> {
           status: true,
           deletedAt: true,
           roleId: true,
+          customerId: true,
           role: {
             select: {
               key: true,
@@ -81,6 +87,11 @@ export async function resolvePrincipal(token: string): Promise<AuthContext> {
     throw new AppError(403, 'TENANT_SUSPENDED', 'This workspace is not active. Contact support.');
   }
 
+  // A portal account must belong to a customer, and a staff account must not.
+  if ((user.role.audience === 'CUSTOMER') !== !!user.customerId) {
+    throw unauthorized('Account is not set up correctly', 'ACCOUNT_DISABLED');
+  }
+
   const branchIds = user.branches.map((b) => b.branchId);
   return {
     userId: claims.sub,
@@ -90,6 +101,7 @@ export async function resolvePrincipal(token: string): Promise<AuthContext> {
     roleKey: user.role.key,
     roleIsProtected: user.role.isProtected,
     audience: user.role.audience,
+    customerId: user.role.audience === 'CUSTOMER' ? user.customerId : null,
     permissions: effectivePermissions(user.role),
     branchIds,
     allBranches: branchIds.length === 0,

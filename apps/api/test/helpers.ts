@@ -31,7 +31,8 @@ let passwordHash: string | null = null;
 export async function createUser(
   tenantId: string,
   roleKey: SystemRoleKey | { roleId: string },
-  opts: { branchIds?: string[]; email?: string } = {},
+  /** A portal (`customer`) account without `customerId` gets a new customer of its own. */
+  opts: { branchIds?: string[]; email?: string; customerId?: string } = {},
 ) {
   passwordHash ??= await hashPassword(PASSWORD);
   const roleId =
@@ -45,8 +46,23 @@ export async function createUser(
   const email =
     opts.email ??
     `${typeof roleKey === 'string' ? roleKey : 'custom'}-${randomBytes(3).toString('hex')}@example.test`;
+  const role = await prisma.role.findUniqueOrThrow({ where: { id: roleId } });
+  let customerId: string | null = null;
+  if (role.audience === 'CUSTOMER') {
+    customerId =
+      opts.customerId ??
+      (
+        await prisma.customer.create({
+          data: {
+            tenantId,
+            code: `C${randomBytes(3).toString('hex').toUpperCase()}`,
+            name: `Customer of ${email}`,
+          },
+        })
+      ).id;
+  }
   const user = await prisma.user.create({
-    data: { tenantId, roleId, email, name: `User ${email}`, passwordHash },
+    data: { tenantId, roleId, email, name: `User ${email}`, passwordHash, customerId },
   });
   for (const branchId of opts.branchIds ?? []) {
     await prisma.userBranch.create({ data: { tenantId, userId: user.id, branchId } });

@@ -150,7 +150,7 @@ export function createApp(): Express {
         'X-Request-Id',
         'Idempotency-Key',
       ],
-      exposedHeaders: ['X-Request-Id', 'Content-Disposition'],
+      exposedHeaders: ['X-Request-Id', 'Content-Disposition', 'Idempotent-Replayed'],
       maxAge: 600,
     }),
   );

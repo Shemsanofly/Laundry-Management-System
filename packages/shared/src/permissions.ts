@@ -51,6 +51,8 @@ export const RESOURCES = [
     module: 'customers',
     actions: ['view', 'create', 'edit', 'approve', 'delete'],
   },
+  /** Customer complaints. `approve` resolves and closes them. */
+  { key: 'complaints', module: 'customers', actions: ['view', 'create', 'edit', 'approve'] },
   { key: 'pricing', module: 'customers', actions: ['view', 'create', 'edit', 'delete'] },
 
   {
@@ -94,7 +96,14 @@ export const RESOURCES = [
   { key: 'settings', module: 'administration', actions: ['view', 'edit'] },
   { key: 'audit_logs', module: 'administration', actions: ['view', 'export'] },
 
+  /**
+   * Customer portal. `view`: orders, linen counts, deliveries, issues, agreements and reports of
+   * the user's own organisation. `create`: request collections and raise complaints. `approve`:
+   * confirm or dispute deliveries.
+   */
   { key: 'portal', module: 'portal', actions: ['view', 'create', 'approve'] },
+  /** Customer portal: invoices, balances and statements of the user's own organisation. */
+  { key: 'portal_billing', module: 'portal', actions: ['view'] },
 ] as const satisfies readonly ResourceDefinition[];
 
 type ResourceList = typeof RESOURCES;
@@ -130,6 +139,9 @@ export function parsePermission(key: PermissionKey): {
  * Permissions that are only meaningful for staff of the laundry. A portal (customer) role may not
  * hold them, and staff roles may not hold `portal.*` permissions. Enforced by the API.
  */
+const PORTAL_RESOURCES: ReadonlySet<string> = new Set(
+  RESOURCES.filter((r) => r.module === 'portal').map((r) => r.key),
+);
 export const PORTAL_PERMISSIONS: readonly PermissionKey[] = ALL_PERMISSIONS.filter((p) =>
-  p.startsWith('portal.'),
+  PORTAL_RESOURCES.has(parsePermission(p).resource),
 );

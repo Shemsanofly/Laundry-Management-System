@@ -56,6 +56,7 @@ export async function contextFor(prisma: PrismaClient, tenantId: string, email: 
     roleKey: user.role.key,
     roleIsProtected: user.role.isProtected,
     audience: user.role.audience,
+    customerId: user.role.audience === 'CUSTOMER' ? user.customerId : null,
     permissions: effectivePermissions(user.role),
     branchIds,
     allBranches: branchIds.length === 0,

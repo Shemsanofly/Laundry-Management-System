@@ -10,6 +10,7 @@ const rooms = {
   tenant: (tenantId: string) => `tenant:${tenantId}`,
   user: (userId: string) => `user:${userId}`,
   session: (sessionId: string) => `session:${sessionId}`,
+  customer: (tenantId: string, customerId: string) => `customer:${tenantId}:${customerId}`,
 };
 
 /**
@@ -32,6 +33,7 @@ export function initRealtime(server: HttpServer): Server {
       socket.data.userId = principal.userId;
       socket.data.tenantId = principal.tenantId;
       socket.data.sessionId = principal.sessionId;
+      socket.data.customerId = principal.customerId;
       next();
     } catch {
       next(new Error('UNAUTHENTICATED'));
@@ -39,8 +41,14 @@ export function initRealtime(server: HttpServer): Server {
   });
 
   io.on('connection', (socket) => {
-    const { tenantId, userId, sessionId } = socket.data as Record<string, string>;
-    void socket.join([rooms.tenant(tenantId!), rooms.user(userId!), rooms.session(sessionId!)]);
+    const { tenantId, userId, sessionId, customerId } = socket.data as Record<
+      string,
+      string | null
+    >;
+    // Portal accounts never join the workspace room: staff events carry data about every
+    // customer. They join their own organisation's room instead.
+    const scope = customerId ? rooms.customer(tenantId!, customerId) : rooms.tenant(tenantId!);
+    void socket.join([scope, rooms.user(userId!), rooms.session(sessionId!)]);
     logger.debug({ userId, tenantId }, 'realtime client connected');
   });
 
@@ -50,6 +58,10 @@ export function initRealtime(server: HttpServer): Server {
 export const realtime = {
   toTenant(tenantId: string, event: string, payload: unknown) {
     io?.to(rooms.tenant(tenantId)).emit(event, payload);
+  },
+  /** Events for the portal users of one customer organisation. */
+  toCustomer(tenantId: string, customerId: string, event: string, payload: unknown) {
+    io?.to(rooms.customer(tenantId, customerId)).emit(event, payload);
   },
   toUser(userId: string, event: string, payload: unknown) {
     io?.to(rooms.user(userId)).emit(event, payload);

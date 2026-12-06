@@ -37,6 +37,7 @@ function ownerAuth(tenantId: string, userId: string): AuthContext {
     roleKey: 'owner',
     roleIsProtected: true,
     audience: 'STAFF',
+    customerId: null,
     permissions: new Set(),
     branchIds: [],
     allBranches: true,

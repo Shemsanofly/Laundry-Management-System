@@ -56,6 +56,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
         'reports',
         'customers',
         'contracts',
+        'complaints',
         'pricing',
         'orders',
         'linen_tracking',
@@ -91,6 +92,9 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
       'customers.view',
       'customers.create',
       'customers.edit',
+      'complaints.view',
+      'complaints.create',
+      'complaints.edit',
       'pricing.view',
       'orders.view',
       'orders.create',
@@ -154,6 +158,9 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
       'production.view',
       // To open the machine a load ran on and report a breakdown from its page.
       'machines.view',
+      // Quality complaints from customers land with QC.
+      'complaints.view',
+      'complaints.edit',
     ),
   },
   {
@@ -172,6 +179,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
     isProtected: false,
     permissions: [
       ...pick('dashboard.view', 'customers.view', 'contracts.view', 'pricing.view', 'orders.view'),
+      ...pick('complaints.view', 'complaints.edit'),
       ...allOf('reports', 'invoices', 'payments', 'expenses'),
       ...pick('suppliers.view', 'purchase_orders.view', 'inventory.view', 'audit_logs.view'),
     ],
