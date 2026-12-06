@@ -1,5 +1,4 @@
 import type { BatchDetailDto } from '@linenflow/shared';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeftIcon,
   BeakerIcon,
@@ -83,11 +82,9 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
   const { t } = useTranslation();
   const f = useFormatters();
   const { can } = useAuth();
-  const qc = useQueryClient();
   const duration = useDuration();
   const now = useNow();
   const [panel, setPanel] = React.useState<Panel>(null);
-  void qc;
 
   const canEdit = can('production.edit');
   const canCancel =
@@ -335,15 +332,17 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
                     by={b.startedBy?.name}
                   />
                 )}
-                {b.completedAt && (
+                {b.completedAt && b.status === 'COMPLETED' && (
                   <TimelineItem
-                    label={
-                      b.status === 'CANCELLED'
-                        ? t('production.batch.cancelled')
-                        : t('production.batch.completed')
-                    }
+                    label={t('production.batch.completed')}
                     at={b.completedAt}
                     by={b.completedBy?.name}
+                  />
+                )}
+                {b.status === 'CANCELLED' && (
+                  <TimelineItem
+                    label={t('production.batch.cancelled')}
+                    note={t('production.batch.cancelledNote')}
                   />
                 )}
               </ol>
@@ -360,13 +359,23 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
   );
 }
 
-function TimelineItem({ label, at, by }: { label: string; at: string; by?: string }) {
+function TimelineItem({
+  label,
+  at,
+  by,
+  note,
+}: {
+  label: string;
+  at?: string;
+  by?: string;
+  note?: string;
+}) {
   const f = useFormatters();
   return (
     <li className="border-primary/40 border-l-2 pl-3">
       <p className="font-medium">{label}</p>
       <p className="text-muted-foreground text-xs">
-        {f.dateTime(at)}
+        {at ? f.dateTime(at) : note}
         {by && ` · ${by}`}
       </p>
     </li>
