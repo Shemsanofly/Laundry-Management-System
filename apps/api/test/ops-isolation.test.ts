@@ -315,36 +315,30 @@ describe('referencing another tenant’s records from your own', () => {
     );
     rejected(
       (
-        await ownerA
-          .auth(api().post('/api/v1/orders'))
-          .send({
-            customerId: fA.customerId,
-            branchId: a.branch.id,
-            locationId: B.location,
-            items: [item],
-          })
+        await ownerA.auth(api().post('/api/v1/orders')).send({
+          customerId: fA.customerId,
+          branchId: a.branch.id,
+          locationId: B.location,
+          items: [item],
+        })
       ).status,
     );
     rejected(
       (
-        await ownerA
-          .auth(api().post('/api/v1/orders'))
-          .send({
-            customerId: fA.customerId,
-            branchId: a.branch.id,
-            items: [{ ...item, serviceId: B.service }],
-          })
+        await ownerA.auth(api().post('/api/v1/orders')).send({
+          customerId: fA.customerId,
+          branchId: a.branch.id,
+          items: [{ ...item, serviceId: B.service }],
+        })
       ).status,
     );
     rejected(
       (
-        await ownerA
-          .auth(api().post('/api/v1/orders'))
-          .send({
-            customerId: fA.customerId,
-            branchId: a.branch.id,
-            items: [{ ...item, linenCategoryId: B.category }],
-          })
+        await ownerA.auth(api().post('/api/v1/orders')).send({
+          customerId: fA.customerId,
+          branchId: a.branch.id,
+          items: [{ ...item, linenCategoryId: B.category }],
+        })
       ).status,
     );
   });

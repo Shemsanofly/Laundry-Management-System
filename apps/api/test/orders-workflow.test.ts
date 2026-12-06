@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { billableQuantity, lineTotal } from '../src/modules/orders/orders.service.js';
 import { api, createTenant, createUser, login, type Session } from './helpers.js';
 import {
+  TO_READY,
   advance,
   countsFor,
   createOrder,
@@ -202,12 +203,16 @@ describe('holds, cancellation and item changes', () => {
       200,
     );
     expect(o.openDiscrepancies).toBe(1);
-    const denied = await operator
-      .auth(api().put(`/api/v1/orders/${o.id}/counts`))
-      .send({ checkpoint: 'RECEIVED', counts: countsFor(o, [10, 10]), reason: 'Recount' });
+    const denied = await operator.auth(api().put(`/api/v1/orders/${o.id}/counts`)).send({
+      version: o.version,
+      checkpoint: 'RECEIVED',
+      counts: countsFor(o, [10, 10]),
+      reason: 'Recount',
+    });
     expect(denied.status).toBe(403);
     o = expectStatus(
       await owner.auth(api().put(`/api/v1/orders/${o.id}/counts`)).send({
+        version: o.version,
         checkpoint: 'RECEIVED',
         counts: countsFor(o, [10, 10]),
         reason: 'Recount found the sheets',
@@ -215,6 +220,25 @@ describe('holds, cancellation and item changes', () => {
       200,
     );
     expect(o.openDiscrepancies).toBe(0);
+    // A second correction from a stale copy of the order is refused, not silently applied.
+    const stale = await owner.auth(api().put(`/api/v1/orders/${o.id}/counts`)).send({
+      version: o.version - 1,
+      checkpoint: 'RECEIVED',
+      counts: countsFor(o, [9, 10]),
+      reason: 'Stale recount',
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.code).toBe('ORDER_VERSION_CONFLICT');
+    const issues = expectStatus(
+      await owner.auth(api().get(`/api/v1/discrepancies?orderId=${o.id}&type=SHORTAGE`)),
+      200,
+    );
+    expect(issues.data.every((d: any) => d.type === 'SHORTAGE')).toBe(true);
+    const damaged = expectStatus(
+      await owner.auth(api().get(`/api/v1/discrepancies?orderId=${o.id}&type=DAMAGED`)),
+      200,
+    );
+    expect(damaged.data).toEqual([]);
     expect(o.items[0].qtyReceived).toBe(10);
   });
 
@@ -277,5 +301,97 @@ describe('list filters', () => {
       201,
     );
     expect(await ids('notOnRun=true&status=SCHEDULED_COLLECTION')).not.toContain(o.id);
+  });
+});
+
+describe('delivery runs', () => {
+  it('handles failed, partial and not-attempted delivery stops', async () => {
+    const d = await createUser(t.tenant.id, 'driver');
+    const driver = await login(t.slug, d.email);
+    const ready = async () => {
+      const o = await createOrder(owner, f, t.branch.id, {
+        sheets: 10,
+        towels: 4,
+        initialStatus: 'RECEIVED',
+      });
+      return advance(owner, o.id, TO_READY);
+    };
+    const get = async (id: string) =>
+      expectStatus(await owner.auth(api().get(`/api/v1/orders/${id}`)), 200);
+    const plan = async (orderIds: string[]) =>
+      expectStatus(
+        await owner.auth(api().post('/api/v1/runs')).send({
+          branchId: t.branch.id,
+          scheduledDate: new Date().toISOString().slice(0, 10),
+          driverId: d.id,
+          stops: orderIds.map((orderId) => ({ orderId, type: 'DELIVERY' })),
+        }),
+        201,
+      );
+    const complete = (runId: string, stopId: string, body: object) =>
+      driver.auth(api().post(`/api/v1/runs/${runId}/stops/${stopId}/complete`)).send(body);
+    const stopFor = (run: any, orderId: string) =>
+      run.stops.find((s: any) => s.order.id === orderId);
+
+    const a = await ready();
+    const b = await ready();
+    const first = await plan([a.id, b.id]);
+    expectStatus(await driver.auth(api().post(`/api/v1/runs/${first.id}/start`)), 200);
+    expect((await get(a.id)).status).toBe('OUT_FOR_DELIVERY');
+
+    // Nobody at the first customer: the order goes back to dispatch.
+    const noReason = await complete(first.id, stopFor(first, a.id).id, { outcome: 'FAILED' });
+    expect(noReason.status).toBe(422);
+    expectStatus(
+      await complete(first.id, stopFor(first, a.id).id, {
+        outcome: 'FAILED',
+        failureReason: 'Reception closed',
+      }),
+      200,
+    );
+    expect((await get(a.id)).status).toBe('READY_FOR_DELIVERY');
+
+    // The second customer takes six of the ten sheets now.
+    const bOut = await get(b.id);
+    const afterPartial = expectStatus(
+      await complete(first.id, stopFor(first, b.id).id, {
+        outcome: 'COMPLETED',
+        recipientName: 'Housekeeping',
+        partialDelivery: true,
+        counts: countsFor(bOut, [6, 4]),
+      }),
+      200,
+    );
+    expect(afterPartial.status).toBe('COMPLETED');
+    const partial = await get(b.id);
+    expect(partial.status).toBe('PARTIALLY_DELIVERED');
+    expect(partial.items.map((i: any) => i.qtyDelivered)).toEqual([6, 4]);
+    expect(partial.openDiscrepancies).toBe(0);
+
+    // Both orders go out again: the rest of the sheets arrive, the other stop is not attempted.
+    const second = await plan([a.id, b.id]);
+    expectStatus(await driver.auth(api().post(`/api/v1/runs/${second.id}/start`)), 200);
+    expectStatus(
+      await complete(second.id, stopFor(second, b.id).id, {
+        outcome: 'COMPLETED',
+        recipientName: 'Housekeeping',
+        counts: countsFor(partial, [10, 4]),
+      }),
+      200,
+    );
+    const delivered = await get(b.id);
+    expect(delivered.status).toBe('DELIVERED');
+    expect(delivered.openDiscrepancies).toBe(0);
+
+    const finished = expectStatus(
+      await driver.auth(api().post(`/api/v1/runs/${second.id}/finish`)),
+      200,
+    );
+    expect(finished.status).toBe('COMPLETED');
+    expect(stopFor(finished, a.id)).toMatchObject({
+      status: 'FAILED',
+      failureReason: 'Not attempted',
+    });
+    expect((await get(a.id)).status).toBe('READY_FOR_DELIVERY');
   });
 });

@@ -40867,6 +40867,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
                   "checkpoint": {
                     "type": "string",
                     "enum": [
@@ -40926,6 +40930,7 @@
                   }
                 },
                 "required": [
+                  "version",
                   "checkpoint",
                   "counts",
                   "reason"
@@ -42768,6 +42773,21 @@
             },
             "required": false,
             "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SHORTAGE",
+                "EXCESS",
+                "DAMAGED",
+                "STAINED",
+                "LOST"
+              ]
+            },
+            "required": false,
+            "name": "type",
             "in": "query"
           },
           {

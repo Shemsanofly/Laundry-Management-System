@@ -1,5 +1,6 @@
 import {
   DISCREPANCY_STATUSES,
+  DISCREPANCY_TYPES,
   ORDER_LANES,
   ORDER_STATUSES,
   countCorrectionSchema,
@@ -281,6 +282,7 @@ export const discrepanciesRouter = new ApiRouter('/discrepancies', 'Linen tracki
     query: z
       .object({
         status: z.enum(DISCREPANCY_STATUSES).optional(),
+        type: z.enum(DISCREPANCY_TYPES).optional(),
         customerId: z.string().min(1).max(40).optional(),
         orderId: z.string().min(1).max(40).optional(),
       })

@@ -47,6 +47,53 @@ const ForgotPasswordPage = React.lazy(() =>
 const ResetPasswordPage = React.lazy(() =>
   import('@/features/auth/reset-password-page').then((m) => ({ default: m.ResetPasswordPage })),
 );
+const CustomersPage = React.lazy(() =>
+  import('@/features/customers/customers-page').then((m) => ({ default: m.CustomersPage })),
+);
+const CustomerDetailPage = React.lazy(() =>
+  import('@/features/customers/customer-detail-page').then((m) => ({
+    default: m.CustomerDetailPage,
+  })),
+);
+const CatalogPage = React.lazy(() =>
+  import('@/features/catalog/catalog-page').then((m) => ({ default: m.CatalogPage })),
+);
+const PriceListPage = React.lazy(() =>
+  import('@/features/catalog/price-list-page').then((m) => ({ default: m.PriceListPage })),
+);
+const OrdersPage = React.lazy(() =>
+  import('@/features/orders/orders-page').then((m) => ({ default: m.OrdersPage })),
+);
+const OrderNewPage = React.lazy(() =>
+  import('@/features/orders/order-new-page').then((m) => ({ default: m.OrderNewPage })),
+);
+const OrderDetailPage = React.lazy(() =>
+  import('@/features/orders/order-detail-page').then((m) => ({ default: m.OrderDetailPage })),
+);
+const DiscrepanciesPage = React.lazy(() =>
+  import('@/features/orders/discrepancies-page').then((m) => ({ default: m.DiscrepanciesPage })),
+);
+const RunsPage = React.lazy(() =>
+  import('@/features/logistics/runs-page').then((m) => ({ default: m.RunsPage })),
+);
+const RunDetailPage = React.lazy(() =>
+  import('@/features/logistics/run-detail-page').then((m) => ({ default: m.RunDetailPage })),
+);
+const VehiclesPage = React.lazy(() =>
+  import('@/features/logistics/vehicles-page').then((m) => ({ default: m.VehiclesPage })),
+);
+const InvoicesPage = React.lazy(() =>
+  import('@/features/finance/invoices-page').then((m) => ({ default: m.InvoicesPage })),
+);
+const InvoiceDetailPage = React.lazy(() =>
+  import('@/features/finance/invoice-detail-page').then((m) => ({ default: m.InvoiceDetailPage })),
+);
+const PaymentsPage = React.lazy(() =>
+  import('@/features/finance/payments-page').then((m) => ({ default: m.PaymentsPage })),
+);
+const ReportsPage = React.lazy(() =>
+  import('@/features/reports/reports-page').then((m) => ({ default: m.ReportsPage })),
+);
 
 const crumb = (key: string): RouteHandle => ({ crumb: key });
 
@@ -84,6 +131,136 @@ export const router = createBrowserRouter([
                 handle: crumb('nav.notifications'),
               },
               { path: 'profile', element: <ProfilePage />, handle: crumb('nav.profile') },
+              {
+                path: 'orders',
+                handle: crumb('nav.orders'),
+                element: (
+                  <RequirePermission anyOf={['orders.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <OrdersPage /> },
+                  {
+                    path: 'new',
+                    handle: crumb('orders.newCrumb'),
+                    element: (
+                      <RequirePermission anyOf={['orders.create']}>
+                        <OrderNewPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: ':id',
+                    element: <OrderDetailPage />,
+                    handle: crumb('orders.detailCrumb'),
+                  },
+                ],
+              },
+              {
+                path: 'discrepancies',
+                handle: crumb('nav.discrepancies'),
+                element: (
+                  <RequirePermission anyOf={['linen_tracking.view']}>
+                    <DiscrepanciesPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'logistics',
+                handle: crumb('nav.logistics'),
+                element: (
+                  <RequirePermission anyOf={['logistics.view', 'logistics.view_assigned']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <RunsPage /> },
+                  {
+                    path: 'runs/:id',
+                    element: <RunDetailPage />,
+                    handle: crumb('logistics.runCrumb'),
+                  },
+                  {
+                    path: 'vehicles',
+                    handle: crumb('logistics.vehicles.title'),
+                    element: (
+                      <RequirePermission anyOf={['vehicles.view']}>
+                        <VehiclesPage />
+                      </RequirePermission>
+                    ),
+                  },
+                ],
+              },
+              {
+                path: 'customers',
+                handle: crumb('nav.customers'),
+                element: (
+                  <RequirePermission anyOf={['customers.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <CustomersPage /> },
+                  {
+                    path: ':id',
+                    element: <CustomerDetailPage />,
+                    handle: crumb('customers.detailCrumb'),
+                  },
+                ],
+              },
+              {
+                path: 'catalog',
+                handle: crumb('nav.catalog'),
+                element: (
+                  <RequirePermission anyOf={['pricing.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <CatalogPage /> },
+                  {
+                    path: 'price-lists/:id',
+                    element: <PriceListPage />,
+                    handle: crumb('catalog.priceListCrumb'),
+                  },
+                ],
+              },
+              {
+                path: 'invoices',
+                handle: crumb('nav.invoices'),
+                element: (
+                  <RequirePermission anyOf={['invoices.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <InvoicesPage /> },
+                  {
+                    path: ':id',
+                    element: <InvoiceDetailPage />,
+                    handle: crumb('invoices.detailCrumb'),
+                  },
+                ],
+              },
+              {
+                path: 'payments',
+                handle: crumb('nav.payments'),
+                element: (
+                  <RequirePermission anyOf={['payments.view']}>
+                    <PaymentsPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'reports',
+                handle: crumb('nav.reports'),
+                element: (
+                  <RequirePermission anyOf={['reports.view']}>
+                    <ReportsPage />
+                  </RequirePermission>
+                ),
+              },
               {
                 path: 'users',
                 handle: crumb('nav.users'),

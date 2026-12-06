@@ -9,6 +9,7 @@ import {
   ORDER_LANES,
   canTransition,
   type CountCheckpoint,
+  type DiscrepancyType,
   type OrderStatus,
   type countCorrectionSchema,
   type discrepancyCreateSchema,
@@ -1120,6 +1121,7 @@ export async function correctCounts(
   meta: RequestMeta,
 ) {
   const order = await loadOrder(auth.db, auth, id);
+  if (order.version !== input.version) versionConflict();
   const effective = order.status === 'ON_HOLD' ? order.statusBeforeHold! : order.status;
   if (!CHECKPOINT_REACHED[input.checkpoint].includes(effective)) {
     throw conflict('This count has not been taken yet', 'CHECKPOINT_NOT_REACHED');
@@ -1132,7 +1134,11 @@ export async function correctCounts(
     const final = input.checkpoint !== 'DELIVERED' || effective !== 'PARTIALLY_DELIVERED';
     const mismatches = await applyCounts(tx, auth, id, input.checkpoint, input.counts, final);
     if (input.weights?.length) await applyWeights(tx, input.weights);
-    await tx.laundryOrder.update({ where: { id }, data: { version: { increment: 1 } } });
+    const bumped = await tx.laundryOrder.updateMany({
+      where: { id, version: input.version },
+      data: { version: { increment: 1 } },
+    });
+    if (bumped.count === 0) versionConflict();
     await recalculate(tx, id);
     await auditByUser(tx, auth, meta, 'order.counts_corrected', 'order', id, {
       checkpoint: input.checkpoint,
@@ -1191,12 +1197,14 @@ export async function listDiscrepancies(
     page: number;
     pageSize: number;
     status?: 'OPEN' | 'RESOLVED' | 'WRITTEN_OFF';
+    type?: DiscrepancyType;
     customerId?: string;
     orderId?: string;
   },
 ) {
   const where: Prisma.DiscrepancyWhereInput = {
     ...(q.status ? { status: q.status } : {}),
+    ...(q.type ? { type: q.type } : {}),
     ...(q.orderId ? { orderId: q.orderId } : {}),
     order: { ...branchScope(auth), ...(q.customerId ? { customerId: q.customerId } : {}) },
   };

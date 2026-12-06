@@ -42,7 +42,10 @@ export const weightSchema = z
 
 /** Calendar date `yyyy-MM-dd`. */
 export const dateOnlySchema = z.iso.date('Enter a valid date');
-export const dateTimeSchema = z.iso.datetime({ offset: true, message: 'Enter a valid date and time' });
+export const dateTimeSchema = z.iso.datetime({
+  offset: true,
+  message: 'Enter a valid date and time',
+});
 
 export const currencySchema = z.enum(SUPPORTED_CURRENCIES);
 export const PRICING_UNITS = ['PIECE', 'KG'] as const;
@@ -284,6 +287,7 @@ export const orderCancelSchema = z.object({
 });
 
 export const countCorrectionSchema = z.object({
+  version: z.number().int().min(1),
   checkpoint: z.enum(COUNT_CHECKPOINTS),
   counts: z.array(countEntry).min(1).max(100),
   weights: z.array(weightEntry).max(100).optional(),

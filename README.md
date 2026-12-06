@@ -130,4 +130,11 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 - File storage is the local `uploads` volume.
 - Kiswahili translations were written without review by a native speaker.
 - The web Docker image builds in CI but has not been run end to end; the API image has.
+- The order-to-cash flow (drop-off, workflow, delivery run recorded by the driver, invoice,
+  issue, payment) is covered by a Playwright test (`apps/web/e2e/order-to-cash.spec.ts`).
+  Collection runs, partial deliveries, failed and not-attempted stops, and voids are covered by
+  API tests only.
+- The run list returns at most 300 runs per query (filter by date or status) and has no paging.
+- The overdue flag on invoice lists compares due dates with the UTC date, so it can change up to
+  three hours apart from local midnight in East Africa.
 - No external security review, penetration test or load test has been done.

@@ -421,8 +421,10 @@ stateDiagram-v2
   automatic discrepancy and keep the previous value in the event log.
 - Billable quantity is the received count (else collected, else expected) for per-piece items and
   the recorded weight for per-kg items, which must be weighed before invoicing.
-- Every change bumps `version`; a stale version returns 409 `ORDER_VERSION_CONFLICT`, so two people
-  moving the same order never overwrite each other.
+- Every change bumps `version`, including count corrections; a stale version returns 409
+  `ORDER_VERSION_CONFLICT`, so two people changing the same order never overwrite each other.
+- The order list filters by due day in the workspace time zone (`dueOn`) and can exclude orders
+  already on an open run (`notOnRun`), which the run planner uses to offer only unplanned orders.
 
 ### 5.4 Logistics and finance _(Phase 2 — implemented)_
 

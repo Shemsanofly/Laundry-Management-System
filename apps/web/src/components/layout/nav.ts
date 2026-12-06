@@ -1,8 +1,16 @@
 import type { PermissionKey } from '@linenflow/shared';
 import {
+  AlertTriangleIcon,
+  BarChart3Icon,
   BellIcon,
   Building2Icon,
+  ClipboardListIcon,
+  FileTextIcon,
   HomeIcon,
+  HotelIcon,
+  ReceiptIcon,
+  TagsIcon,
+  TruckIcon,
   ScrollTextIcon,
   SettingsIcon,
   ShieldCheckIcon,
@@ -34,6 +42,76 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/', labelKey: 'nav.home', icon: HomeIcon, shortcut: 'G H' },
       { to: '/notifications', labelKey: 'nav.notifications', icon: BellIcon, shortcut: 'G N' },
+    ],
+  },
+  {
+    labelKey: 'nav.group.operations',
+    items: [
+      {
+        to: '/orders',
+        labelKey: 'nav.orders',
+        icon: ClipboardListIcon,
+        anyOf: ['orders.view'],
+        shortcut: 'G O',
+      },
+      {
+        to: '/logistics',
+        labelKey: 'nav.logistics',
+        icon: TruckIcon,
+        anyOf: ['logistics.view', 'logistics.view_assigned'],
+        shortcut: 'G L',
+      },
+      {
+        to: '/discrepancies',
+        labelKey: 'nav.discrepancies',
+        icon: AlertTriangleIcon,
+        anyOf: ['linen_tracking.view'],
+      },
+    ],
+  },
+  {
+    labelKey: 'nav.group.commercial',
+    items: [
+      {
+        to: '/customers',
+        labelKey: 'nav.customers',
+        icon: HotelIcon,
+        anyOf: ['customers.view'],
+        shortcut: 'G C',
+      },
+      {
+        to: '/catalog',
+        labelKey: 'nav.catalog',
+        icon: TagsIcon,
+        anyOf: ['pricing.view'],
+        shortcut: 'G K',
+      },
+    ],
+  },
+  {
+    labelKey: 'nav.group.finance',
+    items: [
+      {
+        to: '/invoices',
+        labelKey: 'nav.invoices',
+        icon: FileTextIcon,
+        anyOf: ['invoices.view'],
+        shortcut: 'G I',
+      },
+      {
+        to: '/payments',
+        labelKey: 'nav.payments',
+        icon: ReceiptIcon,
+        anyOf: ['payments.view'],
+        shortcut: 'G P',
+      },
+      {
+        to: '/reports',
+        labelKey: 'nav.reports',
+        icon: BarChart3Icon,
+        anyOf: ['reports.view'],
+        shortcut: 'G T',
+      },
     ],
   },
   {

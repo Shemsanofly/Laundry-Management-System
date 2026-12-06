@@ -297,7 +297,7 @@ describe('drivers', () => {
       (
         await driver
           .auth(api().put(`/api/v1/orders/${orderId}/counts`))
-          .send({ checkpoint: 'COLLECTED', counts: [], reason: 'Adjust' })
+          .send({ version: 1, checkpoint: 'COLLECTED', counts: [], reason: 'Adjust' })
       ).status,
     ).toBe(403);
   });

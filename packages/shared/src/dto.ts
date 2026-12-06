@@ -490,7 +490,12 @@ export const productionReportDto = z.object({
   averageTurnaroundHours: z.number().nullable(),
   onTimeRatePct: z.number().nullable(),
   byService: z.array(
-    z.object({ service: ref, pieces: z.number().int(), weightKg: z.string(), orders: z.number().int() }),
+    z.object({
+      service: ref,
+      pieces: z.number().int(),
+      weightKg: z.string(),
+      orders: z.number().int(),
+    }),
   ),
   byDay: z.array(
     z.object({ date: z.string(), received: z.number().int(), delivered: z.number().int() }),

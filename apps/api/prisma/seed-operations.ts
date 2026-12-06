@@ -176,11 +176,23 @@ export async function seedOperations(prisma: PrismaClient, tenantId: string) {
     console.log('  demo operations data already present — skipping');
     return;
   }
-  const owner = await contextFor(prisma, tenantId, 'owner@zanzibar-linen.test');
-  const driver = await contextFor(prisma, tenantId, 'driver@zanzibar-linen.test');
   const stoneTown = await prisma.branch.findUniqueOrThrow({
     where: { tenantId_code: { tenantId, code: 'STN' } },
   });
+  // The demo runs are in Stone Town, so the demo driver must work there. Workspaces seeded by an
+  // earlier version of this script had the driver in Nungwi.
+  const driverUser = await prisma.user.findFirstOrThrow({
+    where: { tenantId, email: 'driver@zanzibar-linen.test' },
+    include: { branches: { select: { branchId: true } } },
+  });
+  if (!driverUser.branches.some((b) => b.branchId === stoneTown.id)) {
+    await prisma.userBranch.deleteMany({ where: { tenantId, userId: driverUser.id } });
+    await prisma.userBranch.create({
+      data: { tenantId, userId: driverUser.id, branchId: stoneTown.id },
+    });
+  }
+  const owner = await contextFor(prisma, tenantId, 'owner@zanzibar-linen.test');
+  const driver = await contextFor(prisma, tenantId, 'driver@zanzibar-linen.test');
 
   // Catalog and the default price list.
   const services: Record<string, string> = {};
@@ -249,7 +261,11 @@ export async function seedOperations(prisma: PrismaClient, tenantId: string) {
   // A contract with negotiated rates for the resort.
   const resortList = await pricing.createPriceList(
     owner,
-    priceListInputSchema.parse({ name: 'Nungwi Beach Resort contract rates', currency: 'TZS' }),
+    priceListInputSchema.parse({
+      name: 'Nungwi Beach Resort contract rates',
+      currency: 'TZS',
+      customerId: cust.NBR!.id,
+    }),
     meta,
   );
   await pricing.replacePriceListItems(
