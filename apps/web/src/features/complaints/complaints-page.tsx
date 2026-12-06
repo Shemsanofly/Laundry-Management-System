@@ -240,7 +240,10 @@ export function ComplaintsPage() {
   React.useEffect(() => setPage(1), [status, category, customer, debounced]);
 
   const query = useQuery({
-    queryKey: [...serviceDeskKeys.complaints, { status, category, customer: customer?.id, debounced, page }],
+    queryKey: [
+      ...serviceDeskKeys.complaints,
+      { status, category, customer: customer?.id, debounced, page },
+    ],
     queryFn: ({ signal }) =>
       api<Paginated<ComplaintDto>>('/complaints', {
         signal,
@@ -314,7 +317,8 @@ export function ComplaintsPage() {
     [t, f],
   );
 
-  const filtersActive = status !== 'open' || category !== ALL || Boolean(customer) || Boolean(search);
+  const filtersActive =
+    status !== 'open' || category !== ALL || Boolean(customer) || Boolean(search);
   const clear = () => {
     setStatus('open');
     setCategory(ALL);
@@ -337,7 +341,7 @@ export function ComplaintsPage() {
       />
       <div className="mb-3 flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
         <div className="relative sm:w-56">
-          <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <SearchIcon className="text-muted-foreground pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2" />
           <Input
             type="search"
             className="pl-8"

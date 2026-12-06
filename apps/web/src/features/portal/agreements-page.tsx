@@ -6,7 +6,14 @@ import { EmptyState, ErrorState } from '@/components/common/states';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import { Facts } from './portal-ui';
@@ -87,7 +94,9 @@ export function PortalAgreementsPage() {
                         <TableRow>
                           <TableHead>{t('portal.agreements.item')}</TableHead>
                           <TableHead>{t('portal.agreements.service')}</TableHead>
-                          <TableHead className="text-right">{t('portal.agreements.price')}</TableHead>
+                          <TableHead className="text-right">
+                            {t('portal.agreements.price')}
+                          </TableHead>
                           <TableHead className="text-right">
                             {t('portal.agreements.express')}
                           </TableHead>

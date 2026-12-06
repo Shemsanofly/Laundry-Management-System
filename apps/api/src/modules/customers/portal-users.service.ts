@@ -87,8 +87,7 @@ export async function createPortalUser(
   meta: RequestMeta,
 ) {
   const customer = await loadCustomer(auth, customerId);
-  if (!customer.isActive)
-    throw conflict('This customer is inactive', 'CUSTOMER_INACTIVE');
+  if (!customer.isActive) throw conflict('This customer is inactive', 'CUSTOMER_INACTIVE');
   await assertWithinLimit(auth.tenantId, 'users');
   const role = await portalRole(auth, input.roleId);
   const passwordHash = await hashPassword(input.password);

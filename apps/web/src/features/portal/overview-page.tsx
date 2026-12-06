@@ -152,9 +152,7 @@ export function PortalOverviewPage() {
                         <CalendarClockIcon className="text-muted-foreground size-4 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <Link
-                            to={
-                              u.kind === 'ORDER' ? `/portal/orders/${u.id}` : '/portal/requests'
-                            }
+                            to={u.kind === 'ORDER' ? `/portal/orders/${u.id}` : '/portal/requests'}
                             className="tabular text-primary text-sm font-medium hover:underline"
                           >
                             {u.number}

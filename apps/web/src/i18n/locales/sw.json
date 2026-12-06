@@ -45,7 +45,9 @@
     "shifts": "Zamu",
     "attendance": "Mahudhurio",
     "scan": "Changanua",
-    "sync": "Kituo cha usawazishaji"
+    "sync": "Kituo cha usawazishaji",
+    "collectionRequests": "Maombi ya ukusanyaji",
+    "complaints": "Malalamiko"
   },
   "common": {
     "back": "Rudi",
@@ -93,7 +95,17 @@
     "IDEMPOTENCY_KEY_REUSED": "Ombi hili tayari lilitumwa likiwa na maelezo tofauti.",
     "IDEMPOTENCY_IN_PROGRESS": "Ombi hili bado linashughulikiwa. Jaribu tena baada ya muda mfupi.",
     "IDEMPOTENCY_KEY_INVALID": "Ufunguo wa ombi si sahihi.",
-    "IDEMPOTENCY_KEY_REQUIRED": "Ufunguo wa ombi haupo."
+    "IDEMPOTENCY_KEY_REQUIRED": "Ufunguo wa ombi haupo.",
+    "COMPLAINT_VERSION_CONFLICT": "Mtu mwingine amebadilisha lalamiko hili. Pakia upya kisha ujaribu tena.",
+    "COMPLAINT_NOT_OPEN": "Fungua tena lalamiko kabla ya kulibadilisha.",
+    "COMPLAINT_CLOSED": "Lalamiko hili limefungwa.",
+    "COMPLAINT_NOT_RESOLVED": "Tatua lalamiko kabla ya kulifunga.",
+    "COMPLAINT_ALREADY_OPEN": "Lalamiko hili bado liko wazi.",
+    "REQUEST_NOT_PENDING": "Ombi hili limeshashughulikiwa.",
+    "REQUEST_VERSION_CONFLICT": "Mtu mwingine amebadilisha ombi hili. Pakia upya kisha ujaribu tena.",
+    "DELIVERY_ALREADY_CONFIRMED": "Usambazaji huu umeshathibitishwa.",
+    "ORDER_NOT_DELIVERED": "Oda hii bado haijasambazwa.",
+    "CUSTOMER_INACTIVE": "Mteja huyu hayuko hai."
   },
   "table": {
     "bulkActions": "Vitendo vya pamoja",
@@ -986,7 +998,8 @@
       "contracts": "Mikataba",
       "pricing": "Bei",
       "orders": "Oda",
-      "invoices": "Ankara"
+      "invoices": "Ankara",
+      "portal": "Ufikiaji wa lango"
     },
     "locations": {
       "description": "Maeneo ambapo nguo zinakusanywa na kusambazwa.",
@@ -1070,6 +1083,41 @@
       "balance": "Salio",
       "empty": "Bado hakuna ankara",
       "emptyDescription": "Ankara za mteja huyu zitaonekana hapa."
+    },
+    "portal": {
+      "intro": "Watu wa mteja huyu wanaoweza kuingia kwenye lango la mteja kufuatilia oda, kuthibitisha usambazaji, kuomba ukusanyaji na kuwasilisha malalamiko.",
+      "add": "Ongeza mtumiaji wa lango",
+      "addTitle": "Toa ufikiaji wa lango",
+      "addDescription": "{{customer}} ataona oda, usambazaji, ankara na ripoti zake tu.",
+      "created": "{{name}} sasa anaweza kuingia kwenye lango",
+      "defaultRole": "Jukumu la kawaida la mteja",
+      "fields": {
+        "name": "Jina kamili",
+        "jobTitle": "Cheo",
+        "email": "Barua pepe",
+        "password": "Nenosiri la mwanzo",
+        "newPassword": "Nenosiri jipya",
+        "language": "Lugha",
+        "role": "Jukumu la lango"
+      },
+      "passwordHint": "Mpe mhusika moja kwa moja; anaweza kulibadilisha kwenye wasifu wake.",
+      "empty": "Bado hakuna watumiaji wa lango",
+      "emptyDescription": "Ongeza mtu wa mteja huyu ili apate ufikiaji wa lango.",
+      "lastLogin": "aliingia mara ya mwisho {{when}}",
+      "neverSignedIn": "hajawahi kuingia",
+      "resetPassword": "Weka nenosiri jipya",
+      "resetTitle": "Nenosiri jipya la {{name}}",
+      "resetDescription": "Atatolewa kwenye vifaa vyote na atahitaji kutumia nenosiri jipya.",
+      "setPassword": "Hifadhi nenosiri",
+      "passwordReset": "Nenosiri la {{name}} limebadilishwa",
+      "disable": "Zima",
+      "enable": "Washa",
+      "disableTitle": "Zima ufikiaji wa lango wa {{name}}?",
+      "disableDescription": "Atatolewa mara moja na hataweza kuingia hadi awashwe tena.",
+      "enableTitle": "Washa ufikiaji wa lango wa {{name}}?",
+      "enableDescription": "Ataweza kuingia tena kwa nenosiri lake la sasa.",
+      "disabled": "Ufikiaji wa lango wa {{name}} umezimwa",
+      "enabled": "Ufikiaji wa lango wa {{name}} umewashwa"
     }
   },
   "contracts": {
@@ -3298,19 +3346,24 @@
     },
     "complaint": {
       "new": {
-        "title": "Malalamiko mapya {{complaintNumber}} kutoka kwa {{customer}}"
+        "title": "Malalamiko mapya {{complaintNumber}} kutoka kwa {{customer}}",
+        "body": "{{subject}}"
       },
       "assigned": {
-        "title": "Umekabidhiwa malalamiko {{complaintNumber}}"
+        "title": "Umekabidhiwa malalamiko {{complaintNumber}}",
+        "body": "{{subject}}"
       },
       "reply": {
-        "title": "Jibu jipya kwenye malalamiko {{complaintNumber}}"
+        "title": "Jibu jipya kwenye malalamiko {{complaintNumber}}",
+        "body": "{{excerpt}}"
       },
       "resolved": {
-        "title": "Malalamiko {{complaintNumber}} yametatuliwa"
+        "title": "Malalamiko {{complaintNumber}} yametatuliwa",
+        "body": "{{resolution}}"
       },
       "customer_reply": {
-        "title": "{{customer}} amejibu kwenye malalamiko {{complaintNumber}}"
+        "title": "{{customer}} amejibu kwenye malalamiko {{complaintNumber}}",
+        "body": "{{excerpt}}"
       }
     },
     "delivery": {
@@ -3329,7 +3382,8 @@
         "body": "Ukusanyaji wako umewekwa kama oda {{orderNumber}} tarehe {{date}}."
       },
       "request_declined": {
-        "title": "Ombi la ukusanyaji {{requestNumber}} limekataliwa"
+        "title": "Ombi la ukusanyaji {{requestNumber}} limekataliwa",
+        "body": "{{reason}}"
       },
       "order_collected": {
         "title": "Oda {{orderNumber}} imekusanywa",
@@ -4004,6 +4058,387 @@
       "hide": "Ficha historia ya uchanganuzi",
       "label": "Historia ya uchanganuzi",
       "empty": "Bado hakuna uchanganuzi uliorekodiwa."
+    }
+  },
+  "requestStatus": {
+    "REQUESTED": "Limeombwa",
+    "SCHEDULED": "Limepangwa",
+    "DECLINED": "Limekataliwa",
+    "CANCELLED": "Limeghairiwa"
+  },
+  "complaintStatus": {
+    "OPEN": "Wazi",
+    "IN_PROGRESS": "Linashughulikiwa",
+    "RESOLVED": "Limetatuliwa",
+    "CLOSED": "Limefungwa"
+  },
+  "complaintCategory": {
+    "MISSING_ITEMS": "Vitu vilivyopotea",
+    "DAMAGED_ITEMS": "Vitu vilivyoharibika",
+    "QUALITY": "Ubora wa ufuaji",
+    "LATE_SERVICE": "Kuchelewa kukusanya au kusambaza",
+    "BILLING": "Malipo na ankara",
+    "STAFF_CONDUCT": "Tabia ya wafanyakazi",
+    "OTHER": "Mengineyo"
+  },
+  "complaintSource": {
+    "PORTAL": "Lango la mteja",
+    "STAFF": "Limeandikwa na mfanyakazi"
+  },
+  "collectionWindow": {
+    "ANY": "Wakati wowote",
+    "MORNING": "Asubuhi (8–12)",
+    "AFTERNOON": "Mchana (12–17)",
+    "EVENING": "Jioni (17–20)"
+  },
+  "deliveryConfirmation": {
+    "CONFIRMED": "Imethibitishwa",
+    "DISPUTED": "Imepingwa"
+  },
+  "complaints": {
+    "title": "Malalamiko",
+    "description": "Malalamiko ya wateja kutoka kwenye lango na yale yaliyoandikwa na wafanyakazi.",
+    "detailCrumb": "Lalamiko",
+    "new": "Andika lalamiko",
+    "newTitle": "Andika lalamiko",
+    "newDescription": "Kwa malalamiko yaliyopokelewa kwa simu, barua pepe au ana kwa ana.",
+    "create": "Andika lalamiko",
+    "created": "Lalamiko {{number}} limeandikwa",
+    "search": "Tafuta namba au mada",
+    "openOnly": "Wazi na yanayoshughulikiwa",
+    "anyCategory": "Aina yoyote",
+    "noMatches": "Hakuna malalamiko yanayolingana na vichujio hivi",
+    "emptyOpen": "Hakuna malalamiko wazi",
+    "emptyOpenDescription": "Malalamiko ya wateja yanaonekana hapa mara tu yanapowasilishwa.",
+    "unassigned": "Hajapewa mtu",
+    "noOrder": "Haihusu oda maalum",
+    "notFound": "Lalamiko halikupatikana",
+    "back": "Rudi kwenye malalamiko",
+    "thread": "Mazungumzo",
+    "details": "Maelezo",
+    "handling": "Ushughulikiaji",
+    "you": "Wewe",
+    "openedBy": "Limefunguliwa na {{name}} tarehe {{date}}",
+    "resolvedOn": "Limetatuliwa tarehe {{date}}",
+    "internalNote": "Dokezo la ndani",
+    "internalToggle": "Dokezo la ndani (halionyeshwi kwa mteja)",
+    "internalHint": "Wafanyakazi tu ndio wanaoweza kusoma madokezo ya ndani.",
+    "replyToCustomer": "Jibu mteja",
+    "replyHint": "Mteja ataona jibu hili kwenye lango na atajulishwa.",
+    "reply": "Jibu lako",
+    "send": "Tuma jibu",
+    "addNote": "Ongeza dokezo",
+    "startWorking": "Weka kuwa linashughulikiwa",
+    "updated": "Lalamiko limesasishwa",
+    "resolve": "Tatua",
+    "resolveTitle": "Tatua lalamiko",
+    "resolveDescription": "Eleza kilichofanyika. Mteja ataona utatuzi huu.",
+    "resolved": "Lalamiko limetatuliwa",
+    "close": "Funga",
+    "closed": "Lalamiko limefungwa",
+    "reopen": "Fungua tena",
+    "reopened": "Lalamiko limefunguliwa tena",
+    "fields": {
+      "subject": "Mada",
+      "description": "Maelezo",
+      "category": "Aina",
+      "customer": "Mteja",
+      "order": "Oda",
+      "invoice": "Ankara",
+      "status": "Hali",
+      "priority": "Kipaumbele",
+      "assignee": "Amepewa",
+      "messages": "Ujumbe",
+      "lastActivity": "Shughuli ya mwisho",
+      "opened": "Limefunguliwa",
+      "closed": "Limefungwa",
+      "source": "Chanzo",
+      "resolution": "Utatuzi",
+      "resolvedBy": "Limetatuliwa na"
+    }
+  },
+  "collectionRequests": {
+    "title": "Maombi ya ukusanyaji",
+    "description": "Ukusanyaji ambao wateja waliomba kupitia lango. Kupanga ombi kunaunda oda yake ya ukusanyaji.",
+    "empty": "Hakuna maombi yanayosubiri",
+    "emptyDescription": "Maombi mapya kutoka kwenye lango la mteja yanaonekana hapa.",
+    "noMatches": "Hakuna maombi yanayolingana na vichujio hivi",
+    "schedule": "Panga",
+    "scheduleTitle": "Panga {{number}}",
+    "scheduleDescription": "Inaunda oda ya ukusanyaji ya {{customer}} kwa maelezo yaliyo hapa chini.",
+    "scheduled": "{{number}} limepangwa kama oda {{order}}",
+    "collectFrom": "Kusanya kutoka {{location}}, {{address}}",
+    "noEstimate": "Mteja hakutoa makadirio. Ongeza angalau kitu kimoja kinachotarajiwa; idadi husahihishwa wakati wa ukusanyaji.",
+    "addItem": "Ongeza kitu",
+    "removeItem": "Ondoa kitu",
+    "decline": "Kataa",
+    "declineTitle": "Kataa {{number}}",
+    "declineDescription": "Mteja ataona sababu kwenye lango na atajulishwa.",
+    "declined": "{{number}} limekataliwa",
+    "fields": {
+      "request": "Ombi",
+      "branch": "Tawi",
+      "collectionAt": "Muda wa ukusanyaji",
+      "items": "Vitu vya kukusanya",
+      "service": "Huduma",
+      "quantity": "Idadi",
+      "reason": "Sababu",
+      "item": "Kitu"
+    }
+  },
+  "portal": {
+    "header": {
+      "title": "Lango la mteja",
+      "for": "Lango la mteja · {{customer}}"
+    },
+    "footer": "Huduma za ufuaji na {{tenant}}. Taarifa zako zinaonekana kwa shirika lako tu.",
+    "nav": {
+      "overview": "Muhtasari",
+      "orders": "Oda",
+      "deliveries": "Usambazaji",
+      "requests": "Maombi",
+      "complaints": "Malalamiko",
+      "issues": "Matatizo ya nguo",
+      "invoices": "Ankara",
+      "agreements": "Mikataba",
+      "reports": "Ripoti"
+    },
+    "common": {
+      "anyStatus": "Hali yoyote",
+      "downloadPdf": "Pakua PDF",
+      "express": "Haraka",
+      "pieces_one": "kipande {{count}}",
+      "pieces_other": "vipande {{count}}"
+    },
+    "overview": {
+      "title": "Karibu, {{name}}",
+      "description": "Ufuaji wako kwa muhtasari: oda zinazoendelea, usambazaji na kinachohitaji hatua yako.",
+      "activeOrders": "Oda zinazoendelea",
+      "readyForDelivery": "Tayari kwa usambazaji",
+      "awaitingConfirmation": "Usambazaji wa kuthibitisha",
+      "pendingRequests": "Maombi ya ukusanyaji yanayosubiri",
+      "openIssues": "Matatizo ya nguo yaliyo wazi",
+      "openComplaints": "Malalamiko wazi",
+      "upcoming": "Ukusanyaji ujao",
+      "noUpcoming": "Hakuna ukusanyaji uliopangwa",
+      "dateToBeConfirmed": "Tarehe itathibitishwa",
+      "scheduled": "Imepangwa",
+      "recentDeliveries": "Usambazaji wa karibuni",
+      "inProgress": "Oda zinazoendelea"
+    },
+    "balance": {
+      "outstanding": "Salio linalodaiwa",
+      "overdueAmount": "{{amount}} zimepita muda wa malipo",
+      "unapplied": "{{amount}} zimepokelewa lakini bado hazijahusishwa na ankara",
+      "openInvoices_one": "ankara {{count}} isiyolipwa",
+      "openInvoices_other": "ankara {{count}} zisizolipwa",
+      "viewInvoices": "Tazama ankara",
+      "agingTitle": "Kwa umri",
+      "aging": {
+        "current": "Bado haijafika muda",
+        "days1to30": "Siku 1–30",
+        "days31to60": "Siku 31–60",
+        "days61to90": "Siku 61–90",
+        "over90": "Zaidi ya siku 90"
+      }
+    },
+    "orders": {
+      "title": "Oda",
+      "description": "Kila oda ambayo dobi ilishughulikia kwa ajili yako, pamoja na idadi katika kila hatua.",
+      "views": {
+        "active": "Zinazoendelea",
+        "history": "Zilizosambazwa",
+        "all": "Zote"
+      },
+      "search": "Tafuta namba ya oda au kumbukumbu",
+      "noMatches": "Hakuna oda zinazolingana na utafutaji wako",
+      "empty": "Bado hakuna oda",
+      "emptyActive": "Hakuna oda zinazoendelea",
+      "notFound": "Oda haikupatikana",
+      "back": "Rudi kwenye oda",
+      "openIssues_one": "tatizo {{count}}",
+      "openIssues_other": "matatizo {{count}}",
+      "deliveredOn": "Ilisambazwa {{date}}",
+      "dueOn": "Inatarajiwa {{date}}",
+      "collectionOn": "Ukusanyaji {{date}}",
+      "deliveryNote": "Hati ya usambazaji",
+      "reportProblem": "Ripoti tatizo",
+      "items": "Vitu",
+      "deliveries": "Usambazaji",
+      "notDeliveredYet": "Bado haijasambazwa.",
+      "summary": "Muhtasari",
+      "timeline": "Maendeleo",
+      "confirmedAt": "Usambazaji ulithibitishwa {{date}}",
+      "confirmPrompt": "Tafadhali kagua usambazaji huu",
+      "confirmHint": "Thibitisha kuwa idadi inalingana na ulichopokea, au tuambie kilichokosewa.",
+      "confirm": "Thibitisha usambazaji",
+      "confirmTitle": "Thibitisha usambazaji",
+      "confirmDescription": "Unathibitisha kuwa oda {{order}} ilifika kamili na katika hali nzuri.",
+      "confirmNote": "Maoni (si lazima)",
+      "confirmed": "Usambazaji umethibitishwa. Asante!",
+      "dispute": "Ripoti tatizo",
+      "disputeTitle": "Kuna tatizo na usambazaji huu?",
+      "disputeDescription": "Tuambie kilichopotea au kuharibika kwenye oda {{order}}. Lalamiko litafunguliwa na dobi itajulishwa.",
+      "disputeNote": "Tatizo ni nini?",
+      "disputed": "Asante. Dobi imejulishwa na itafuatilia.",
+      "fields": {
+        "order": "Oda",
+        "status": "Hali",
+        "pieces": "Vipande",
+        "dates": "Tarehe",
+        "item": "Kitu",
+        "expected": "Kinachotarajiwa",
+        "collected": "Vilivyokusanywa",
+        "received": "Vilivyopokelewa",
+        "delivered": "Vilivyosambazwa",
+        "reference": "Kumbukumbu yako",
+        "collection": "Ukusanyaji",
+        "due": "Muda wa kusambaza",
+        "deliveredAt": "Ilisambazwa",
+        "invoice": "Ankara"
+      }
+    },
+    "deliveries": {
+      "title": "Usambazaji",
+      "description": "Kila makabidhiano pamoja na jina na sahihi ya aliyepokea.",
+      "empty": "Bado hakuna usambazaji",
+      "emptyDescription": "Usambazaji unaonekana hapa mara dereva anapoukamilisha.",
+      "partial": "Usambazaji wa sehemu",
+      "receivedBy": "Imepokelewa na {{name}}",
+      "noRecipient": "Mpokeaji hakuandikwa",
+      "recipient": "mpokeaji",
+      "signatureAlt": "Sahihi ya {{name}}",
+      "signedAt": "Imesainiwa {{date}}",
+      "noSignature": "Hakuna sahihi iliyochukuliwa"
+    },
+    "requests": {
+      "title": "Maombi ya ukusanyaji",
+      "description": "Omba dobi ije kukusanya nguo. Utajulishwa ombi likipangwa.",
+      "new": "Omba ukusanyaji",
+      "newTitle": "Omba ukusanyaji",
+      "newDescription": "Chagua siku na, ukiweza, kadiria idadi ya vipande vitakavyokuwa tayari.",
+      "submit": "Tuma ombi",
+      "created": "Ombi {{number}} limetumwa",
+      "empty": "Hakuna maombi ya ukusanyaji",
+      "emptyDescription": "Omba ukusanyaji wakati wowote nguo zikiwa tayari.",
+      "cancel": "Ghairi ombi",
+      "cancelTitle": "Ghairi ombi {{number}}?",
+      "cancelDescription": "Dobi haitakuja kukusanya nguo kwa ombi hili.",
+      "cancelled": "Ombi {{number}} limeghairiwa",
+      "addLine": "Ongeza kitu",
+      "removeLine": "Ondoa kitu",
+      "fields": {
+        "number": "Ombi",
+        "date": "Siku ya ukusanyaji",
+        "window": "Wakati wa siku",
+        "location": "Kusanya kutoka",
+        "express": "Huduma ya haraka",
+        "expressHint": "Muda mfupi zaidi kwa bei ya haraka iliyokubaliwa na dobi.",
+        "estimate": "Makadirio ya vipande",
+        "estimateHint": "Si lazima. Idadi halisi huhesabiwa wakati wa ukusanyaji.",
+        "category": "Kitu",
+        "quantity": "Vipande",
+        "notes": "Maelezo kwa dobi",
+        "status": "Hali",
+        "requested": "Limeombwa"
+      }
+    },
+    "complaints": {
+      "title": "Malalamiko",
+      "description": "Wasilisha tatizo na ufuatilie majibu ya dobi.",
+      "new": "Ripoti tatizo",
+      "newTitle": "Ripoti tatizo",
+      "newDescription": "Dobi itajulishwa na itajibu hapa.",
+      "descriptionHint": "Nini kilitokea, vipande vingapi, na wapi.",
+      "submit": "Tuma",
+      "created": "Lalamiko {{number}} limetumwa",
+      "views": {
+        "open": "Wazi",
+        "all": "Yote"
+      },
+      "empty": "Hakuna malalamiko",
+      "emptyDescription": "Ikiwa kuna tatizo kwenye usambazaji au ankara, liripoti hapa.",
+      "back": "Rudi kwenye malalamiko",
+      "reopenHint": "Kujibu kutafungua tena lalamiko hili.",
+      "closedHint": "Lalamiko hili limefungwa. Ripoti tatizo jipya ukihitaji msaada zaidi."
+    },
+    "issues": {
+      "title": "Matatizo ya nguo",
+      "description": "Vipande vilivyopotea, kuharibika au kuwa na madoa ambavyo dobi iliandika kwenye oda zako.",
+      "empty": "Hakuna matatizo ya nguo",
+      "emptyDescription": "Matatizo yanayogunduliwa wakati wa kuhesabu au kukagua nguo zako yanaonekana hapa.",
+      "fields": {
+        "issue": "Tatizo",
+        "order": "Oda",
+        "status": "Hali",
+        "recorded": "Limeandikwa"
+      }
+    },
+    "invoices": {
+      "title": "Ankara na malipo",
+      "description": "Ankara zako, kiasi kinachodaiwa bado na malipo ambayo dobi ilipokea.",
+      "views": {
+        "open": "Zisizolipwa",
+        "paid": "Zilizolipwa",
+        "all": "Zote"
+      },
+      "number": "Ankara",
+      "dates": "Imetolewa",
+      "due": "Mwisho wa malipo {{date}}",
+      "status": "Hali",
+      "total": "Jumla",
+      "balance": "Salio",
+      "empty": "Hakuna ankara",
+      "emptyOpen": "Hakuna cha kulipa"
+    },
+    "payments": {
+      "title": "Malipo yaliyopokelewa",
+      "receipt": "Stakabadhi",
+      "date": "Tarehe",
+      "method": "Njia",
+      "amount": "Kiasi",
+      "empty": "Hakuna malipo yaliyoandikwa"
+    },
+    "agreements": {
+      "title": "Mikataba",
+      "description": "Mikataba yako ya huduma na bei zilizokubaliwa ndani yake.",
+      "empty": "Hakuna mikataba",
+      "emptyDescription": "Dobi yako bado haijashiriki mkataba wa huduma.",
+      "period": "Kipindi",
+      "from": "Kuanzia {{date}}",
+      "turnaround": "Muda wa kurejesha",
+      "hours_one": "saa {{count}}",
+      "hours_other": "saa {{count}}",
+      "maxLoss": "Kiwango cha juu cha upotevu",
+      "minimum": "Thamani ya chini kwa mwezi",
+      "item": "Kitu",
+      "service": "Huduma",
+      "price": "Bei",
+      "express": "Ada ya ziada ya haraka"
+    },
+    "reports": {
+      "title": "Ripoti ya mwezi",
+      "description": "Kiasi cha kazi, uwajibikaji wa nguo na ushikaji wa muda kwa mwezi.",
+      "month": "Mwezi",
+      "orders": "Oda zilizopokelewa",
+      "ordersDelivered": "Oda zilizosambazwa",
+      "piecesCollected": "Vipande vilivyokusanywa",
+      "piecesDelivered": "Vipande vilivyosambazwa",
+      "weight": "Uzito ulioandikwa",
+      "quality": "Uwajibikaji wa nguo",
+      "lost": "Vipande vilivyokosekana, kupotea au kuharibika",
+      "lossRate": "Kiwango cha upotevu",
+      "agreedMax": "kiwango cha juu kilichokubaliwa {{value}}",
+      "onTime": "Vilivyosambazwa kwa wakati",
+      "agreedTurnaround_one": "saa {{count}} zilizokubaliwa",
+      "agreedTurnaround_other": "saa {{count}} zilizokubaliwa",
+      "complaints": "Malalamiko yaliyowasilishwa",
+      "discrepancies": "Matatizo kwa aina",
+      "noDiscrepancies": "Hakuna matatizo yaliyoandikwa",
+      "billing": "Malipo",
+      "invoices": "Ankara zilizotolewa",
+      "invoiced": "Kiasi kilichotozwa",
+      "paid": "Malipo yaliyopokelewa"
     }
   }
 }

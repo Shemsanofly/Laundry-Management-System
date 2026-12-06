@@ -4,11 +4,7 @@
  */
 import { z } from 'zod';
 import { COUNT_CHECKPOINTS, ORDER_PRIORITIES, ORDER_STATUSES } from './orders.js';
-import {
-  MAX_STOP_PHOTOS,
-  signatureDataUrlSchema,
-  stopPhotoDataUrlSchema,
-} from './scanning.js';
+import { MAX_STOP_PHOTOS, signatureDataUrlSchema, stopPhotoDataUrlSchema } from './scanning.js';
 import { SUPPORTED_CURRENCIES, emailSchema, tzPhoneSchema } from './validation.js';
 
 const optionalText = (max: number) =>

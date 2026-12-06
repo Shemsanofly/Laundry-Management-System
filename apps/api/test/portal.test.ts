@@ -121,7 +121,12 @@ describe('portal accounts', () => {
     });
     const res = await owner
       .auth(api().post(`/api/v1/customers/${f.customerId}/portal-users`))
-      .send({ name: 'Mallory', email: 'm@shh.example.test', password: PASSWORD, roleId: staffRole.id });
+      .send({
+        name: 'Mallory',
+        email: 'm@shh.example.test',
+        password: PASSWORD,
+        roleId: staffRole.id,
+      });
     expect(res.status).toBe(400);
     const dup = await owner
       .auth(api().post(`/api/v1/customers/${f.customerId}/portal-users`))
@@ -156,7 +161,9 @@ describe('portal accounts', () => {
     const again = await login(t.slug, 'juma@shh.example.test');
     expectStatus(
       await owner
-        .auth(api().post(`/api/v1/customers/${f.customerId}/portal-users/${other.id}/reset-password`))
+        .auth(
+          api().post(`/api/v1/customers/${f.customerId}/portal-users/${other.id}/reset-password`),
+        )
         .send({ password: 'Another-horse-77' }),
       204,
     );
@@ -176,7 +183,9 @@ describe('portal accounts', () => {
       await so.auth(api().post('/api/v1/customers')).send({ code: 'LIM', name: 'Limit Hotel' }),
       201,
     );
-    const existing = await prisma.user.count({ where: { tenantId: small.tenant.id, deletedAt: null } });
+    const existing = await prisma.user.count({
+      where: { tenantId: small.tenant.id, deletedAt: null },
+    });
     for (let i = existing; i < limit; i++) {
       await createUser(small.tenant.id, 'customer', { customerId: customer.id });
     }
@@ -255,7 +264,11 @@ describe('collection requests', () => {
       });
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe('REQUEST_NOT_PENDING');
-    expect(await prisma.laundryOrder.count({ where: { tenantId: t.tenant.id, customerId: f.customerId } })).toBe(1);
+    expect(
+      await prisma.laundryOrder.count({
+        where: { tenantId: t.tenant.id, customerId: f.customerId },
+      }),
+    ).toBe(1);
 
     const mine = expectStatus(
       await portal.auth(api().get(`/api/v1/portal/collection-requests/${requestId}`)),
@@ -418,7 +431,10 @@ describe('complaints', () => {
     expect(created.complaintNumber).toMatch(/^CMP-\d{4}-\d{6}$/);
     expect(await notificationTypes(owner)).toContain('complaint.new');
 
-    const staff = expectStatus(await owner.auth(api().get(`/api/v1/complaints/${complaintId}`)), 200);
+    const staff = expectStatus(
+      await owner.auth(api().get(`/api/v1/complaints/${complaintId}`)),
+      200,
+    );
     expectStatus(
       await owner
         .auth(api().post(`/api/v1/complaints/${complaintId}/messages`))
@@ -515,7 +531,10 @@ describe('complaints', () => {
       201,
     );
     expect(c.source).toBe('STAFF');
-    const seen = expectStatus(await portal.auth(api().get(`/api/v1/portal/complaints/${c.id}`)), 200);
+    const seen = expectStatus(
+      await portal.auth(api().get(`/api/v1/portal/complaints/${c.id}`)),
+      200,
+    );
     expect(seen.subject).toBe('Delivery arrived after checkout time');
   });
 });
@@ -531,7 +550,9 @@ describe('billing, agreements and reports', () => {
     );
     let list = expectStatus(await portal.auth(api().get('/api/v1/portal/invoices')), 200);
     expect(list.data.map((i: { id: string }) => i.id)).not.toContain(draft.id);
-    expect((await portal.auth(api().get(`/api/v1/portal/invoices/${draft.id}/pdf`))).status).toBe(404);
+    expect((await portal.auth(api().get(`/api/v1/portal/invoices/${draft.id}/pdf`))).status).toBe(
+      404,
+    );
 
     expectStatus(await owner.auth(api().post(`/api/v1/invoices/${draft.id}/issue`)).send({}), 200);
     list = expectStatus(await portal.auth(api().get('/api/v1/portal/invoices')), 200);
@@ -607,16 +628,23 @@ describe('billing, agreements and reports', () => {
       201,
     );
     // Drafts stay internal until the contract is activated.
-    expect(expectStatus(await portal.auth(api().get('/api/v1/portal/agreements')), 200)).toEqual([]);
+    expect(expectStatus(await portal.auth(api().get('/api/v1/portal/agreements')), 200)).toEqual(
+      [],
+    );
     expectStatus(
-      await owner.auth(api().post(`/api/v1/contracts/${contract.id}/status`)).send({ status: 'ACTIVE' }),
+      await owner
+        .auth(api().post(`/api/v1/contracts/${contract.id}/status`))
+        .send({ status: 'ACTIVE' }),
       200,
     );
     const agreements = expectStatus(await portal.auth(api().get('/api/v1/portal/agreements')), 200);
     expect(agreements).toHaveLength(1);
     expect(agreements[0].priceList.items.length).toBeGreaterThan(0);
 
-    const report = expectStatus(await portal.auth(api().get('/api/v1/portal/reports/monthly')), 200);
+    const report = expectStatus(
+      await portal.auth(api().get('/api/v1/portal/reports/monthly')),
+      200,
+    );
     expect(report.orders).toBeGreaterThan(0);
     expect(report.billing).not.toBeNull();
     const bad = await portal.auth(api().get('/api/v1/portal/reports/monthly?month=2026-13'));

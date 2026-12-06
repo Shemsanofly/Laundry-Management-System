@@ -46,7 +46,7 @@ interface PortalNavItem {
   permission?: PermissionKey;
 }
 
-export const PORTAL_NAV: PortalNavItem[] = [
+const PORTAL_NAV: PortalNavItem[] = [
   { to: '/portal', labelKey: 'portal.nav.overview', icon: LayoutDashboardIcon, end: true },
   { to: '/portal/orders', labelKey: 'portal.nav.orders', icon: ClipboardListIcon },
   { to: '/portal/deliveries', labelKey: 'portal.nav.deliveries', icon: TruckIcon },
@@ -64,8 +64,9 @@ export const PORTAL_NAV: PortalNavItem[] = [
 ];
 
 function PageSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className="grid gap-4" role="status" aria-label="Loading">
+    <div className="grid gap-4" role="status" aria-label={t('common.loading')}>
       <Skeleton className="h-8 w-56" />
       <Skeleton className="h-4 w-80" />
       <Skeleton className="mt-2 h-72 w-full rounded-xl" />

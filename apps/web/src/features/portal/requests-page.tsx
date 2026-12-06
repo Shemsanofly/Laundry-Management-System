@@ -116,7 +116,10 @@ export function PortalRequestsPage() {
         header: t('portal.requests.fields.estimate'),
         cell: ({ row: { original: r } }) =>
           r.estimatedPieces ? (
-            <span className="tabular" title={r.lines.map((l) => `${l.quantity} × ${l.linenCategory.name}`).join(', ')}>
+            <span
+              className="tabular"
+              title={r.lines.map((l) => `${l.quantity} × ${l.linenCategory.name}`).join(', ')}
+            >
               {t('portal.common.pieces', { count: r.estimatedPieces })}
             </span>
           ) : (

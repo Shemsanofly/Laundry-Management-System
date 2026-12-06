@@ -31,8 +31,7 @@ export function PortalReportsPage() {
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const query = useQuery({
     queryKey: portalKeys.report(month),
-    queryFn: () =>
-      api<PortalMonthlyReportDto>('/portal/reports/monthly', { query: { month } }),
+    queryFn: () => api<PortalMonthlyReportDto>('/portal/reports/monthly', { query: { month } }),
     enabled: valid,
   });
   const r = query.data;
@@ -107,7 +106,10 @@ export function PortalReportsPage() {
                 <CardTitle>{t('portal.reports.quality')}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-3 text-sm">
-                <Row label={t('portal.reports.piecesDelivered')} value={f.number(r.piecesDelivered)} />
+                <Row
+                  label={t('portal.reports.piecesDelivered')}
+                  value={f.number(r.piecesDelivered)}
+                />
                 <Row
                   label={t('portal.reports.lost')}
                   value={f.number(r.lostOrDamagedPieces)}

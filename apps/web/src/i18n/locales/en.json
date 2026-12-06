@@ -45,7 +45,9 @@
     "shifts": "Shifts",
     "attendance": "Attendance",
     "scan": "Scan",
-    "sync": "Sync center"
+    "sync": "Sync center",
+    "collectionRequests": "Collection requests",
+    "complaints": "Complaints"
   },
   "common": {
     "back": "Back",
@@ -93,7 +95,17 @@
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different details.",
     "IDEMPOTENCY_IN_PROGRESS": "This request is still being processed. Try again in a moment.",
     "IDEMPOTENCY_KEY_INVALID": "The request key is not valid.",
-    "IDEMPOTENCY_KEY_REQUIRED": "The request key is missing."
+    "IDEMPOTENCY_KEY_REQUIRED": "The request key is missing.",
+    "COMPLAINT_VERSION_CONFLICT": "Someone else changed this complaint. Reload it and try again.",
+    "COMPLAINT_NOT_OPEN": "Reopen the complaint before changing it.",
+    "COMPLAINT_CLOSED": "This complaint is closed.",
+    "COMPLAINT_NOT_RESOLVED": "Resolve the complaint before closing it.",
+    "COMPLAINT_ALREADY_OPEN": "This complaint is still open.",
+    "REQUEST_NOT_PENDING": "This request has already been handled.",
+    "REQUEST_VERSION_CONFLICT": "Someone else changed this request. Reload it and try again.",
+    "DELIVERY_ALREADY_CONFIRMED": "This delivery has already been confirmed.",
+    "ORDER_NOT_DELIVERED": "This order has not been delivered yet.",
+    "CUSTOMER_INACTIVE": "This customer is inactive."
   },
   "table": {
     "bulkActions": "Bulk actions",
@@ -986,7 +998,8 @@
       "contracts": "Contracts",
       "pricing": "Pricing",
       "orders": "Orders",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "portal": "Portal access"
     },
     "locations": {
       "description": "Sites where linen is collected and delivered.",
@@ -1070,6 +1083,41 @@
       "balance": "Balance",
       "empty": "No invoices yet",
       "emptyDescription": "Invoices for this customer will appear here."
+    },
+    "portal": {
+      "intro": "People at this customer who can sign in to the customer portal to follow orders, confirm deliveries, request collections and raise complaints.",
+      "add": "Add portal user",
+      "addTitle": "Give portal access",
+      "addDescription": "{{customer}} will see only its own orders, deliveries, invoices and reports.",
+      "created": "{{name}} can now sign in to the portal",
+      "defaultRole": "Default customer role",
+      "fields": {
+        "name": "Full name",
+        "jobTitle": "Job title",
+        "email": "Email",
+        "password": "Initial password",
+        "newPassword": "New password",
+        "language": "Language",
+        "role": "Portal role"
+      },
+      "passwordHint": "Share it with the person directly; they can change it from their profile.",
+      "empty": "No portal users yet",
+      "emptyDescription": "Add a person at this customer to give them access to the portal.",
+      "lastLogin": "last signed in {{when}}",
+      "neverSignedIn": "never signed in",
+      "resetPassword": "Reset password",
+      "resetTitle": "New password for {{name}}",
+      "resetDescription": "They will be signed out on every device and must use the new password.",
+      "setPassword": "Set password",
+      "passwordReset": "Password changed for {{name}}",
+      "disable": "Disable",
+      "enable": "Enable",
+      "disableTitle": "Disable portal access for {{name}}?",
+      "disableDescription": "They are signed out at once and cannot sign in until enabled again.",
+      "enableTitle": "Enable portal access for {{name}}?",
+      "enableDescription": "They can sign in again with their current password.",
+      "disabled": "Portal access disabled for {{name}}",
+      "enabled": "Portal access enabled for {{name}}"
     }
   },
   "contracts": {
@@ -3298,19 +3346,24 @@
     },
     "complaint": {
       "new": {
-        "title": "New complaint {{complaintNumber}} from {{customer}}"
+        "title": "New complaint {{complaintNumber}} from {{customer}}",
+        "body": "{{subject}}"
       },
       "assigned": {
-        "title": "Complaint {{complaintNumber}} assigned to you"
+        "title": "Complaint {{complaintNumber}} assigned to you",
+        "body": "{{subject}}"
       },
       "reply": {
-        "title": "New reply on complaint {{complaintNumber}}"
+        "title": "New reply on complaint {{complaintNumber}}",
+        "body": "{{excerpt}}"
       },
       "resolved": {
-        "title": "Complaint {{complaintNumber}} resolved"
+        "title": "Complaint {{complaintNumber}} resolved",
+        "body": "{{resolution}}"
       },
       "customer_reply": {
-        "title": "{{customer}} replied on complaint {{complaintNumber}}"
+        "title": "{{customer}} replied on complaint {{complaintNumber}}",
+        "body": "{{excerpt}}"
       }
     },
     "delivery": {
@@ -3329,7 +3382,8 @@
         "body": "Your collection is booked as order {{orderNumber}} for {{date}}."
       },
       "request_declined": {
-        "title": "Collection {{requestNumber}} declined"
+        "title": "Collection {{requestNumber}} declined",
+        "body": "{{reason}}"
       },
       "order_collected": {
         "title": "Order {{orderNumber}} collected",
@@ -4004,6 +4058,387 @@
       "hide": "Hide scan history",
       "label": "Scan history",
       "empty": "No scans recorded yet."
+    }
+  },
+  "requestStatus": {
+    "REQUESTED": "Requested",
+    "SCHEDULED": "Scheduled",
+    "DECLINED": "Declined",
+    "CANCELLED": "Cancelled"
+  },
+  "complaintStatus": {
+    "OPEN": "Open",
+    "IN_PROGRESS": "In progress",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed"
+  },
+  "complaintCategory": {
+    "MISSING_ITEMS": "Missing items",
+    "DAMAGED_ITEMS": "Damaged items",
+    "QUALITY": "Washing quality",
+    "LATE_SERVICE": "Late collection or delivery",
+    "BILLING": "Billing",
+    "STAFF_CONDUCT": "Staff conduct",
+    "OTHER": "Other"
+  },
+  "complaintSource": {
+    "PORTAL": "Customer portal",
+    "STAFF": "Recorded by staff"
+  },
+  "collectionWindow": {
+    "ANY": "Any time",
+    "MORNING": "Morning (8–12)",
+    "AFTERNOON": "Afternoon (12–17)",
+    "EVENING": "Evening (17–20)"
+  },
+  "deliveryConfirmation": {
+    "CONFIRMED": "Confirmed",
+    "DISPUTED": "Disputed"
+  },
+  "complaints": {
+    "title": "Complaints",
+    "description": "Customer complaints from the portal and those recorded by staff.",
+    "detailCrumb": "Complaint",
+    "new": "Record complaint",
+    "newTitle": "Record a complaint",
+    "newDescription": "For complaints received by phone, email or in person.",
+    "create": "Record complaint",
+    "created": "Complaint {{number}} recorded",
+    "search": "Search number or subject",
+    "openOnly": "Open and in progress",
+    "anyCategory": "Any category",
+    "noMatches": "No complaints match these filters",
+    "emptyOpen": "No open complaints",
+    "emptyOpenDescription": "Complaints from customers appear here as soon as they are raised.",
+    "unassigned": "Unassigned",
+    "noOrder": "Not about a specific order",
+    "notFound": "Complaint not found",
+    "back": "Back to complaints",
+    "thread": "Conversation",
+    "details": "Details",
+    "handling": "Handling",
+    "you": "You",
+    "openedBy": "Opened by {{name}} on {{date}}",
+    "resolvedOn": "Resolved on {{date}}",
+    "internalNote": "Internal note",
+    "internalToggle": "Internal note (not shown to the customer)",
+    "internalHint": "Only staff can read internal notes.",
+    "replyToCustomer": "Reply to the customer",
+    "replyHint": "The customer sees this reply in the portal and is notified.",
+    "reply": "Your reply",
+    "send": "Send reply",
+    "addNote": "Add note",
+    "startWorking": "Mark as in progress",
+    "updated": "Complaint updated",
+    "resolve": "Resolve",
+    "resolveTitle": "Resolve complaint",
+    "resolveDescription": "Describe what was done. The customer sees this resolution.",
+    "resolved": "Complaint resolved",
+    "close": "Close",
+    "closed": "Complaint closed",
+    "reopen": "Reopen",
+    "reopened": "Complaint reopened",
+    "fields": {
+      "subject": "Subject",
+      "description": "Description",
+      "category": "Category",
+      "customer": "Customer",
+      "order": "Order",
+      "invoice": "Invoice",
+      "status": "Status",
+      "priority": "Priority",
+      "assignee": "Assigned to",
+      "messages": "Messages",
+      "lastActivity": "Last activity",
+      "opened": "Opened",
+      "closed": "Closed",
+      "source": "Source",
+      "resolution": "Resolution",
+      "resolvedBy": "Resolved by"
+    }
+  },
+  "collectionRequests": {
+    "title": "Collection requests",
+    "description": "Collections customers asked for in the portal. Scheduling one creates its collection order.",
+    "empty": "No requests waiting",
+    "emptyDescription": "New requests from the customer portal appear here.",
+    "noMatches": "No requests match these filters",
+    "schedule": "Schedule",
+    "scheduleTitle": "Schedule {{number}}",
+    "scheduleDescription": "Creates a collection order for {{customer}} with the details below.",
+    "scheduled": "{{number}} scheduled as order {{order}}",
+    "collectFrom": "Collect from {{location}}, {{address}}",
+    "noEstimate": "The customer gave no estimate. Add at least one expected item; counts are corrected at collection.",
+    "addItem": "Add item",
+    "removeItem": "Remove item",
+    "decline": "Decline",
+    "declineTitle": "Decline {{number}}",
+    "declineDescription": "The customer sees the reason in the portal and is notified.",
+    "declined": "{{number}} declined",
+    "fields": {
+      "request": "Request",
+      "branch": "Branch",
+      "collectionAt": "Collection time",
+      "items": "Items to collect",
+      "service": "Service",
+      "quantity": "Quantity",
+      "reason": "Reason",
+      "item": "Item"
+    }
+  },
+  "portal": {
+    "header": {
+      "title": "Customer portal",
+      "for": "Customer portal · {{customer}}"
+    },
+    "footer": "Laundry services by {{tenant}}. Your data is visible only to your organisation.",
+    "nav": {
+      "overview": "Overview",
+      "orders": "Orders",
+      "deliveries": "Deliveries",
+      "requests": "Requests",
+      "complaints": "Complaints",
+      "issues": "Linen issues",
+      "invoices": "Invoices",
+      "agreements": "Agreements",
+      "reports": "Reports"
+    },
+    "common": {
+      "anyStatus": "Any status",
+      "downloadPdf": "Download PDF",
+      "express": "Express",
+      "pieces_one": "{{count}} piece",
+      "pieces_other": "{{count}} pieces"
+    },
+    "overview": {
+      "title": "Welcome, {{name}}",
+      "description": "Your laundry at a glance: orders in progress, deliveries and anything that needs you.",
+      "activeOrders": "Orders in progress",
+      "readyForDelivery": "Ready for delivery",
+      "awaitingConfirmation": "Deliveries to confirm",
+      "pendingRequests": "Pending collection requests",
+      "openIssues": "Open linen issues",
+      "openComplaints": "Open complaints",
+      "upcoming": "Upcoming collections",
+      "noUpcoming": "No collections planned",
+      "dateToBeConfirmed": "Date to be confirmed",
+      "scheduled": "Scheduled",
+      "recentDeliveries": "Recent deliveries",
+      "inProgress": "Orders in progress"
+    },
+    "balance": {
+      "outstanding": "Outstanding balance",
+      "overdueAmount": "{{amount}} overdue",
+      "unapplied": "{{amount}} received but not yet applied to an invoice",
+      "openInvoices_one": "{{count}} open invoice",
+      "openInvoices_other": "{{count}} open invoices",
+      "viewInvoices": "View invoices",
+      "agingTitle": "By age",
+      "aging": {
+        "current": "Not yet due",
+        "days1to30": "1–30 days",
+        "days31to60": "31–60 days",
+        "days61to90": "61–90 days",
+        "over90": "Over 90 days"
+      }
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Every order the laundry handled for you, with counts at each step.",
+      "views": {
+        "active": "In progress",
+        "history": "Delivered",
+        "all": "All"
+      },
+      "search": "Search order number or reference",
+      "noMatches": "No orders match your search",
+      "empty": "No orders yet",
+      "emptyActive": "No orders in progress",
+      "notFound": "Order not found",
+      "back": "Back to orders",
+      "openIssues_one": "{{count}} issue",
+      "openIssues_other": "{{count}} issues",
+      "deliveredOn": "Delivered {{date}}",
+      "dueOn": "Due {{date}}",
+      "collectionOn": "Collection {{date}}",
+      "deliveryNote": "Delivery note",
+      "reportProblem": "Report a problem",
+      "items": "Items",
+      "deliveries": "Deliveries",
+      "notDeliveredYet": "Not delivered yet.",
+      "summary": "Summary",
+      "timeline": "Progress",
+      "confirmedAt": "Delivery confirmed {{date}}",
+      "confirmPrompt": "Please check this delivery",
+      "confirmHint": "Confirm the counts match what you received, or tell us what is wrong.",
+      "confirm": "Confirm delivery",
+      "confirmTitle": "Confirm delivery",
+      "confirmDescription": "You confirm that order {{order}} arrived complete and in good condition.",
+      "confirmNote": "Comment (optional)",
+      "confirmed": "Delivery confirmed. Thank you!",
+      "dispute": "Report a problem",
+      "disputeTitle": "Something wrong with this delivery?",
+      "disputeDescription": "Tell us what is missing or damaged on order {{order}}. A complaint is opened and the laundry is notified.",
+      "disputeNote": "What is wrong?",
+      "disputed": "Thank you. The laundry has been told and will follow up.",
+      "fields": {
+        "order": "Order",
+        "status": "Status",
+        "pieces": "Pieces",
+        "dates": "Dates",
+        "item": "Item",
+        "expected": "Expected",
+        "collected": "Collected",
+        "received": "Received",
+        "delivered": "Delivered",
+        "reference": "Your reference",
+        "collection": "Collection",
+        "due": "Due",
+        "deliveredAt": "Delivered",
+        "invoice": "Invoice"
+      }
+    },
+    "deliveries": {
+      "title": "Deliveries",
+      "description": "Every hand-over with the name and signature of the person who received it.",
+      "empty": "No deliveries yet",
+      "emptyDescription": "Deliveries appear here once the driver completes them.",
+      "partial": "Partial delivery",
+      "receivedBy": "Received by {{name}}",
+      "noRecipient": "Recipient not recorded",
+      "recipient": "the recipient",
+      "signatureAlt": "Signature of {{name}}",
+      "signedAt": "Signed {{date}}",
+      "noSignature": "No signature captured"
+    },
+    "requests": {
+      "title": "Collection requests",
+      "description": "Ask the laundry to collect linen. You are notified when it is scheduled.",
+      "new": "Request a collection",
+      "newTitle": "Request a collection",
+      "newDescription": "Choose a day and, if you can, estimate how many pieces will be ready.",
+      "submit": "Send request",
+      "created": "Request {{number}} sent",
+      "empty": "No collection requests",
+      "emptyDescription": "Request a collection whenever you have linen ready.",
+      "cancel": "Cancel request",
+      "cancelTitle": "Cancel request {{number}}?",
+      "cancelDescription": "The laundry will not collect for this request.",
+      "cancelled": "Request {{number}} cancelled",
+      "addLine": "Add an item",
+      "removeLine": "Remove item",
+      "fields": {
+        "number": "Request",
+        "date": "Collection day",
+        "window": "Time of day",
+        "location": "Collect from",
+        "express": "Express service",
+        "expressHint": "Faster turnaround at the express price agreed with the laundry.",
+        "estimate": "Estimated pieces",
+        "estimateHint": "Optional. Real counts are taken at collection.",
+        "category": "Item",
+        "quantity": "Pieces",
+        "notes": "Notes for the laundry",
+        "status": "Status",
+        "requested": "Requested"
+      }
+    },
+    "complaints": {
+      "title": "Complaints",
+      "description": "Raise a problem and follow the laundry’s answers.",
+      "new": "Report a problem",
+      "newTitle": "Report a problem",
+      "newDescription": "The laundry is notified and will reply here.",
+      "descriptionHint": "What happened, how many pieces, and where.",
+      "submit": "Send",
+      "created": "Complaint {{number}} sent",
+      "views": {
+        "open": "Open",
+        "all": "All"
+      },
+      "empty": "No complaints",
+      "emptyDescription": "If something is wrong with a delivery or an invoice, report it here.",
+      "back": "Back to complaints",
+      "reopenHint": "Replying reopens this complaint.",
+      "closedHint": "This complaint is closed. Report a new problem if you need more help."
+    },
+    "issues": {
+      "title": "Linen issues",
+      "description": "Missing, damaged or stained pieces the laundry recorded on your orders.",
+      "empty": "No linen issues",
+      "emptyDescription": "Issues found when counting or checking your linen appear here.",
+      "fields": {
+        "issue": "Issue",
+        "order": "Order",
+        "status": "Status",
+        "recorded": "Recorded"
+      }
+    },
+    "invoices": {
+      "title": "Invoices and payments",
+      "description": "Your invoices, what is still due and the payments the laundry received.",
+      "views": {
+        "open": "Unpaid",
+        "paid": "Paid",
+        "all": "All"
+      },
+      "number": "Invoice",
+      "dates": "Issued",
+      "due": "Due {{date}}",
+      "status": "Status",
+      "total": "Total",
+      "balance": "Balance",
+      "empty": "No invoices",
+      "emptyOpen": "Nothing to pay"
+    },
+    "payments": {
+      "title": "Payments received",
+      "receipt": "Receipt",
+      "date": "Date",
+      "method": "Method",
+      "amount": "Amount",
+      "empty": "No payments recorded"
+    },
+    "agreements": {
+      "title": "Agreements",
+      "description": "Your service agreements and the prices agreed in them.",
+      "empty": "No agreements",
+      "emptyDescription": "Your laundry has not shared a service agreement yet.",
+      "period": "Period",
+      "from": "From {{date}}",
+      "turnaround": "Turnaround",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "maxLoss": "Maximum loss rate",
+      "minimum": "Minimum monthly value",
+      "item": "Item",
+      "service": "Service",
+      "price": "Price",
+      "express": "Express surcharge"
+    },
+    "reports": {
+      "title": "Monthly report",
+      "description": "Volumes, linen accountability and punctuality for a month.",
+      "month": "Month",
+      "orders": "Orders received",
+      "ordersDelivered": "Orders delivered",
+      "piecesCollected": "Pieces collected",
+      "piecesDelivered": "Pieces delivered",
+      "weight": "Weight recorded",
+      "quality": "Linen accountability",
+      "lost": "Missing, lost or damaged pieces",
+      "lossRate": "Loss rate",
+      "agreedMax": "agreed max {{value}}",
+      "onTime": "Delivered on time",
+      "agreedTurnaround_one": "agreed {{count}} hour",
+      "agreedTurnaround_other": "agreed {{count}} hours",
+      "complaints": "Complaints raised",
+      "discrepancies": "Issues by type",
+      "noDiscrepancies": "No issues recorded",
+      "billing": "Billing",
+      "invoices": "Invoices issued",
+      "invoiced": "Amount invoiced",
+      "paid": "Payments received"
     }
   }
 }

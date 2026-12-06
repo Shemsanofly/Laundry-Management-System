@@ -53,7 +53,7 @@ export function PortalComplaintDetailPage() {
 
   if (query.isPending) {
     return (
-      <div className="grid gap-4" role="status" aria-label="Loading">
+      <div className="grid gap-4" role="status" aria-label={t('common.loading')}>
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-72 w-full rounded-xl" />
       </div>
@@ -112,9 +112,7 @@ export function PortalComplaintDetailPage() {
                     label={t('complaints.reply')}
                     htmlFor="complaint-reply"
                     error={form.formState.errors.body?.message}
-                    hint={
-                      c.status === 'RESOLVED' ? t('portal.complaints.reopenHint') : undefined
-                    }
+                    hint={c.status === 'RESOLVED' ? t('portal.complaints.reopenHint') : undefined}
                   >
                     <Textarea rows={3} {...form.register('body')} />
                   </Field>
@@ -132,11 +130,17 @@ export function PortalComplaintDetailPage() {
           <CardContent>
             <Facts
               items={[
-                { label: t('complaints.fields.category'), value: t(`complaintCategory.${c.category}`) },
+                {
+                  label: t('complaints.fields.category'),
+                  value: t(`complaintCategory.${c.category}`),
+                },
                 {
                   label: t('complaints.fields.order'),
                   value: c.order ? (
-                    <Link to={`/portal/orders/${c.order.id}`} className="text-primary hover:underline">
+                    <Link
+                      to={`/portal/orders/${c.order.id}`}
+                      className="text-primary hover:underline"
+                    >
                       {c.order.orderNumber}
                     </Link>
                   ) : (

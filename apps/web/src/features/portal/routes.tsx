@@ -4,10 +4,8 @@ import { RequireCustomer, RequirePermission } from '@/features/auth/guards';
 import { NotFoundPage, RouteErrorPage } from '@/features/system/system-pages';
 import { PortalLayout } from './portal-layout';
 
-const lazy = <K extends string>(
-  load: () => Promise<Record<K, React.ComponentType>>,
-  name: K,
-) => React.lazy(() => load().then((m) => ({ default: m[name] })));
+const lazy = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  React.lazy(() => load().then((m) => ({ default: m[name] })));
 
 const OverviewPage = lazy(() => import('./overview-page'), 'PortalOverviewPage');
 const OrdersPage = lazy(() => import('./orders-page'), 'PortalOrdersPage');

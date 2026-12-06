@@ -260,7 +260,9 @@ export function PortalInvoicesPage() {
               empty={
                 <EmptyState
                   icon={ReceiptIcon}
-                  title={view === 'open' ? t('portal.invoices.emptyOpen') : t('portal.invoices.empty')}
+                  title={
+                    view === 'open' ? t('portal.invoices.emptyOpen') : t('portal.invoices.empty')
+                  }
                 />
               }
             />

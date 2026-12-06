@@ -68,6 +68,6 @@ export async function submitFieldAction<T>(
     }
   }
   const item = await enqueue(owner, { ...input, id });
-  void syncEngine.drain();
+  if (navigator.onLine) void syncEngine.drain();
   return { queued: true, item };
 }

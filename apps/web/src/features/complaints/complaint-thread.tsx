@@ -31,7 +31,7 @@ export function ComplaintThread({
             date: f.dateTime(complaint.createdAt),
           })}
         </p>
-        <p className="mt-1 text-sm whitespace-pre-wrap">{complaint.description}</p>
+        <p className="mt-1 whitespace-pre-wrap text-sm">{complaint.description}</p>
       </li>
       {complaint.messages.map((m) => (
         <li
@@ -50,7 +50,7 @@ export function ComplaintThread({
             {m.isInternal && <span>{t('complaints.internalNote')}</span>}
             <span>· {f.dateTime(m.createdAt)}</span>
           </p>
-          <p className="mt-1 text-sm whitespace-pre-wrap">{m.body}</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm">{m.body}</p>
         </li>
       ))}
       {complaint.resolution && (
@@ -60,7 +60,7 @@ export function ComplaintThread({
               date: complaint.resolvedAt ? f.dateTime(complaint.resolvedAt) : '',
             })}
           </p>
-          <p className="mt-1 text-sm whitespace-pre-wrap">{complaint.resolution}</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm">{complaint.resolution}</p>
         </li>
       )}
     </ol>

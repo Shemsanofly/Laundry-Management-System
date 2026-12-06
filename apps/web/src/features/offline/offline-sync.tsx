@@ -18,15 +18,18 @@ export function OfflineSync() {
     const drain = () => {
       if (navigator.onLine) void syncEngine.drain();
     };
+    // Coming back online retries at once: waits set after a network error are only for while
+    // the connection is still down.
+    const onOnline = () => void syncEngine.drain(true);
     const onVisible = () => {
       if (document.visibilityState === 'visible') drain();
     };
     drain();
-    window.addEventListener('online', drain);
+    window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(drain, INTERVAL_MS);
     return () => {
-      window.removeEventListener('online', drain);
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);
     };

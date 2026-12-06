@@ -121,7 +121,9 @@ async function assertReferences(
       select: { id: true },
     });
     if (!order)
-      throw badRequest('Order not found', [{ path: 'orderId', message: 'Select one of your orders' }]);
+      throw badRequest('Order not found', [
+        { path: 'orderId', message: 'Select one of your orders' },
+      ]);
   }
   if (input.invoiceId) {
     const invoice = await db.invoice.findFirst({
@@ -371,7 +373,11 @@ export async function updateComplaint(
     });
   });
   publish(auth, c);
-  if (input.assignedToId && input.assignedToId !== c.assignedToId && input.assignedToId !== auth.userId) {
+  if (
+    input.assignedToId &&
+    input.assignedToId !== c.assignedToId &&
+    input.assignedToId !== auth.userId
+  ) {
     const params = { complaintNumber: c.complaintNumber, subject: c.subject };
     await notifyUsers({
       tenantId: auth.tenantId,
@@ -393,8 +399,7 @@ export async function addStaffMessage(
   meta: RequestMeta,
 ) {
   const c = await loadStaff(auth, id);
-  if (c.status === 'CLOSED')
-    throw conflict('This complaint is closed', 'COMPLAINT_CLOSED');
+  if (c.status === 'CLOSED') throw conflict('This complaint is closed', 'COMPLAINT_CLOSED');
   await auth.db.$transaction(async (tx) => {
     await tx.complaintMessage.create({
       data: {

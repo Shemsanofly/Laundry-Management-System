@@ -293,7 +293,9 @@ export const portalRouter = new ApiRouter('/portal', 'Customer portal')
     summary: 'Issued invoices of the customer',
     audience: 'CUSTOMER',
     permission: 'portal_billing.view',
-    query: z.object({ status: z.enum(['open', 'paid', 'void']).optional() }).extend(paginationQuery),
+    query: z
+      .object({ status: z.enum(['open', 'paid', 'void']).optional() })
+      .extend(paginationQuery),
     response: paginatedSchema(portalInvoiceDto),
     handler: ({ auth, query }) => portal.listInvoices(auth, query),
   })

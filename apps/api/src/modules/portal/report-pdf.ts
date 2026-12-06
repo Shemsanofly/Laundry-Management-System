@@ -145,7 +145,11 @@ export async function monthlyReportPdf(
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    doc.font('Helvetica-Bold').fontSize(16).fillColor(INK).text(tenant?.name ?? '', MARGIN, MARGIN);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(16)
+      .fillColor(INK)
+      .text(tenant?.name ?? '', MARGIN, MARGIN);
     doc
       .font('Helvetica-Bold')
       .fontSize(12)
@@ -161,16 +165,25 @@ export async function monthlyReportPdf(
     const section = (title: string) => {
       doc.moveDown(0.8);
       const yy = doc.y;
-      doc.moveTo(MARGIN, yy).lineTo(MARGIN + width, yy).lineWidth(0.6).strokeColor(RULE).stroke();
+      doc
+        .moveTo(MARGIN, yy)
+        .lineTo(MARGIN + width, yy)
+        .lineWidth(0.6)
+        .strokeColor(RULE)
+        .stroke();
       doc.moveDown(0.4);
       doc.font('Helvetica-Bold').fontSize(9).fillColor(MUTED).text(title.toUpperCase(), MARGIN);
       doc.moveDown(0.3);
     };
     const row = (label: string, value: string) => {
       const yy = doc.y;
-      doc.font('Helvetica').fontSize(10).fillColor(INK).text(label, MARGIN, yy, {
-        width: width * 0.65,
-      });
+      doc
+        .font('Helvetica')
+        .fontSize(10)
+        .fillColor(INK)
+        .text(label, MARGIN, yy, {
+          width: width * 0.65,
+        });
       doc.font('Helvetica-Bold').text(value, MARGIN + width * 0.65, yy, {
         width: width * 0.35,
         align: 'right',
@@ -226,7 +239,10 @@ export async function monthlyReportPdf(
     doc.end();
   });
   return {
-    filename: `${report.customer.code}-${report.month}-report.pdf`.replace(/[^A-Za-z0-9._-]+/g, '-'),
+    filename: `${report.customer.code}-${report.month}-report.pdf`.replace(
+      /[^A-Za-z0-9._-]+/g,
+      '-',
+    ),
     buffer,
   };
 }

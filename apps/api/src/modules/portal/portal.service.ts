@@ -45,7 +45,10 @@ function cid(auth: AuthContext): string {
 }
 
 async function timeZoneOf(auth: AuthContext): Promise<string> {
-  const settings = await auth.db.tenantSettings.findFirst({ where: {}, select: { timezone: true } });
+  const settings = await auth.db.tenantSettings.findFirst({
+    where: {},
+    select: { timezone: true },
+  });
   return settings?.timezone ?? 'Africa/Dar_es_Salaam';
 }
 
@@ -259,10 +262,7 @@ export async function assertOwnOrder(auth: AuthContext, id: string) {
   return o;
 }
 
-export async function listDeliveries(
-  auth: AuthContext,
-  q: { page: number; pageSize: number },
-) {
+export async function listDeliveries(auth: AuthContext, q: { page: number; pageSize: number }) {
   const where: Prisma.DeliveryStopWhereInput = {
     ...DELIVERED_STOP,
     order: { customerId: cid(auth) },
@@ -365,7 +365,12 @@ export async function confirmDelivery(
     // The customer's sign-off is an annotation on the order: it does not bump the order's
     // version, so it never collides with staff working on the same order.
     const res = await tx.laundryOrder.updateMany({
-      where: { id, customerId, customerConfirmation: null, status: { in: [...CONFIRMABLE_STATUSES] } },
+      where: {
+        id,
+        customerId,
+        customerConfirmation: null,
+        status: { in: [...CONFIRMABLE_STATUSES] },
+      },
       data: {
         customerConfirmation: input.confirmation,
         customerConfirmedAt: new Date(),
@@ -572,10 +577,13 @@ export async function getBalance(auth: AuthContext): Promise<PortalBalanceDto> {
     timeZoneOf(auth),
   ]);
   const today = parseDateOnly(localDate(new Date(), tz));
-  const buckets = { current: [], days1to30: [], days31to60: [], days61to90: [], over90: [] } as Record<
-    'current' | 'days1to30' | 'days31to60' | 'days61to90' | 'over90',
-    Prisma.Decimal[]
-  >;
+  const buckets = {
+    current: [],
+    days1to30: [],
+    days31to60: [],
+    days61to90: [],
+    over90: [],
+  } as Record<'current' | 'days1to30' | 'days31to60' | 'days61to90' | 'over90', Prisma.Decimal[]>;
   for (const i of open) {
     const balance = invoiceBalance(i);
     const late = i.dueDate ? Math.floor((today.getTime() - i.dueDate.getTime()) / 86_400_000) : 0;
@@ -834,4 +842,3 @@ export async function monthlyReport(
       : null,
   };
 }
-

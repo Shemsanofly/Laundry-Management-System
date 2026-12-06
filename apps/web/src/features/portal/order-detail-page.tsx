@@ -29,7 +29,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/features/auth/auth-context';
 import { OrderStatusBadge } from '@/features/ops/badges';
@@ -144,7 +151,7 @@ export function PortalOrderDetailPage() {
 
   if (query.isPending) {
     return (
-      <div className="grid gap-4" role="status" aria-label="Loading">
+      <div className="grid gap-4" role="status" aria-label={t('common.loading')}>
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-28 w-full rounded-xl" />
         <Skeleton className="h-72 w-full rounded-xl" />
@@ -238,9 +245,15 @@ export function PortalOrderDetailPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="pl-6">{t('portal.orders.fields.item')}</TableHead>
-                      <TableHead className="text-right">{t('portal.orders.fields.expected')}</TableHead>
-                      <TableHead className="text-right">{t('portal.orders.fields.collected')}</TableHead>
-                      <TableHead className="text-right">{t('portal.orders.fields.received')}</TableHead>
+                      <TableHead className="text-right">
+                        {t('portal.orders.fields.expected')}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t('portal.orders.fields.collected')}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t('portal.orders.fields.received')}
+                      </TableHead>
                       <TableHead className="pr-6 text-right">
                         {t('portal.orders.fields.delivered')}
                       </TableHead>
@@ -289,7 +302,9 @@ export function PortalOrderDetailPage() {
             </CardHeader>
             <CardContent className="grid gap-3">
               {o.deliveries.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t('portal.orders.notDeliveredYet')}</p>
+                <p className="text-muted-foreground text-sm">
+                  {t('portal.orders.notDeliveredYet')}
+                </p>
               ) : (
                 o.deliveries.map((d) => <DeliveryCard key={d.stopId} delivery={d} />)
               )}
@@ -346,7 +361,10 @@ export function PortalOrderDetailPage() {
                     label: t('portal.orders.fields.collection'),
                     value: o.collectionDate ? f.dateTime(o.collectionDate) : '—',
                   },
-                  { label: t('portal.orders.fields.due'), value: o.dueAt ? f.dateTime(o.dueAt) : '—' },
+                  {
+                    label: t('portal.orders.fields.due'),
+                    value: o.dueAt ? f.dateTime(o.dueAt) : '—',
+                  },
                   {
                     label: t('portal.orders.fields.deliveredAt'),
                     value: o.deliveredAt ? f.dateTime(o.deliveredAt) : '—',
@@ -388,7 +406,7 @@ export function PortalOrderDetailPage() {
               <ol className="relative grid gap-4 border-l pl-4">
                 {o.timeline.map((e, i) => (
                   <li key={`${e.status}-${i}`} className="relative">
-                    <span className="bg-primary absolute top-1.5 -left-[21px] size-2.5 rounded-full" />
+                    <span className="bg-primary absolute -left-[21px] top-1.5 size-2.5 rounded-full" />
                     <p className="text-sm font-medium">{t(`orderStatus.${e.status}`)}</p>
                     <p className="text-muted-foreground tabular text-xs">{f.dateTime(e.at)}</p>
                   </li>

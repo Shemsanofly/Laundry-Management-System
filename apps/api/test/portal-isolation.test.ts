@@ -253,8 +253,10 @@ describe('portal users of another customer or tenant', () => {
     });
     expect([400, 404, 422]).toContain(cat.status);
     expect(
-      await prisma.complaint.count({ where: { customerId: customerY } }) +
-        (await prisma.collectionRequest.count({ where: { customerId: { in: [customerY, fB.customerId] } } })),
+      (await prisma.complaint.count({ where: { customerId: customerY } })) +
+        (await prisma.collectionRequest.count({
+          where: { customerId: { in: [customerY, fB.customerId] } },
+        })),
     ).toBe(0);
   });
 
@@ -370,7 +372,10 @@ describe('audience separation', () => {
       expect(JSON.stringify(res.body)).not.toContain(X.request);
     }
     // Scheduling X's request onto tenant B's branch from tenant A is refused too.
-    const req = expectStatus(await ownerA.auth(api().get(`/api/v1/collection-requests/${X.request}`)), 200);
+    const req = expectStatus(
+      await ownerA.auth(api().get(`/api/v1/collection-requests/${X.request}`)),
+      200,
+    );
     const foreign = await ownerA
       .auth(api().post(`/api/v1/collection-requests/${X.request}/schedule`))
       .send({
@@ -403,7 +408,10 @@ describe('internal complaint notes', () => {
       expect(JSON.stringify(res.body), path).not.toContain(INTERNAL);
       expect(JSON.stringify(res.body), path).not.toContain('Hamisi');
     }
-    const staff = expectStatus(await ownerA.auth(api().get(`/api/v1/complaints/${X.complaint}`)), 200);
+    const staff = expectStatus(
+      await ownerA.auth(api().get(`/api/v1/complaints/${X.complaint}`)),
+      200,
+    );
     expect(JSON.stringify(staff)).toContain(INTERNAL);
   });
 
@@ -414,7 +422,9 @@ describe('internal complaint notes', () => {
         .send({ body: 'Marked internal by the customer', isInternal: true }),
       201,
     );
-    const mine = res.messages.find((m: { body: string }) => m.body === 'Marked internal by the customer');
+    const mine = res.messages.find(
+      (m: { body: string }) => m.body === 'Marked internal by the customer',
+    );
     expect(mine.isInternal).toBe(false);
     expect(mine.fromCustomer).toBe(true);
   });

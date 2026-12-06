@@ -40,7 +40,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useBranches } from '@/features/admin-queries';
 import { useAuth, useSession } from '@/features/auth/auth-context';
 import { ToggleRow } from '@/features/customers/form-bits';
-import { invalidateOperations, useServices } from '@/features/ops/queries';
+import { invalidateOperations, useLinenCategories, useServices } from '@/features/ops/queries';
 import { CustomerCombobox, type CustomerChoice } from '@/features/orders/customer-combobox';
 import { wallTimeToIso } from '@/features/orders/order-helpers';
 import { RequestStatusBadge } from '@/features/portal/badges';
@@ -73,6 +73,7 @@ function ScheduleDialog({
   const qc = useQueryClient();
   const { tenant } = useSession();
   const services = useServices();
+  const categories = useLinenCategories();
   const branches = useBranches();
   const activeBranches = (branches.data ?? []).filter((b) => b.isActive);
   const [collectionAt, setCollectionAt] = React.useState('');
@@ -221,10 +222,29 @@ function ScheduleDialog({
                     </Select>
                   )}
                 />
-                <span className="border-input flex h-9 items-center truncate rounded-md border px-3 text-sm">
-                  {request?.lines.find((l) => l.linenCategory.id === item.linenCategoryId)
-                    ?.linenCategory.name ?? '—'}
-                </span>
+                <Controller
+                  control={form.control}
+                  name={`items.${i}.linenCategoryId`}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger
+                        aria-label={t('collectionRequests.fields.item')}
+                        aria-invalid={errors.items?.[i]?.linenCategoryId ? true : undefined}
+                      >
+                        <SelectValue placeholder={t('collectionRequests.fields.item')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.data
+                          ?.filter((c) => c.isActive || c.id === field.value)
+                          .map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
                 <Input
                   type="number"
                   inputMode="numeric"
@@ -250,26 +270,24 @@ function ScheduleDialog({
             {errors.items?.message && (
               <p className="text-destructive text-xs">{errors.items.message}</p>
             )}
-            {request && request.lines.length > items.fields.length && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={() => {
-                  const used = new Set(form.getValues('items').map((x) => x.linenCategoryId));
-                  const next = request.lines.find((l) => !used.has(l.linenCategory.id));
-                  if (next)
-                    items.append({
-                      serviceId: defaultService,
-                      linenCategoryId: next.linenCategory.id,
-                      qtyExpected: next.quantity,
-                    });
-                }}
-              >
-                <PlusIcon /> {t('collectionRequests.restoreItem')}
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={() => {
+                // Offer the customer's requested lines first, then a blank line.
+                const used = new Set(form.getValues('items').map((x) => x.linenCategoryId));
+                const next = request?.lines.find((l) => !used.has(l.linenCategory.id));
+                items.append({
+                  serviceId: defaultService,
+                  linenCategoryId: next?.linenCategory.id ?? '',
+                  qtyExpected: next?.quantity ?? 1,
+                });
+              }}
+            >
+              <PlusIcon /> {t('collectionRequests.addItem')}
+            </Button>
           </fieldset>
           <Field label={t('portal.requests.fields.notes')} htmlFor="sch-notes">
             <Textarea rows={2} {...form.register('notes')} />
@@ -432,7 +450,10 @@ export function CollectionRequestsPage() {
           <div className="grid gap-0.5">
             <RequestStatusBadge status={r.status} />
             {r.order && (
-              <Link to={`/orders/${r.order.id}`} className="tabular text-primary text-xs hover:underline">
+              <Link
+                to={`/orders/${r.order.id}`}
+                className="tabular text-primary text-xs hover:underline"
+              >
                 {r.order.orderNumber}
               </Link>
             )}

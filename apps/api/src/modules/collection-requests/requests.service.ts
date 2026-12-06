@@ -47,8 +47,7 @@ async function toDtos(
     ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
     : [];
   const names = new Map(users.map((u) => [u.id, u.name]));
-  const person = (id: string | null) =>
-    id && names.has(id) ? { id, name: names.get(id)! } : null;
+  const person = (id: string | null) => (id && names.has(id) ? { id, name: names.get(id)! } : null);
   return rows.map((r) => ({
     id: r.id,
     requestNumber: r.requestNumber,
@@ -178,7 +177,9 @@ export async function scheduleRequest(
   const params = {
     requestNumber: r.requestNumber,
     orderNumber: order.orderNumber,
-    date: order.collectionDate ? order.collectionDate.slice(0, 10) : formatDateOnly(r.requestedDate),
+    date: order.collectionDate
+      ? order.collectionDate.slice(0, 10)
+      : formatDateOnly(r.requestedDate),
   };
   await notifyUsers({
     tenantId: auth.tenantId,

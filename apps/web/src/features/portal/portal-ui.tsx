@@ -31,7 +31,7 @@ export function StatCard({
           className={cn(
             'flex size-10 shrink-0 items-center justify-center rounded-lg',
             tone === 'warning'
-              ? 'bg-warning/15 text-[oklch(0.5_0.12_65)] dark:text-warning'
+              ? 'bg-warning/15 dark:text-warning text-[oklch(0.5_0.12_65)]'
               : tone === 'success'
                 ? 'bg-success/12 text-success'
                 : 'bg-primary/10 text-primary',
@@ -47,7 +47,10 @@ export function StatCard({
     </Card>
   );
   return to ? (
-    <Link to={to} className="focus-visible:ring-ring/40 rounded-xl outline-none focus-visible:ring-[3px]">
+    <Link
+      to={to}
+      className="focus-visible:ring-ring/40 rounded-xl outline-none focus-visible:ring-[3px]"
+    >
       {body}
     </Link>
   ) : (
@@ -92,8 +95,13 @@ export function PdfButton({
 }
 
 export function CardsSkeleton({ count = 4 }: { count?: number }) {
+  const { t } = useTranslation();
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Loading">
+    <div
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      role="status"
+      aria-label={t('common.loading')}
+    >
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-20 rounded-xl" />
       ))}

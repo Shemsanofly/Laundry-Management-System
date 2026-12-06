@@ -1,3 +1,4 @@
+import { localizeMessage } from '@/lib/messages';
 import {
   CANCELLABLE_STATUSES,
   CHECKPOINT_REACHED,
@@ -580,7 +581,9 @@ function OrderDetail({ order }: { order: OrderDetailDto }) {
                           })
                         : t('orders.historyCreated', { status: t(`orderStatus.${h.toStatus}`) })}
                     </p>
-                    {h.note && <p className="text-muted-foreground text-sm">{h.note}</p>}
+                    {h.note && (
+                      <p className="text-muted-foreground text-sm">{localizeMessage(h.note)}</p>
+                    )}
                     <p className="text-muted-foreground text-xs">
                       {h.actor?.name ?? t('orders.system')} · {f.dateTime(h.createdAt)}
                     </p>

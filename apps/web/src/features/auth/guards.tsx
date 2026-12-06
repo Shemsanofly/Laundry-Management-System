@@ -1,4 +1,5 @@
 import type { PermissionKey } from '@linenflow/shared';
+import { useTranslation } from 'react-i18next';
 import type * as React from 'react';
 import { ForbiddenPage } from '@/features/system/system-pages';
 import { Navigate, Outlet, useLocation } from 'react-router';
@@ -6,8 +7,13 @@ import { LogoMark } from '@/components/common/logo';
 import { useAuth } from './auth-context';
 
 function FullPageLoader() {
+  const { t } = useTranslation();
   return (
-    <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Loading">
+    <div
+      className="flex min-h-dvh items-center justify-center"
+      role="status"
+      aria-label={t('common.loading')}
+    >
       <LogoMark className="size-10 animate-pulse" />
     </div>
   );

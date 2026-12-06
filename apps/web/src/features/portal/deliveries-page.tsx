@@ -40,7 +40,7 @@ export function PortalDeliveriesPage() {
           className="bg-card rounded-xl border"
         />
       ) : !query.data ? (
-        <div className="grid gap-3" role="status" aria-label="Loading">
+        <div className="grid gap-3" role="status" aria-label={t('common.loading')}>
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-24 rounded-lg" />
           ))}

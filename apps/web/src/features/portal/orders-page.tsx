@@ -115,7 +115,7 @@ export function PortalOrdersPage() {
           </TabsList>
         </Tabs>
         <div className="relative sm:ml-auto sm:w-64">
-          <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <SearchIcon className="text-muted-foreground pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2" />
           <Input
             type="search"
             className="pl-8"

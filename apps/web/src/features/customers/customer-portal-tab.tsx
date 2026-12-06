@@ -57,7 +57,6 @@ function AddPortalUserDialog({
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { can } = useAuth();
   const roles = useRoles();
   const portalRoles = (roles.data ?? []).filter((r) => r.audience === 'CUSTOMER');
   const form = useForm<PortalUserCreateInput>({

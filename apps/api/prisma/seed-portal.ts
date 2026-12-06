@@ -1,6 +1,6 @@
 /**
  * DEVELOPMENT / DEMO SEED — Phase 4 customer-portal data for the "zanzibar-linen" demo workspace:
- * a portal account for Shangani Heritage House (SHH), one pending and one scheduled collection
+ * a portal account for Shangani Heritage Hotel (SHH), one pending and one scheduled collection
  * request, a complaint answered by staff (with an internal note the customer never sees) and a
  * delivery the customer has confirmed.
  *

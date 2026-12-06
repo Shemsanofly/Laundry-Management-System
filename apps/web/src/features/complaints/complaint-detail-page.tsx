@@ -189,7 +189,7 @@ export function ComplaintDetailPage() {
 
   if (query.isPending) {
     return (
-      <div className="grid gap-4" role="status" aria-label="Loading">
+      <div className="grid gap-4" role="status" aria-label={t('common.loading')}>
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-96 w-full rounded-xl" />
       </div>
@@ -279,12 +279,12 @@ export function ComplaintDetailPage() {
                 onSubmit={form.handleSubmit((v) => message.mutate(v))}
               >
                 <Field
-                  label={isInternal ? t('complaints.internalNote') : t('complaints.replyToCustomer')}
+                  label={
+                    isInternal ? t('complaints.internalNote') : t('complaints.replyToCustomer')
+                  }
                   htmlFor="staff-reply"
                   error={form.formState.errors.body?.message}
-                  hint={
-                    isInternal ? t('complaints.internalHint') : t('complaints.replyHint')
-                  }
+                  hint={isInternal ? t('complaints.internalHint') : t('complaints.replyHint')}
                 >
                   <Textarea
                     rows={3}
@@ -325,9 +325,7 @@ export function ComplaintDetailPage() {
                   onValueChange={(v) => patch.mutate({ assignedToId: v === NONE ? null : v })}
                 >
                   <SelectTrigger id="complaint-assignee">
-                    <SelectValue>
-                      {c.assignedTo?.name ?? t('complaints.unassigned')}
-                    </SelectValue>
+                    <SelectValue>{c.assignedTo?.name ?? t('complaints.unassigned')}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE}>{t('complaints.unassigned')}</SelectItem>
@@ -382,7 +380,10 @@ export function ComplaintDetailPage() {
                   {
                     label: t('complaints.fields.customer'),
                     value: (
-                      <Link to={`/customers/${c.customer.id}`} className="text-primary hover:underline">
+                      <Link
+                        to={`/customers/${c.customer.id}`}
+                        className="text-primary hover:underline"
+                      >
                         {c.customer.name}
                       </Link>
                     ),
@@ -404,7 +405,10 @@ export function ComplaintDetailPage() {
                   {
                     label: t('complaints.fields.invoice'),
                     value: c.invoice ? (
-                      <Link to={`/invoices/${c.invoice.id}`} className="text-primary hover:underline">
+                      <Link
+                        to={`/invoices/${c.invoice.id}`}
+                        className="text-primary hover:underline"
+                      >
                         {c.invoice.invoiceNumber}
                       </Link>
                     ) : (
