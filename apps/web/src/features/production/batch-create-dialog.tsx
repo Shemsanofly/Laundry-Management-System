@@ -39,8 +39,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { OrderStatusBadge, PriorityBadge } from '@/features/ops/badges';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
-import { showProductionError } from './badges';
-import { BranchSelect, optionalDecimal } from './common';
+import { BranchSelect } from './common';
 import {
   invalidateProduction,
   prodKeys,
@@ -48,6 +47,7 @@ import {
   useOperators,
   type BranchOption,
 } from './queries';
+import { optionalDecimal, showProductionError } from './utils';
 
 const NONE = 'none';
 const QUEUE: Record<BatchStage, 'wash' | 'dry' | 'iron'> = {
@@ -136,8 +136,7 @@ export function BatchCreateDialog({
     });
 
   const create = useMutation({
-    mutationFn: (body: unknown) =>
-      api<BatchDetailDto>('/batches', { method: 'POST', body }),
+    mutationFn: (body: unknown) => api<BatchDetailDto>('/batches', { method: 'POST', body }),
     onSuccess: (b) => {
       qc.setQueryData(prodKeys.batch(b.id), b);
       invalidateProduction(qc);
@@ -238,7 +237,8 @@ export function BatchCreateDialog({
                     {machines.map((m) => (
                       <SelectItem key={m.id} value={m.id} disabled={m.status !== 'OPERATIONAL'}>
                         {m.code} · {m.name}
-                        {m.capacityKg && ` · ${t('production.kg', { value: f.number(Number(m.capacityKg)) })}`}
+                        {m.capacityKg &&
+                          ` · ${t('production.kg', { value: f.number(Number(m.capacityKg)) })}`}
                         {m.status !== 'OPERATIONAL'
                           ? ` — ${t(`production.machineStatus.${m.status}`)}`
                           : m.currentBatch

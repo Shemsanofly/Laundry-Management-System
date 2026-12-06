@@ -34,9 +34,10 @@ import { cn } from '@/lib/utils';
 import { BatchStatusBadge, DelayedBadge, MachineStatusBadge, StageBadge } from './badges';
 import { BatchCreateDialog } from './batch-create-dialog';
 import { BatchesTab } from './batches-tab';
-import { BranchSelect, minutesSince, useDuration, useNow } from './common';
+import { BranchSelect } from './common';
 import { PerformanceTab } from './performance-tab';
 import { prodKeys, useBoard, useBranchOptions } from './queries';
+import { minutesSince, useDuration, useNow } from './utils';
 
 type TabKey = 'board' | 'batches' | 'performance';
 const TABS: TabKey[] = ['board', 'batches', 'performance'];
@@ -118,13 +119,7 @@ export function ProductionPage() {
 
 // ── Board ─────────────────────────────────────────────────────────────────
 
-function Board({
-  branchId,
-  onPlan,
-}: {
-  branchId?: string;
-  onPlan: (stage: BatchStage) => void;
-}) {
+function Board({ branchId, onPlan }: { branchId?: string; onPlan: (stage: BatchStage) => void }) {
   const { t } = useTranslation();
   const board = useBoard(branchId);
   if (board.isError)
@@ -224,7 +219,7 @@ function Today({ data }: { data: ProductionBoardDto }) {
           <p
             className={cn(
               'tabular text-xl font-semibold',
-              today.rewashBatches > 0 && 'text-[oklch(0.5_0.12_65)] dark:text-warning',
+              today.rewashBatches > 0 && 'dark:text-warning text-[oklch(0.5_0.12_65)]',
             )}
           >
             {f.number(today.rewashBatches)}
@@ -241,7 +236,9 @@ function RunningTime({ batch, now }: { batch: BatchSummaryDto; now: number }) {
   const elapsed = minutesSince(batch.startedAt, now);
   const expected = batch.expectedMinutes;
   const pct = elapsed != null && expected ? Math.min(100, (elapsed / expected) * 100) : null;
-  const late = batch.isDelayed || (elapsed != null && expected != null && elapsed > expected + BATCH_DELAY_GRACE_MINUTES);
+  const late =
+    batch.isDelayed ||
+    (elapsed != null && expected != null && elapsed > expected + BATCH_DELAY_GRACE_MINUTES);
   return (
     <div className="grid gap-1">
       <p className="tabular text-xs">
@@ -309,7 +306,8 @@ function MachinesStrip({ data }: { data: ProductionBoardDto }) {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate font-medium">
-                          {m.code} <span className="text-muted-foreground font-normal">{m.name}</span>
+                          {m.code}{' '}
+                          <span className="text-muted-foreground font-normal">{m.name}</span>
                         </p>
                         <p className="text-muted-foreground text-xs">
                           {t(`production.machineType.${m.type}`)}

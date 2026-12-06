@@ -9,35 +9,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAuth } from '@/features/auth/auth-context';
+import { cn } from '@/lib/utils';
 import type { BranchOption } from './queries';
-
-/** Current time, refreshed every `ms` (elapsed timers on running batches). */
-export function useNow(ms = 30_000): number {
-  const [now, setNow] = React.useState(() => Date.now());
-  React.useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), ms);
-    return () => window.clearInterval(id);
-  }, [ms]);
-  return now;
-}
-
-export function minutesSince(iso: string | null, now: number): number | null {
-  return iso ? Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000)) : null;
-}
-
-/** "1 h 25 min" / "40 min" */
-export function useDuration() {
-  const { t } = useTranslation();
-  return React.useCallback(
-    (minutes: number | null | undefined) => {
-      if (minutes == null) return '—';
-      const h = Math.floor(minutes / 60);
-      const m = minutes % 60;
-      return h ? t('production.duration.hm', { h, m }) : t('production.duration.m', { m });
-    },
-    [t],
-  );
-}
 
 /** Branch filter shown when the user works at more than one branch. */
 export function BranchSelect({
@@ -68,9 +41,7 @@ export function BranchSelect({
         <SelectContent>
           {allowAll && (
             <SelectItem value="all">
-              {session?.user.allBranches
-                ? t('production.allBranches')
-                : t('production.myBranches')}
+              {session?.user.allBranches ? t('production.allBranches') : t('production.myBranches')}
             </SelectItem>
           )}
           {options.map((b) => (
@@ -85,14 +56,19 @@ export function BranchSelect({
 }
 
 /** Small labelled value used in detail cards. */
-export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+export function Fact({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="min-w-0">
+    <div className={cn('min-w-0', className)}>
       <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium break-words">{children}</dd>
+      <dd className="mt-0.5 break-words text-sm font-medium">{children}</dd>
     </div>
   );
 }
-
-/** Parses a decimal string field; empty → undefined. */
-export const optionalDecimal = (v: string) => (v.trim() === '' ? undefined : v.trim());

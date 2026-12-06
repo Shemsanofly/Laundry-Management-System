@@ -27,8 +27,8 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import type { Paginated } from '@/lib/types';
 import { BatchStatusBadge, StageBadge } from './badges';
-import { useDuration } from './common';
 import { prodKeys } from './queries';
+import { useDuration } from './utils';
 
 const ALL = 'all';
 
@@ -71,9 +71,7 @@ export function BatchesTab({ branchId, machineId }: { branchId?: string; machine
           <div>
             <span className="font-medium">{b.batchNumber}</span>
             {b.isRewash && (
-              <span className="text-muted-foreground ml-1.5 text-xs">
-                {t('production.rewash')}
-              </span>
+              <span className="text-muted-foreground ml-1.5 text-xs">{t('production.rewash')}</span>
             )}
             <span className="text-muted-foreground block text-xs">
               {b.branch.code}
@@ -144,7 +142,7 @@ export function BatchesTab({ branchId, machineId }: { branchId?: string; machine
             {t('production.batches.search')}
           </Label>
           <SearchIcon
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+            className="text-muted-foreground pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2"
             aria-hidden
           />
           <Input
@@ -156,7 +154,10 @@ export function BatchesTab({ branchId, machineId }: { branchId?: string; machine
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <Select value={stage || ALL} onValueChange={(v) => setStage(v === ALL ? '' : (v as BatchStage))}>
+        <Select
+          value={stage || ALL}
+          onValueChange={(v) => setStage(v === ALL ? '' : (v as BatchStage))}
+        >
           <SelectTrigger className="w-36" aria-label={t('production.fields.stage')}>
             <SelectValue />
           </SelectTrigger>

@@ -6,7 +6,7 @@ import {
 } from '@linenflow/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { AlertTriangleIcon, CogIcon, PlusIcon, WrenchIcon } from 'lucide-react';
+import { CogIcon, PlusIcon, WrenchIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -29,41 +29,14 @@ import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/features/auth/auth-context';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
-import { MachineStatusBadge } from './badges';
-import { BranchSelect, useDuration } from './common';
+import { DueLabel, MachineStatusBadge } from './badges';
+import { BranchSelect } from './common';
 import { MachineDialog } from './machine-dialog';
 import { prodKeys, useBranchOptions, useMachines } from './queries';
+import { useDaysUntil, useDuration } from './utils';
 
 const ALL = 'all';
 const DUE_WINDOW_DAYS = 14;
-
-/** Due date with an explicit overdue / due-soon label (never colour alone). */
-export function DueLabel({ date, days }: { date: string | null; days?: number }) {
-  const { t } = useTranslation();
-  const f = useFormatters();
-  if (!date) return <span className="text-muted-foreground">{t('machines.notScheduled')}</span>;
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span className="tabular">{f.date(date)}</span>
-      {days != null && days < 0 && (
-        <Badge variant="destructive">
-          <AlertTriangleIcon aria-hidden /> {t('machines.overdue', { count: -days })}
-        </Badge>
-      )}
-      {days != null && days >= 0 && days <= 7 && (
-        <Badge variant="warning">{t('machines.dueIn', { count: days })}</Badge>
-      )}
-    </span>
-  );
-}
-
-/** Whole days from today (in the browser's calendar) to a yyyy-MM-dd date. */
-function daysUntil(date: string | null): number | undefined {
-  if (!date) return undefined;
-  const today = new Date();
-  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - start) / 86_400_000);
-}
 
 export function MachinesPage() {
   const { t } = useTranslation();
@@ -71,6 +44,7 @@ export function MachinesPage() {
   const navigate = useNavigate();
   const { can } = useAuth();
   const duration = useDuration();
+  const daysUntil = useDaysUntil();
   const branches = useBranchOptions();
   const [params, setParams] = useSearchParams();
   const branchId = params.get('branchId') ?? '';
@@ -155,7 +129,7 @@ export function MachinesPage() {
         ),
       },
     ],
-    [t, f, duration],
+    [t, f, duration, daysUntil],
   );
 
   return (
@@ -245,7 +219,9 @@ export function MachinesPage() {
         <Card className="content-start">
           <CardHeader>
             <CardTitle>{t('machines.due.title')}</CardTitle>
-            <CardDescription>{t('machines.due.description', { days: DUE_WINDOW_DAYS })}</CardDescription>
+            <CardDescription>
+              {t('machines.due.description', { days: DUE_WINDOW_DAYS })}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {due.isError ? (

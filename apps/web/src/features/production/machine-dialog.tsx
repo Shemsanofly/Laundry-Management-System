@@ -29,8 +29,8 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError } from '@/lib/api';
-import { showProductionError } from './badges';
 import { invalidateProduction, prodKeys, type BranchOption } from './queries';
+import { showProductionError } from './utils';
 
 type Values = {
   branchId: string;
@@ -116,9 +116,7 @@ export function MachineDialog({
       qc.setQueryData(prodKeys.machine(m.id), m);
       invalidateProduction(qc);
       toast.success(
-        machine
-          ? t('machines.saved', { code: m.code })
-          : t('machines.created', { code: m.code }),
+        machine ? t('machines.saved', { code: m.code }) : t('machines.created', { code: m.code }),
       );
       onOpenChange(false);
       onSaved?.(m);
@@ -152,9 +150,7 @@ export function MachineDialog({
       maintenanceIntervalDays: int(v.maintenanceIntervalDays),
       nextMaintenanceDue: nul(v.nextMaintenanceDue),
       notes: v.notes,
-      ...(machine
-        ? { version: machine.version, ...(v.status ? { status: v.status } : {}) }
-        : {}),
+      ...(machine ? { version: machine.version, ...(v.status ? { status: v.status } : {}) } : {}),
     };
     const parsed = (machine ? machineUpdateSchema : machineInputSchema).safeParse(body);
     if (!parsed.success) {
@@ -267,7 +263,9 @@ export function MachineDialog({
                       <SelectItem value="OPERATIONAL">
                         {t('production.machineStatus.OPERATIONAL')}
                       </SelectItem>
-                      <SelectItem value="RETIRED">{t('production.machineStatus.RETIRED')}</SelectItem>
+                      <SelectItem value="RETIRED">
+                        {t('production.machineStatus.RETIRED')}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 )}

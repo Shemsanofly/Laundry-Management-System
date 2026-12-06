@@ -5,10 +5,8 @@ import {
   type MachineDto,
   type MaintenanceDto,
 } from '@linenflow/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { Field } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,38 +26,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { api } from '@/lib/api';
-import { showProductionError } from './badges';
-import { invalidateProduction } from './queries';
+import { useMaintenanceMutation } from './utils';
 
 function issuesToErrors(issues: { path: PropertyKey[]; message: string }[]) {
   const out: Record<string, string> = {};
   for (const i of issues) out[String(i.path[0])] ??= i.message;
   return out;
-}
-
-function useMaintenanceMutation(success: (r: MaintenanceDto) => string, onDone: () => void) {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ path, body }: { path: string; body: unknown }) =>
-      api<MaintenanceDto>(`/maintenance${path}`, { method: 'POST', body }),
-    onSuccess: (r) => {
-      invalidateProduction(qc);
-      toast.success(success(r));
-      onDone();
-    },
-    onError: (err) => showProductionError(err, t, qc),
-  });
-}
-
-/** Start work on open maintenance (the machine goes under maintenance). */
-export function useStartMaintenance() {
-  const { t } = useTranslation();
-  return useMaintenanceMutation(
-    (r) => t('machines.maintenanceRecord.startedToast', { title: r.title }),
-    () => undefined,
-  );
 }
 
 // ── Report a breakdown / schedule maintenance ─────────────────────────────

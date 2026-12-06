@@ -34,8 +34,9 @@ import {
   ConsumptionDialog,
   StartBatchDialog,
 } from './batch-dialogs';
-import { Fact, minutesSince, useDuration, useNow } from './common';
+import { Fact } from './common';
 import { useBatch } from './queries';
+import { minutesSince, useDuration, useNow } from './utils';
 
 type Panel = 'start' | 'complete' | 'cancel' | 'consume' | null;
 /** Consumption may be recorded up to this long after a batch completes (server rule). */
@@ -70,7 +71,7 @@ export function BatchDetailPage() {
 function BackLink() {
   const { t } = useTranslation();
   return (
-    <Button asChild variant="ghost" size="sm" className="mb-3 -ml-2">
+    <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3">
       <Link to="/production">
         <ArrowLeftIcon /> {t('production.batch.back')}
       </Link>
@@ -88,8 +89,7 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
 
   const canEdit = can('production.edit');
   const canCancel =
-    canEdit &&
-    (b.status === 'PLANNED' || (b.status === 'RUNNING' && can('production.approve')));
+    canEdit && (b.status === 'PLANNED' || (b.status === 'RUNNING' && can('production.approve')));
   const canConsume =
     canEdit &&
     can('inventory.view') &&
@@ -197,7 +197,7 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
                 </Fact>
               </dl>
               {b.notes && (
-                <p className="text-muted-foreground mt-4 text-sm whitespace-pre-line">{b.notes}</p>
+                <p className="text-muted-foreground mt-4 whitespace-pre-line text-sm">{b.notes}</p>
               )}
             </CardContent>
           </Card>
@@ -294,7 +294,9 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
             <CardContent>
               <dl className="grid grid-cols-2 gap-4">
                 <Fact label={t('production.fields.energyKwh')}>
-                  {b.energyKwh ? `${f.number(Number(b.energyKwh))} kWh` : t('production.batch.notRead')}
+                  {b.energyKwh
+                    ? `${f.number(Number(b.energyKwh))} kWh`
+                    : t('production.batch.notRead')}
                 </Fact>
                 <Fact label={t('production.fields.waterLitres')}>
                   {b.waterLitres

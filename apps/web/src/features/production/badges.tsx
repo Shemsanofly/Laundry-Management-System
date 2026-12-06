@@ -5,8 +5,6 @@ import type {
   MachineStatus,
   MaintenanceStatus,
 } from '@linenflow/shared';
-import type { QueryClient } from '@tanstack/react-query';
-import type { TFunction } from 'i18next';
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -17,11 +15,8 @@ import {
   XCircleIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { ApiError } from '@/lib/api';
-import { showApiError } from '@/lib/form-errors';
-import { invalidateProduction } from './queries';
+import { useFormatters } from '@/hooks/use-formatters';
 
 type Variant = 'default' | 'secondary' | 'outline' | 'success' | 'warning' | 'destructive' | 'info';
 
@@ -89,9 +84,7 @@ const MAINTENANCE: Record<MaintenanceStatus, Variant> = {
 
 export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
   const { t } = useTranslation();
-  return (
-    <Badge variant={MAINTENANCE[status]}>{t(`production.maintenanceStatus.${status}`)}</Badge>
-  );
+  return <Badge variant={MAINTENANCE[status]}>{t(`production.maintenanceStatus.${status}`)}</Badge>;
 }
 
 export function InspectionResultBadge({
@@ -118,30 +111,23 @@ export function InspectionResultBadge({
   );
 }
 
-/** Error codes from the production API that get a translated headline. */
-const KNOWN_CODES = [
-  'MACHINE_UNAVAILABLE',
-  'MACHINE_BUSY',
-  'OVER_CAPACITY',
-  'ORDER_NOT_READY',
-  'ORDER_ON_BATCH',
-  'INSUFFICIENT_STOCK',
-  'VERSION_CONFLICT',
-  'MACHINE_IN_USE',
-  'INSPECTION_PENDING',
-  'ORDER_NOT_IN_QC',
-  'INVALID_STATE',
-] as const;
-
-/**
- * Shows a production error: a translated headline for known conflicts with the server's
- * specific message (order numbers, quantities) underneath. Stale data is refreshed.
- */
-export function showProductionError(err: unknown, t: TFunction, qc?: QueryClient) {
-  if (err instanceof ApiError && (KNOWN_CODES as readonly string[]).includes(err.code)) {
-    toast.error(t(`production.errors.${err.code}`), { description: err.message });
-    if (qc && err.status === 409) invalidateProduction(qc);
-    return;
-  }
-  showApiError(err);
+/** Due date with an explicit overdue / due-soon label (never colour alone). */
+export function DueLabel({ date, days }: { date: string | null; days?: number }) {
+  const { t } = useTranslation();
+  const f = useFormatters();
+  if (!date) return <span className="text-muted-foreground">{t('machines.notScheduled')}</span>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span className="tabular">{f.date(date)}</span>
+      {days != null && days < 0 && (
+        <Badge variant="destructive">
+          <AlertTriangleIcon aria-hidden /> {t('machines.overdue', { count: -days })}
+        </Badge>
+      )}
+      {days === 0 && <Badge variant="warning">{t('machines.dueToday')}</Badge>}
+      {days != null && days > 0 && days <= 7 && (
+        <Badge variant="warning">{t('machines.dueIn', { count: days })}</Badge>
+      )}
+    </span>
+  );
 }

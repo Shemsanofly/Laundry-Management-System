@@ -31,9 +31,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
-import { showProductionError } from './badges';
-import { optionalDecimal } from './common';
 import { invalidateProduction, prodKeys, useMachines, useStockItems } from './queries';
+import { optionalDecimal, showProductionError } from './utils';
 
 type Props = { batch: BatchDetailDto; open: boolean; onClose: () => void };
 
@@ -119,7 +118,9 @@ export function StartBatchDialog({ batch, open, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('production.batch.startTitle', { number: batch.batchNumber })}</DialogTitle>
+          <DialogTitle>
+            {t('production.batch.startTitle', { number: batch.batchNumber })}
+          </DialogTitle>
           <DialogDescription>{t('production.batch.startDescription')}</DialogDescription>
         </DialogHeader>
         <form id="batch-start" noValidate onSubmit={submit} className="grid gap-4">
@@ -245,7 +246,9 @@ export function CompleteBatchDialog({ batch, open, onClose }: Props) {
             />
           </Field>
           <fieldset className="grid gap-3 rounded-lg border p-3">
-            <legend className="px-1 text-sm font-medium">{t('production.batch.meterReadings')}</legend>
+            <legend className="px-1 text-sm font-medium">
+              {t('production.batch.meterReadings')}
+            </legend>
             <p className="text-muted-foreground text-xs">{t('production.batch.meterHint')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field
@@ -322,7 +325,9 @@ export function CancelBatchDialog({ batch, open, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('production.batch.cancelTitle', { number: batch.batchNumber })}</DialogTitle>
+          <DialogTitle>
+            {t('production.batch.cancelTitle', { number: batch.batchNumber })}
+          </DialogTitle>
           <DialogDescription>
             {batch.status === 'RUNNING'
               ? t('production.batch.cancelRunningDescription')
@@ -343,7 +348,12 @@ export function CancelBatchDialog({ batch, open, onClose }: Props) {
           <Button variant="outline" onClick={onClose}>
             {t('common.back')}
           </Button>
-          <Button type="submit" form="batch-cancel" variant="destructive" loading={action.isPending}>
+          <Button
+            type="submit"
+            form="batch-cancel"
+            variant="destructive"
+            loading={action.isPending}
+          >
             {t('production.batch.cancel')}
           </Button>
         </DialogFooter>

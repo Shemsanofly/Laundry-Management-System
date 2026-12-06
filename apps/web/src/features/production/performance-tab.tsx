@@ -20,8 +20,8 @@ import { useAuth, useSession } from '@/features/auth/auth-context';
 import { todayInZone } from '@/features/ops/queries';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
-import { useDuration } from './common';
 import { prodKeys } from './queries';
+import { useDuration } from './utils';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
