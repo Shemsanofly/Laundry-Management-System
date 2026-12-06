@@ -27,7 +27,9 @@ describe('saved copies of field screens', () => {
       status: 0,
     });
     await expect(
-      withSavedCopy('u1', ['runs', 'r1'], () => Promise.reject(new ApiError(404, 'NOT_FOUND', 'x'))),
+      withSavedCopy('u1', ['runs', 'r1'], () =>
+        Promise.reject(new ApiError(404, 'NOT_FOUND', 'x')),
+      ),
     ).rejects.toMatchObject({ status: 404 });
   });
 

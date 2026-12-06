@@ -1,10 +1,5 @@
 import { ApiError } from '@/lib/api';
-import {
-  listOutbox,
-  recoverInterrupted,
-  removeOutboxItem,
-  updateOutboxItem,
-} from './outbox';
+import { listOutbox, recoverInterrupted, removeOutboxItem, updateOutboxItem } from './outbox';
 import type { OutboxError, OutboxItem } from './types';
 
 /** Server errors in a row before an item stops retrying on its own. */
@@ -173,4 +168,3 @@ async function withDeviceLock(fn: () => Promise<void>): Promise<void> {
     if (lock) await fn();
   });
 }
-

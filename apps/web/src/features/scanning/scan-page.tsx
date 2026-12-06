@@ -361,11 +361,7 @@ function ResultCard({
           {offline || !online ? (
             <p className="text-muted-foreground text-sm">{t('scanning.offlineLookup')}</p>
           ) : (
-            <ErrorState
-              error={query.error}
-              onRetry={() => void query.refetch()}
-              className="py-4"
-            />
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} className="py-4" />
           )}
           {(offline || !online) && canScan && (
             <RecordButton checkpoint={checkpoint} onRecord={onRecord} recording={recording} />

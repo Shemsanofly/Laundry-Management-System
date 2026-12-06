@@ -95,7 +95,9 @@ export function SignaturePad({
           ref={canvasRef}
           id={id}
           role="img"
-          aria-label={empty ? t('logistics.signature.padEmpty') : t('logistics.signature.padSigned')}
+          aria-label={
+            empty ? t('logistics.signature.padEmpty') : t('logistics.signature.padSigned')
+          }
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           data-testid="signature-pad"

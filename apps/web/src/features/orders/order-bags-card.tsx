@@ -168,7 +168,8 @@ function ScanTrail({ orderId }: { orderId: string }) {
     queryFn: ({ signal }) =>
       api<{ data: ScanEventDto[] }>(`/orders/${orderId}/scans`, { signal }).then((r) => r.data),
   });
-  if (query.isPending) return <p className="text-muted-foreground text-sm">{t('common.loading')}</p>;
+  if (query.isPending)
+    return <p className="text-muted-foreground text-sm">{t('common.loading')}</p>;
   if (query.isError) return <p className="text-destructive text-sm">{t('errors.loadFailed')}</p>;
   if (query.data.length === 0)
     return <p className="text-muted-foreground text-sm">{t('scanning.trail.empty')}</p>;

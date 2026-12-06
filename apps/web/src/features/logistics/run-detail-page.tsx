@@ -93,7 +93,9 @@ export function RunDetailPage() {
       }
       qc.setQueryData(opsKeys.run(id), result.data);
       invalidateOperations(qc);
-      toast.success(step === 'start' ? t('logistics.detail.started') : t('logistics.detail.finished'));
+      toast.success(
+        step === 'start' ? t('logistics.detail.started') : t('logistics.detail.finished'),
+      );
     },
     onError: (err) => showApiError(err),
   });
@@ -228,7 +230,7 @@ export function RunDetailPage() {
       {savedCopyAt && (
         <p
           role="status"
-          className="bg-warning/15 mb-4 rounded-lg px-4 py-3 text-sm text-[oklch(0.45_0.12_65)] dark:text-warning"
+          className="bg-warning/15 dark:text-warning mb-4 rounded-lg px-4 py-3 text-sm text-[oklch(0.45_0.12_65)]"
         >
           {t('offline.savedCopy', { time: f.dateTime(new Date(savedCopyAt)) })}
         </p>

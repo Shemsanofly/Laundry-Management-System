@@ -43,7 +43,9 @@
     "utilities": "Utility meters",
     "employees": "Employees",
     "shifts": "Shifts",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "scan": "Scan",
+    "sync": "Sync center"
   },
   "common": {
     "back": "Back",
@@ -76,7 +78,22 @@
     "NETWORK_ERROR": "Cannot reach the server. Check your connection and try again.",
     "HTTP_ERROR": "The server could not handle the request. Please try again.",
     "INTERNAL_ERROR": "Something went wrong on our side. Please try again.",
-    "reference": "Ref: {{id}}"
+    "reference": "Ref: {{id}}",
+    "ORDER_STATE_CONFLICT": "This order has already moved on. Check its current status and try again.",
+    "STOP_DONE": "This stop has already been recorded.",
+    "SIGNATURE_INVALID": "The signature could not be read. Clear it and sign again.",
+    "PHOTO_INVALID": "Photos must be PNG or JPEG images.",
+    "FILE_TOO_LARGE": "The file is too large.",
+    "LABEL_NOT_FOUND": "No order, bag or batch has this code.",
+    "ORDER_CLOSED": "This order is closed.",
+    "TOO_MANY_BAGS": "This order already has the most bags allowed (99).",
+    "BAG_SCANNED": "A bag that has been scanned keeps its history and cannot be removed.",
+    "SCAN_ID_TAKEN": "This scan was already recorded by someone else.",
+    "SCAN_TOO_OLD": "Scans older than 7 days cannot be recorded.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different details.",
+    "IDEMPOTENCY_IN_PROGRESS": "This request is still being processed. Try again in a moment.",
+    "IDEMPOTENCY_KEY_INVALID": "The request key is not valid.",
+    "IDEMPOTENCY_KEY_REQUIRED": "The request key is missing."
   },
   "table": {
     "bulkActions": "Bulk actions",
@@ -1564,6 +1581,33 @@
       "deleted": "{{registration}} deleted",
       "deleteTitle": "Delete {{registration}}?",
       "deleteDescription": "Only vehicles never used on a run can be deleted. Mark used vehicles inactive instead."
+    },
+    "signature": {
+      "labelDelivery": "Signature of the person receiving",
+      "labelCollection": "Signature of the person handing over",
+      "hintDelivery": "Ask the person receiving the linen to sign with a finger.",
+      "hintCollection": "Optional. Printed on the collection receipt.",
+      "placeholder": "Sign here",
+      "padEmpty": "Signature pad, not signed",
+      "padSigned": "Signature pad, signed",
+      "clear": "Clear",
+      "required": "A signature is needed to complete a delivery",
+      "tooLarge": "The signature is too detailed. Clear it and sign again.",
+      "alt": "Signature",
+      "signedAt": "Signed {{time}}"
+    },
+    "photos": {
+      "label": "Photos",
+      "hint": "Optional: up to 3 photos of the hand-over or any damage.",
+      "add_one": "Take photo ({{count}} left)",
+      "add_other": "Take photo ({{count}} left)",
+      "full_one": "{{count}} photo added",
+      "full_other": "{{count}} photos added",
+      "limit_one": "Only {{count}} photo can be added",
+      "limit_other": "Only {{count}} photos can be added",
+      "unreadable": "{{name}} could not be read as a photo",
+      "alt": "Photo {{n}}",
+      "remove": "Remove photo {{n}}"
     }
   },
   "invoices": {
@@ -3789,6 +3833,177 @@
       "option": "Choose one of the options",
       "multipleOf": "Must be a multiple of {{divisor}}",
       "invalid": "This value is not valid"
+    }
+  },
+  "offline": {
+    "savedOnDevice": "Saved on this phone — will sync",
+    "savedOnDeviceHint": "It is sent automatically when the connection is back.",
+    "savedCopy": "You're offline. Showing the copy saved on this phone at {{time}}.",
+    "kind": {
+      "delivery": "Delivery to {{customer}} ({{order}})",
+      "collection": "Collection from {{customer}} ({{order}})",
+      "stopFailed": "Failed stop at {{customer}} ({{order}})",
+      "runStart": "Start of run {{run}}",
+      "runFinish": "End of run {{run}}",
+      "scan": "Scan of {{code}} at {{checkpoint}}",
+      "transition": "{{order}} moved to {{status}}"
+    },
+    "status": {
+      "pending": "Waiting to sync",
+      "syncing": "Syncing",
+      "conflict": "Needs attention",
+      "failed": "Not synced"
+    },
+    "indicator": {
+      "synced": "All changes synced",
+      "offline": "Offline",
+      "offlineWaiting_one": "Offline · {{count}} waiting",
+      "offlineWaiting_other": "Offline · {{count}} waiting",
+      "waiting_one": "{{count}} waiting to sync",
+      "waiting_other": "{{count}} waiting to sync",
+      "signIn_one": "{{count}} waiting · sign in again",
+      "signIn_other": "{{count}} waiting · sign in again",
+      "attention_one": "{{count}} needs attention",
+      "attention_other": "{{count}} need attention"
+    },
+    "notice": {
+      "waiting": "Saved on this phone. It will sync when you're back online.",
+      "syncing": "Saved on this phone. Syncing…",
+      "attention": "Not synced: {{reason}}",
+      "review": "Review"
+    },
+    "toast": {
+      "conflict": "A change saved on this phone was not accepted",
+      "review": "Review"
+    },
+    "page": {
+      "title": "Sync center",
+      "description": "Work saved on this device that has not reached the server yet. Nothing here is deleted unless you discard it.",
+      "syncNow": "Sync now",
+      "stillOffline": "You're still offline. Changes sync as soon as the connection is back.",
+      "statusOffline": "Offline",
+      "statusSignIn": "Sign in again to sync",
+      "statusSyncing": "Syncing…",
+      "statusWaiting": "Waiting to sync",
+      "statusSynced": "Everything is synced",
+      "counts": "{{waiting}} waiting · {{attention}} need attention",
+      "lastSync": "Last synced {{time}}",
+      "otherAccounts_one": "{{count}} change on this device was saved by another account. It syncs when that person signs in here.",
+      "otherAccounts_other": "{{count}} changes on this device were saved by another account. They sync when that person signs in here.",
+      "empty": "Nothing waiting",
+      "emptyDescription": "Everything you recorded on this device has reached the server.",
+      "listLabel": "Changes saved on this device",
+      "savedAt": "Saved {{time}}",
+      "attempts_one": "{{count}} attempt",
+      "attempts_other": "{{count}} attempts",
+      "willRetry": "Will try again: {{reason}}",
+      "conflictHint": "The server did not accept this change. Open the record to see what changed, then try again or discard it.",
+      "failedHint": "The server kept failing. Try again now, or discard the change.",
+      "retry": "Try again",
+      "open": "Open",
+      "discard": "Discard",
+      "discardTitle": "Discard this change?",
+      "discardDescription": "“{{item}}” has not reached the server. Discarding deletes it from this device for good.",
+      "discarded": "Change discarded"
+    }
+  },
+  "scanning": {
+    "title": "Scan",
+    "description": "Scan an order, bag or batch tag with the camera or a barcode scanner, or type its code.",
+    "manualLabel": "Code",
+    "manualPlaceholder": "e.g. ORD-2026-000123-B01",
+    "lookUp": "Look up",
+    "wedgeHint": "A barcode scanner works anywhere on this page.",
+    "checkpoint": "Checkpoint",
+    "checkpointSuggested": "Suggested for each order",
+    "auto": "Record every scan",
+    "autoHint": "Each code scanned is recorded at this checkpoint straight away.",
+    "autoNeedsCheckpoint": "Choose a checkpoint to record scans automatically.",
+    "offline": "You're offline. Scans are saved on this phone and sync later.",
+    "offlineLookup": "This code can't be looked up offline. You can still record the scan; it syncs later.",
+    "idle": "Scan a tag or type a code to see the order, bag or batch.",
+    "recent": "Scanned on this visit",
+    "pickCheckpoint": "Choose a checkpoint to record this scan.",
+    "recordAt": "Record at {{checkpoint}}",
+    "recorded": "{{code}} recorded at {{checkpoint}}",
+    "recordedOffline": "{{code}} at {{checkpoint}} saved on this phone — will sync",
+    "moveTo": "Move the order to",
+    "moved": "{{order}} moved to {{status}}",
+    "movedOffline": "{{order}} → {{status}} saved on this phone — will sync",
+    "needsCount": "Needs a count, from the order page: {{statuses}}",
+    "openOrder": "Open order",
+    "openBatch": "Open batch",
+    "express": "Express",
+    "due": "due {{date}}",
+    "bag": "Bag {{n}}",
+    "lastSeen": "Last scanned at {{checkpoint}}, {{time}}",
+    "neverScanned": "Not scanned yet",
+    "printBatchLabel": "Print tag",
+    "collectionReceipt": "Collection receipt",
+    "kind": {
+      "ORDER": "Order",
+      "BAG": "Bag",
+      "BATCH": "Batch"
+    },
+    "batch": {
+      "stage": "Stage",
+      "machine": "Machine",
+      "orders": "Orders in this batch"
+    },
+    "checkpoints": {
+      "COLLECTED": "Collected",
+      "RECEIVED": "Received",
+      "SORTED": "Sorted",
+      "WASHING": "Washing",
+      "DRYING": "Drying",
+      "IRONING": "Ironing",
+      "QUALITY_CONTROL": "Quality check",
+      "PACKED": "Packed",
+      "LOADED": "Loaded on vehicle",
+      "DELIVERED": "Delivered"
+    },
+    "camera": {
+      "start": "Scan with camera",
+      "stop": "Stop camera",
+      "hint": "Point the camera at a QR code or barcode.",
+      "preview": "Camera preview",
+      "denied": "Camera access was refused. Allow the camera in the browser settings, or type the code.",
+      "no-camera": "No camera was found on this device. Type the code instead.",
+      "unsupported": "This browser cannot use the camera. Type the code instead.",
+      "failed": "The camera could not be started. Try again or type the code."
+    },
+    "bags": {
+      "title": "Bags & tags",
+      "description": "Each bag gets a tag with a QR code and barcode. Scans show where it was last seen.",
+      "print": "Print tags",
+      "add": "Add bags",
+      "addTitle": "Add bags",
+      "addDescription": "New bags of {{order}} get the next numbers.",
+      "count": "Number of bags",
+      "label": "Label",
+      "labelHint": "Optional, e.g. “Towels” or “Floor 3”.",
+      "pieces": "Pieces in the bag",
+      "piecesHint": "Optional.",
+      "addConfirm": "Add",
+      "added_one": "{{count}} bag added",
+      "added_other": "{{count}} bags added",
+      "empty": "No bags yet. Add bags to print their tags.",
+      "noDetails": "No label",
+      "edit": "Edit {{code}}",
+      "editTitle": "Edit {{code}}",
+      "editDescription": "Change the label or the number of pieces.",
+      "saved": "Bag updated",
+      "remove": "Remove {{code}}",
+      "removeTitle": "Remove {{code}}?",
+      "removeDescription": "The bag has never been scanned. Its tag will no longer be recognised.",
+      "removeConfirm": "Remove bag",
+      "removed": "Bag removed"
+    },
+    "trail": {
+      "show": "Show scan history",
+      "hide": "Hide scan history",
+      "label": "Scan history",
+      "empty": "No scans recorded yet."
     }
   }
 }

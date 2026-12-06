@@ -53,7 +53,10 @@ describe('outbox store', () => {
   it('a retried conflict gets a new key; a failed item keeps its key', async () => {
     const a = await enqueue(me, item(1));
     const b = await enqueue(me, item(2));
-    await updateOutboxItem(a.id, { status: 'conflict', lastError: { status: 409, code: 'STOP_DONE', message: 'x' } });
+    await updateOutboxItem(a.id, {
+      status: 'conflict',
+      lastError: { status: 409, code: 'STOP_DONE', message: 'x' },
+    });
     await updateOutboxItem(b.id, { status: 'failed', attempts: 6 });
     await requeueOutboxItem(a.id);
     await requeueOutboxItem(b.id);

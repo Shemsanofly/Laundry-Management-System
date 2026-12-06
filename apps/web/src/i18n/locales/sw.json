@@ -43,7 +43,9 @@
     "utilities": "Mita za huduma",
     "employees": "Wafanyakazi",
     "shifts": "Zamu",
-    "attendance": "Mahudhurio"
+    "attendance": "Mahudhurio",
+    "scan": "Changanua",
+    "sync": "Kituo cha usawazishaji"
   },
   "common": {
     "back": "Rudi",
@@ -76,7 +78,22 @@
     "NETWORK_ERROR": "Imeshindikana kufikia seva. Angalia muunganisho wako kisha ujaribu tena.",
     "HTTP_ERROR": "Seva haikuweza kushughulikia ombi. Tafadhali jaribu tena.",
     "INTERNAL_ERROR": "Hitilafu imetokea upande wetu. Tafadhali jaribu tena.",
-    "reference": "Kumbukumbu: {{id}}"
+    "reference": "Kumbukumbu: {{id}}",
+    "ORDER_STATE_CONFLICT": "Oda hii tayari imesonga mbele. Angalia hali yake ya sasa kisha ujaribu tena.",
+    "STOP_DONE": "Kituo hiki tayari kimerekodiwa.",
+    "SIGNATURE_INVALID": "Sahihi haikusomeka. Ifute kisha usaini tena.",
+    "PHOTO_INVALID": "Picha lazima ziwe za PNG au JPEG.",
+    "FILE_TOO_LARGE": "Faili ni kubwa mno.",
+    "LABEL_NOT_FOUND": "Hakuna oda, mfuko wala kundi lenye msimbo huu.",
+    "ORDER_CLOSED": "Oda hii imefungwa.",
+    "TOO_MANY_BAGS": "Oda hii tayari ina idadi kubwa zaidi ya mifuko inayoruhusiwa (99).",
+    "BAG_SCANNED": "Mfuko ambao umeshachanganuliwa huhifadhi historia yake na hauwezi kuondolewa.",
+    "SCAN_ID_TAKEN": "Uchanganuzi huu tayari ulirekodiwa na mtu mwingine.",
+    "SCAN_TOO_OLD": "Uchanganuzi wa zaidi ya siku 7 zilizopita hauwezi kurekodiwa.",
+    "IDEMPOTENCY_KEY_REUSED": "Ombi hili tayari lilitumwa likiwa na maelezo tofauti.",
+    "IDEMPOTENCY_IN_PROGRESS": "Ombi hili bado linashughulikiwa. Jaribu tena baada ya muda mfupi.",
+    "IDEMPOTENCY_KEY_INVALID": "Ufunguo wa ombi si sahihi.",
+    "IDEMPOTENCY_KEY_REQUIRED": "Ufunguo wa ombi haupo."
   },
   "table": {
     "bulkActions": "Vitendo vya pamoja",
@@ -1564,6 +1581,33 @@
       "deleted": "{{registration}} imefutwa",
       "deleteTitle": "Futa {{registration}}?",
       "deleteDescription": "Ni magari ambayo hayajawahi kutumika kwenye safari tu yanayoweza kufutwa. Kwa magari yaliyotumika, yaweke kuwa hayatumiki."
+    },
+    "signature": {
+      "labelDelivery": "Sahihi ya anayepokea",
+      "labelCollection": "Sahihi ya anayekabidhi",
+      "hintDelivery": "Mwombe anayepokea nguo asaini kwa kidole.",
+      "hintCollection": "Si lazima. Huchapishwa kwenye risiti ya ukusanyaji.",
+      "placeholder": "Saini hapa",
+      "padEmpty": "Kibao cha sahihi, bado hakijasainiwa",
+      "padSigned": "Kibao cha sahihi, kimesainiwa",
+      "clear": "Futa",
+      "required": "Sahihi inahitajika ili kukamilisha usambazaji",
+      "tooLarge": "Sahihi ina michoro mingi mno. Ifute kisha usaini tena.",
+      "alt": "Sahihi",
+      "signedAt": "Imesainiwa {{time}}"
+    },
+    "photos": {
+      "label": "Picha",
+      "hint": "Si lazima: hadi picha 3 za makabidhiano au uharibifu wowote.",
+      "add_one": "Piga picha (imebaki {{count}})",
+      "add_other": "Piga picha (zimebaki {{count}})",
+      "full_one": "Picha {{count}} imeongezwa",
+      "full_other": "Picha {{count}} zimeongezwa",
+      "limit_one": "Inaweza kuongezwa picha {{count}} tu",
+      "limit_other": "Zinaweza kuongezwa picha {{count}} tu",
+      "unreadable": "{{name}} haikuweza kusomwa kama picha",
+      "alt": "Picha {{n}}",
+      "remove": "Ondoa picha {{n}}"
     }
   },
   "invoices": {
@@ -3789,6 +3833,177 @@
       "option": "Chagua mojawapo ya chaguo",
       "multipleOf": "Lazima igawanyike kwa {{divisor}}",
       "invalid": "Thamani hii si sahihi"
+    }
+  },
+  "offline": {
+    "savedOnDevice": "Imehifadhiwa kwenye simu hii — itasawazishwa",
+    "savedOnDeviceHint": "Itatumwa yenyewe mtandao ukirudi.",
+    "savedCopy": "Uko nje ya mtandao. Unaona nakala iliyohifadhiwa kwenye simu hii saa {{time}}.",
+    "kind": {
+      "delivery": "Usambazaji kwa {{customer}} ({{order}})",
+      "collection": "Ukusanyaji kutoka {{customer}} ({{order}})",
+      "stopFailed": "Kituo kilichoshindikana kwa {{customer}} ({{order}})",
+      "runStart": "Kuanza kwa safari {{run}}",
+      "runFinish": "Kumaliza safari {{run}}",
+      "scan": "Uchanganuzi wa {{code}} katika {{checkpoint}}",
+      "transition": "{{order}} imehamishwa kwenda {{status}}"
+    },
+    "status": {
+      "pending": "Inasubiri kusawazishwa",
+      "syncing": "Inasawazishwa",
+      "conflict": "Inahitaji uangalizi",
+      "failed": "Haijasawazishwa"
+    },
+    "indicator": {
+      "synced": "Mabadiliko yote yamesawazishwa",
+      "offline": "Nje ya mtandao",
+      "offlineWaiting_one": "Nje ya mtandao · {{count}} inasubiri",
+      "offlineWaiting_other": "Nje ya mtandao · {{count}} zinasubiri",
+      "waiting_one": "{{count}} inasubiri kusawazishwa",
+      "waiting_other": "{{count}} zinasubiri kusawazishwa",
+      "signIn_one": "{{count}} inasubiri · ingia tena",
+      "signIn_other": "{{count}} zinasubiri · ingia tena",
+      "attention_one": "{{count}} inahitaji uangalizi",
+      "attention_other": "{{count}} zinahitaji uangalizi"
+    },
+    "notice": {
+      "waiting": "Imehifadhiwa kwenye simu hii. Itasawazishwa ukirudi mtandaoni.",
+      "syncing": "Imehifadhiwa kwenye simu hii. Inasawazishwa…",
+      "attention": "Haijasawazishwa: {{reason}}",
+      "review": "Kagua"
+    },
+    "toast": {
+      "conflict": "Badiliko lililohifadhiwa kwenye simu hii halikukubaliwa",
+      "review": "Kagua"
+    },
+    "page": {
+      "title": "Kituo cha usawazishaji",
+      "description": "Kazi iliyohifadhiwa kwenye kifaa hiki ambayo bado haijafika kwenye seva. Hakuna kinachofutwa hapa usipokitupa wewe mwenyewe.",
+      "syncNow": "Sawazisha sasa",
+      "stillOffline": "Bado uko nje ya mtandao. Mabadiliko yatasawazishwa mara mtandao utakaporudi.",
+      "statusOffline": "Nje ya mtandao",
+      "statusSignIn": "Ingia tena ili kusawazisha",
+      "statusSyncing": "Inasawazisha…",
+      "statusWaiting": "Inasubiri kusawazishwa",
+      "statusSynced": "Kila kitu kimesawazishwa",
+      "counts": "{{waiting}} zinasubiri · {{attention}} zinahitaji uangalizi",
+      "lastSync": "Ilisawazishwa mwisho {{time}}",
+      "otherAccounts_one": "Badiliko {{count}} kwenye kifaa hiki lilihifadhiwa na akaunti nyingine. Litasawazishwa mtu huyo akiingia hapa.",
+      "otherAccounts_other": "Mabadiliko {{count}} kwenye kifaa hiki yalihifadhiwa na akaunti nyingine. Yatasawazishwa mtu huyo akiingia hapa.",
+      "empty": "Hakuna kinachosubiri",
+      "emptyDescription": "Kila ulichorekodi kwenye kifaa hiki kimefika kwenye seva.",
+      "listLabel": "Mabadiliko yaliyohifadhiwa kwenye kifaa hiki",
+      "savedAt": "Imehifadhiwa {{time}}",
+      "attempts_one": "Jaribio {{count}}",
+      "attempts_other": "Majaribio {{count}}",
+      "willRetry": "Itajaribu tena: {{reason}}",
+      "conflictHint": "Seva haikukubali badiliko hili. Fungua rekodi uone kilichobadilika, kisha ujaribu tena au ulitupe.",
+      "failedHint": "Seva iliendelea kushindwa. Jaribu tena sasa, au utupe badiliko.",
+      "retry": "Jaribu tena",
+      "open": "Fungua",
+      "discard": "Tupa",
+      "discardTitle": "Utupe badiliko hili?",
+      "discardDescription": "“{{item}}” bado halijafika kwenye seva. Ukilitupa litafutwa kwenye kifaa hiki kabisa.",
+      "discarded": "Badiliko limetupwa"
+    }
+  },
+  "scanning": {
+    "title": "Changanua",
+    "description": "Changanua lebo ya oda, mfuko au kundi kwa kamera au kisomaji cha msimbopau, au andika msimbo wake.",
+    "manualLabel": "Msimbo",
+    "manualPlaceholder": "mfano ORD-2026-000123-B01",
+    "lookUp": "Tafuta",
+    "wedgeHint": "Kisomaji cha msimbopau kinafanya kazi popote kwenye ukurasa huu.",
+    "checkpoint": "Kituo cha ukaguzi",
+    "checkpointSuggested": "Kinachopendekezwa kwa kila oda",
+    "auto": "Rekodi kila uchanganuzi",
+    "autoHint": "Kila msimbo unaochanganuliwa hurekodiwa kwenye kituo hiki papo hapo.",
+    "autoNeedsCheckpoint": "Chagua kituo cha ukaguzi ili kurekodi uchanganuzi wenyewe.",
+    "offline": "Uko nje ya mtandao. Uchanganuzi unahifadhiwa kwenye simu hii na utasawazishwa baadaye.",
+    "offlineLookup": "Msimbo huu hauwezi kutafutwa ukiwa nje ya mtandao. Bado unaweza kurekodi uchanganuzi; utasawazishwa baadaye.",
+    "idle": "Changanua lebo au andika msimbo ili kuona oda, mfuko au kundi.",
+    "recent": "Vilivyochanganuliwa katika ziara hii",
+    "pickCheckpoint": "Chagua kituo cha ukaguzi ili kurekodi uchanganuzi huu.",
+    "recordAt": "Rekodi katika {{checkpoint}}",
+    "recorded": "{{code}} imerekodiwa katika {{checkpoint}}",
+    "recordedOffline": "{{code}} katika {{checkpoint}} imehifadhiwa kwenye simu hii — itasawazishwa",
+    "moveTo": "Hamisha oda kwenda",
+    "moved": "{{order}} imehamishwa kwenda {{status}}",
+    "movedOffline": "{{order}} → {{status}} imehifadhiwa kwenye simu hii — itasawazishwa",
+    "needsCount": "Inahitaji kuhesabiwa, kutoka ukurasa wa oda: {{statuses}}",
+    "openOrder": "Fungua oda",
+    "openBatch": "Fungua kundi",
+    "express": "Haraka",
+    "due": "inatakiwa {{date}}",
+    "bag": "Mfuko {{n}}",
+    "lastSeen": "Ilichanganuliwa mwisho katika {{checkpoint}}, {{time}}",
+    "neverScanned": "Bado haijachanganuliwa",
+    "printBatchLabel": "Chapisha lebo",
+    "collectionReceipt": "Risiti ya ukusanyaji",
+    "kind": {
+      "ORDER": "Oda",
+      "BAG": "Mfuko",
+      "BATCH": "Kundi"
+    },
+    "batch": {
+      "stage": "Hatua",
+      "machine": "Mashine",
+      "orders": "Oda katika kundi hili"
+    },
+    "checkpoints": {
+      "COLLECTED": "Imekusanywa",
+      "RECEIVED": "Imepokelewa",
+      "SORTED": "Imepangwa",
+      "WASHING": "Inafuliwa",
+      "DRYING": "Inakaushwa",
+      "IRONING": "Inapigwa pasi",
+      "QUALITY_CONTROL": "Ukaguzi wa ubora",
+      "PACKED": "Imefungashwa",
+      "LOADED": "Imepakiwa garini",
+      "DELIVERED": "Imesambazwa"
+    },
+    "camera": {
+      "start": "Changanua kwa kamera",
+      "stop": "Zima kamera",
+      "hint": "Elekeza kamera kwenye msimbo wa QR au msimbopau.",
+      "preview": "Onyesho la kamera",
+      "denied": "Ruhusa ya kamera imekataliwa. Ruhusu kamera kwenye mipangilio ya kivinjari, au andika msimbo.",
+      "no-camera": "Hakuna kamera iliyopatikana kwenye kifaa hiki. Andika msimbo badala yake.",
+      "unsupported": "Kivinjari hiki hakiwezi kutumia kamera. Andika msimbo badala yake.",
+      "failed": "Kamera haikuweza kuwashwa. Jaribu tena au andika msimbo."
+    },
+    "bags": {
+      "title": "Mifuko na lebo",
+      "description": "Kila mfuko hupata lebo yenye msimbo wa QR na msimbopau. Uchanganuzi huonyesha ulipoonekana mwisho.",
+      "print": "Chapisha lebo",
+      "add": "Ongeza mifuko",
+      "addTitle": "Ongeza mifuko",
+      "addDescription": "Mifuko mipya ya {{order}} hupata namba zinazofuata.",
+      "count": "Idadi ya mifuko",
+      "label": "Lebo",
+      "labelHint": "Si lazima, mfano “Taulo” au “Ghorofa 3”.",
+      "pieces": "Vipande ndani ya mfuko",
+      "piecesHint": "Si lazima.",
+      "addConfirm": "Ongeza",
+      "added_one": "Mfuko {{count}} umeongezwa",
+      "added_other": "Mifuko {{count}} imeongezwa",
+      "empty": "Bado hakuna mifuko. Ongeza mifuko ili kuchapisha lebo zake.",
+      "noDetails": "Hakuna lebo",
+      "edit": "Hariri {{code}}",
+      "editTitle": "Hariri {{code}}",
+      "editDescription": "Badilisha lebo au idadi ya vipande.",
+      "saved": "Mfuko umesasishwa",
+      "remove": "Ondoa {{code}}",
+      "removeTitle": "Uondoe {{code}}?",
+      "removeDescription": "Mfuko huu haujawahi kuchanganuliwa. Lebo yake haitatambulika tena.",
+      "removeConfirm": "Ondoa mfuko",
+      "removed": "Mfuko umeondolewa"
+    },
+    "trail": {
+      "show": "Onyesha historia ya uchanganuzi",
+      "hide": "Ficha historia ya uchanganuzi",
+      "label": "Historia ya uchanganuzi",
+      "empty": "Bado hakuna uchanganuzi uliorekodiwa."
     }
   }
 }
