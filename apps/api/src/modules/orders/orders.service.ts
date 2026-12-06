@@ -22,6 +22,7 @@ import type { Prisma } from '@prisma/client';
 import type { z } from 'zod';
 import { auditByUser } from '../../lib/audit.js';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../lib/errors.js';
+import { addDays, formatDateOnly, parseDateOnly, zonedMidnight } from '../../lib/dates.js';
 import { dec, money, round2, weightOrNull } from '../../lib/money.js';
 import { nextDocumentNumber } from '../../lib/numbering.js';
 import { pageArgs, paginated } from '../../lib/pagination.js';
@@ -255,50 +256,71 @@ export interface OrderListQuery {
   to?: string;
   overdue?: boolean;
   uninvoiced?: boolean;
+  /** Due on this calendar day (YYYY-MM-DD) in the workspace timezone. */
+  dueOn?: string;
+  /** Only orders not waiting on a planned or in-progress run. */
+  notOnRun?: boolean;
   sort: 'createdAt' | 'dueAt' | 'orderNumber';
   order: 'asc' | 'desc';
 }
 
 export function orderWhere(
   auth: AuthContext,
-  q: Omit<OrderListQuery, 'page' | 'pageSize' | 'sort' | 'order'>,
+  q: Omit<OrderListQuery, 'page' | 'pageSize' | 'sort' | 'order' | 'dueOn'>,
+  dueRange?: { gte: Date; lt: Date },
 ) {
   const statuses = new Set<OrderStatus>(q.status ?? []);
   if (q.lane) {
     const lane = ORDER_LANES.find((l) => l.key === q.lane)!;
     for (const s of lane.statuses) statuses.add(s);
   }
-  const where: Prisma.LaundryOrderWhereInput = {
-    ...branchScope(auth),
-    ...(statuses.size ? { status: { in: [...statuses] } } : {}),
-    ...(q.customerId ? { customerId: q.customerId } : {}),
-    ...(q.branchId ? { branchId: q.branchId } : {}),
-    ...(q.from || q.to
-      ? {
-          createdAt: {
-            ...(q.from ? { gte: new Date(q.from) } : {}),
-            ...(q.to ? { lte: new Date(q.to) } : {}),
-          },
-        }
-      : {}),
-    ...(q.overdue ? { dueAt: { lt: new Date() }, status: { in: [...OPEN_STATUSES] } } : {}),
-    ...(q.uninvoiced ? { invoiceId: null, status: { in: ['DELIVERED', 'COMPLETED'] } } : {}),
-    ...(q.search
-      ? {
-          OR: [
-            { orderNumber: { contains: q.search } },
-            { customerReference: { contains: q.search } },
-            { customer: { name: { contains: q.search } } },
-            { customer: { code: { contains: q.search } } },
-          ],
-        }
-      : {}),
-  };
+  // Each filter is its own AND term, so filters that touch the same column (status, dueAt)
+  // narrow each other instead of overwriting one another.
+  const and: Prisma.LaundryOrderWhereInput[] = [branchScope(auth)];
+  if (statuses.size) and.push({ status: { in: [...statuses] } });
+  if (q.customerId) and.push({ customerId: q.customerId });
+  if (q.branchId) and.push({ branchId: q.branchId });
+  if (q.from || q.to)
+    and.push({
+      createdAt: {
+        ...(q.from ? { gte: new Date(q.from) } : {}),
+        ...(q.to ? { lte: new Date(q.to) } : {}),
+      },
+    });
+  if (q.overdue) and.push({ dueAt: { lt: new Date() }, status: { in: [...OPEN_STATUSES] } });
+  if (dueRange) and.push({ dueAt: dueRange, status: { in: [...OPEN_STATUSES] } });
+  if (q.uninvoiced) and.push({ invoiceId: null, status: { in: ['DELIVERED', 'COMPLETED'] } });
+  if (q.notOnRun)
+    and.push({
+      stops: {
+        none: { status: 'PENDING', run: { status: { in: ['PLANNED', 'IN_PROGRESS'] } } },
+      },
+    });
+  if (q.search)
+    and.push({
+      OR: [
+        { orderNumber: { contains: q.search } },
+        { customerReference: { contains: q.search } },
+        { customer: { name: { contains: q.search } } },
+        { customer: { code: { contains: q.search } } },
+      ],
+    });
+  const where: Prisma.LaundryOrderWhereInput = { AND: and };
   return where;
 }
 
+/** Start and end of a calendar day in the workspace timezone. */
+async function dayRange(auth: AuthContext, day: string) {
+  const s = await auth.db.tenantSettings.findFirst({ where: {}, select: { timezone: true } });
+  const tz = s?.timezone ?? 'Africa/Dar_es_Salaam';
+  return {
+    gte: zonedMidnight(day, tz),
+    lt: zonedMidnight(formatDateOnly(addDays(parseDateOnly(day), 1)), tz),
+  };
+}
+
 export async function listOrders(auth: AuthContext, q: OrderListQuery) {
-  const where = orderWhere(auth, q);
+  const where = orderWhere(auth, q, q.dueOn ? await dayRange(auth, q.dueOn) : undefined);
   const orderBy: Prisma.LaundryOrderOrderByWithRelationInput[] =
     q.sort === 'dueAt'
       ? [{ dueAt: { sort: q.order, nulls: 'last' } }, { createdAt: 'desc' }]

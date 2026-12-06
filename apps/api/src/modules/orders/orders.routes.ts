@@ -8,6 +8,7 @@ import {
   discrepancyResolveSchema,
   orderCancelSchema,
   orderCreateSchema,
+  dateOnlySchema,
   orderDetailDto,
   orderHoldSchema,
   orderItemsReplaceSchema,
@@ -57,6 +58,8 @@ const filters = z.object({
   to: z.iso.datetime({ offset: true }).optional(),
   overdue: boolFlag,
   uninvoiced: boolFlag,
+  dueOn: dateOnlySchema.optional(),
+  notOnRun: boolFlag,
   sort: z.enum(['createdAt', 'dueAt', 'orderNumber']).default('createdAt'),
   order: sortOrder,
 });

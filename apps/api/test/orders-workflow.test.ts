@@ -207,13 +207,11 @@ describe('holds, cancellation and item changes', () => {
       .send({ checkpoint: 'RECEIVED', counts: countsFor(o, [10, 10]), reason: 'Recount' });
     expect(denied.status).toBe(403);
     o = expectStatus(
-      await owner
-        .auth(api().put(`/api/v1/orders/${o.id}/counts`))
-        .send({
-          checkpoint: 'RECEIVED',
-          counts: countsFor(o, [10, 10]),
-          reason: 'Recount found the sheets',
-        }),
+      await owner.auth(api().put(`/api/v1/orders/${o.id}/counts`)).send({
+        checkpoint: 'RECEIVED',
+        counts: countsFor(o, [10, 10]),
+        reason: 'Recount found the sheets',
+      }),
       200,
     );
     expect(o.openDiscrepancies).toBe(0);
@@ -244,5 +242,40 @@ describe('holds, cancellation and item changes', () => {
       .auth(api().post(`/api/v1/orders/${o.id}/transition`))
       .send({ to: 'COMPLETED', version: r.version });
     expect(denied.status).toBe(403);
+  });
+});
+
+describe('list filters', () => {
+  it('combines status with overdue, and filters by due day and run assignment', async () => {
+    const o = await createOrder(owner, f, t.branch.id, { sheets: 1, towels: 1 });
+    const past = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    expectStatus(
+      await owner
+        .auth(api().patch(`/api/v1/orders/${o.id}`))
+        .send({ version: o.version, dueAt: past }),
+      200,
+    );
+    const ids = async (qs: string) =>
+      expectStatus(await owner.auth(api().get(`/api/v1/orders?pageSize=100&${qs}`)), 200).data.map(
+        (r: any) => r.id,
+      );
+    expect(await ids('overdue=true&status=SCHEDULED_COLLECTION')).toContain(o.id);
+    // The status filter still applies when combined with overdue.
+    expect(await ids('overdue=true&status=WASHING')).not.toContain(o.id);
+    expect(await ids(`dueOn=${past.slice(0, 10)}`)).toContain(o.id);
+    expect(await ids(`dueOn=${new Date().toISOString().slice(0, 10)}`)).not.toContain(o.id);
+
+    expect(await ids('notOnRun=true&status=SCHEDULED_COLLECTION')).toContain(o.id);
+    const driver = await createUser(t.tenant.id, 'driver');
+    expectStatus(
+      await owner.auth(api().post('/api/v1/runs')).send({
+        branchId: t.branch.id,
+        scheduledDate: new Date().toISOString().slice(0, 10),
+        driverId: driver.id,
+        stops: [{ orderId: o.id, type: 'COLLECTION' }],
+      }),
+      201,
+    );
+    expect(await ids('notOnRun=true&status=SCHEDULED_COLLECTION')).not.toContain(o.id);
   });
 });

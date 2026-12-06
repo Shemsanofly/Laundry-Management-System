@@ -23153,6 +23153,15 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "minLength": 1,
               "maxLength": 40
             },
@@ -23958,6 +23967,15 @@
           }
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          },
           {
             "schema": {
               "type": "string",
@@ -31688,6 +31706,27 @@
           {
             "schema": {
               "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "dueOn",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "notOnRun",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": [
                 "createdAt",
                 "dueAt",
@@ -33658,6 +33697,27 @@
             },
             "required": false,
             "name": "uninvoiced",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "dueOn",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "notOnRun",
             "in": "query"
           },
           {

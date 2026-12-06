@@ -329,3 +329,24 @@ describe('driver assignment', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('finance input rules', () => {
+  it('refuses a future issue date and finds payments by receipt or reference', async () => {
+    const future = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    const res = await owner
+      .auth(api().post(`/api/v1/invoices/${draftInvoiceId}/issue`))
+      .send({ issueDate: future });
+    expect(res.status).toBe(400);
+    const payment = expectStatus(await owner.auth(api().get(`/api/v1/payments/${paymentId}`)), 200);
+    const found = expectStatus(
+      await owner.auth(api().get(`/api/v1/payments?search=${payment.receiptNumber}`)),
+      200,
+    );
+    expect(found.data.map((p: any) => p.id)).toEqual([paymentId]);
+    const none = expectStatus(
+      await owner.auth(api().get('/api/v1/payments?search=NO-SUCH-REF')),
+      200,
+    );
+    expect(none.data).toEqual([]);
+  });
+});

@@ -6,7 +6,13 @@ import {
 import { Prisma, type InvoiceStatus } from '@prisma/client';
 import type { z } from 'zod';
 import { auditByUser } from '../../lib/audit.js';
-import { addDays, dateOnlyOrNull, formatDateOnly, parseDateOnly } from '../../lib/dates.js';
+import {
+  addDays,
+  dateOnlyOrNull,
+  formatDateOnly,
+  localDate,
+  parseDateOnly,
+} from '../../lib/dates.js';
 import { AppError, badRequest, conflict, notFound } from '../../lib/errors.js';
 import { dec, money, round2, sum, ZERO } from '../../lib/money.js';
 import { nextDocumentNumber } from '../../lib/numbering.js';
@@ -316,7 +322,11 @@ export async function issueInvoice(
     throw conflict('This invoice has already been issued', 'INVOICE_ISSUED');
   const customer = await auth.db.customer.findFirstOrThrow({ where: { id: inv.customerId } });
   const settings = await auth.db.tenantSettings.findFirst({ where: {} });
-  const issueDate = input.issueDate ? parseDateOnly(input.issueDate) : today();
+  // "Today" is the workspace's calendar day, not the server's (UTC) one.
+  const localToday = localDate(new Date(), settings?.timezone ?? 'Africa/Dar_es_Salaam');
+  if (input.issueDate && input.issueDate > localToday)
+    throw badRequest('The issue date cannot be in the future');
+  const issueDate = parseDateOnly(input.issueDate ?? localToday);
   const effects = await auth.db.$transaction(async (tx) => {
     const invoiceNumber = await nextDocumentNumber(
       tx,
@@ -431,6 +441,7 @@ export async function listPayments(
   q: {
     page: number;
     pageSize: number;
+    search?: string;
     customerId?: string;
     method?: PaymentRow['method'];
     status?: PaymentRow['status'];
@@ -439,6 +450,15 @@ export async function listPayments(
   },
 ) {
   const where: Prisma.PaymentWhereInput = {
+    ...(q.search
+      ? {
+          OR: [
+            { receiptNumber: { contains: q.search } },
+            { reference: { contains: q.search } },
+            { customer: { name: { contains: q.search } } },
+          ],
+        }
+      : {}),
     ...(q.customerId ? { customerId: q.customerId } : {}),
     ...(q.method ? { method: q.method } : {}),
     ...(q.status ? { status: q.status } : {}),

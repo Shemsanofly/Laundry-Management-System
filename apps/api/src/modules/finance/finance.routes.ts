@@ -168,6 +168,7 @@ export const invoicesRouter = new ApiRouter('/invoices', 'Invoicing')
   });
 
 const paymentFilters = z.object({
+  search: searchQuery,
   customerId: z.string().min(1).max(40).optional(),
   method: z.enum(PAYMENT_METHODS).optional(),
   status: z.enum(['RECORDED', 'VOID']).optional(),
