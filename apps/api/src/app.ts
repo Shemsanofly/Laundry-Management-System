@@ -21,6 +21,13 @@ import { rolesRouter } from './modules/roles/roles.routes.js';
 import { searchRouter } from './modules/search/search.routes.js';
 import { tenantRouter } from './modules/tenant/tenant.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
+import { linenCategoriesRouter, servicesRouter } from './modules/catalog/catalog.routes.js';
+import { contractsRouter, customersRouter } from './modules/customers/customers.routes.js';
+import { invoicesRouter, paymentsRouter } from './modules/finance/finance.routes.js';
+import { runsRouter, vehiclesRouter } from './modules/logistics/logistics.routes.js';
+import { discrepanciesRouter, ordersRouter } from './modules/orders/orders.routes.js';
+import { priceListsRouter } from './modules/pricing/pricing.routes.js';
+import { dashboardRouter, reportsRouter } from './modules/reports/reports.routes.js';
 import { generateOpenApiDocument } from './openapi/registry.js';
 
 const modules: ApiRouter[] = [
@@ -34,6 +41,19 @@ const modules: ApiRouter[] = [
   notificationsRouter,
   searchRouter,
   filesRouter,
+  servicesRouter,
+  linenCategoriesRouter,
+  priceListsRouter,
+  customersRouter,
+  contractsRouter,
+  ordersRouter,
+  discrepanciesRouter,
+  vehiclesRouter,
+  runsRouter,
+  invoicesRouter,
+  paymentsRouter,
+  dashboardRouter,
+  reportsRouter,
 ];
 
 export function createApp(): Express {

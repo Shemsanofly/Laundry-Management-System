@@ -22,7 +22,8 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
   handler: async ({ auth, query }) => {
     const q = query.q;
     const can = (p: Parameters<typeof auth.permissions.has>[0]) => auth.permissions.has(p);
-    const [users, branches, roles] = await Promise.all([
+    const branchScope = auth.allBranches ? {} : { branchId: { in: auth.branchIds } };
+    const [users, branches, roles, customers, orders, invoices] = await Promise.all([
       can('users.view')
         ? auth.db.user.findMany({
             where: {
@@ -53,6 +54,45 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
             take: 6,
           })
         : [],
+      can('customers.view')
+        ? auth.db.customer.findMany({
+            where: {
+              OR: [
+                { name: { contains: q } },
+                { code: { contains: q } },
+                { email: { contains: q } },
+              ],
+            },
+            select: { id: true, name: true, code: true },
+            take: 6,
+          })
+        : [],
+      can('orders.view')
+        ? auth.db.laundryOrder.findMany({
+            where: {
+              ...branchScope,
+              OR: [
+                { orderNumber: { contains: q } },
+                { customerReference: { contains: q } },
+                { customer: { name: { contains: q } } },
+              ],
+            },
+            select: { id: true, orderNumber: true, customer: { select: { name: true } } },
+            orderBy: { createdAt: 'desc' },
+            take: 6,
+          })
+        : [],
+      can('invoices.view')
+        ? auth.db.invoice.findMany({
+            where: {
+              ...branchScope,
+              OR: [{ invoiceNumber: { contains: q } }, { customer: { name: { contains: q } } }],
+            },
+            select: { id: true, invoiceNumber: true, customer: { select: { name: true } } },
+            orderBy: { createdAt: 'desc' },
+            take: 6,
+          })
+        : [],
     ]);
     return {
       results: [
@@ -69,6 +109,27 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
           subtitle: b.code,
           type: 'branch',
           url: `/branches?branch=${b.id}`,
+        })),
+        ...customers.map((c) => ({
+          id: c.id,
+          title: c.name,
+          subtitle: c.code,
+          type: 'customer',
+          url: `/customers/${c.id}`,
+        })),
+        ...orders.map((o) => ({
+          id: o.id,
+          title: o.orderNumber,
+          subtitle: o.customer.name,
+          type: 'order',
+          url: `/orders/${o.id}`,
+        })),
+        ...invoices.map((i) => ({
+          id: i.id,
+          title: i.invoiceNumber ?? 'Draft invoice',
+          subtitle: i.customer.name,
+          type: 'invoice',
+          url: `/invoices/${i.id}`,
         })),
         ...roles.map((r) => ({
           id: r.id,

@@ -36,6 +36,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // Integration tests read untyped JSON response bodies; production code keeps the rule.
+    files: ['apps/api/test/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },

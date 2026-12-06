@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { csvCell } from '../../lib/csv.js';
 import { ApiRouter } from '../../lib/api-router.js';
 import { recordAudit } from '../../lib/audit.js';
 import { pageArgs, paginated, paginatedSchema, paginationQuery } from '../../lib/pagination.js';
@@ -75,17 +76,7 @@ async function query(
   };
 }
 
-/** Neutralises spreadsheet formula injection and quotes CSV cells. */
-export function csvCell(value: unknown): string {
-  let s =
-    value === null || value === undefined
-      ? ''
-      : typeof value === 'string'
-        ? value
-        : JSON.stringify(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
-}
+export { csvCell };
 
 const EXPORT_LIMIT = 10_000;
 

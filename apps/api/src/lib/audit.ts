@@ -87,3 +87,24 @@ export async function recordAudit(db: AuditWriter, entry: AuditEntry): Promise<v
     },
   });
 }
+
+/** Shorthand for an audit entry written by the signed-in user. */
+export function auditByUser(
+  db: AuditWriter,
+  auth: { tenantId: string; userId: string },
+  meta: RequestMeta,
+  action: string,
+  entityType: string,
+  entityId: string,
+  changes?: Record<string, unknown> | null,
+): Promise<void> {
+  return recordAudit(db, {
+    tenantId: auth.tenantId,
+    actor: { type: 'USER', userId: auth.userId },
+    action,
+    entityType,
+    entityId,
+    changes: changes ?? null,
+    meta,
+  });
+}
