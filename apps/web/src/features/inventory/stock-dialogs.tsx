@@ -40,6 +40,7 @@ import { showApiError } from '@/lib/form-errors';
 import { BranchSelect, ItemCombobox, type ItemRef } from './common';
 import { decimalOrNull, useInventoryFormat } from './format';
 import { invalidateStock, useBranchOptions } from './queries';
+import { localizeMessage } from '@/lib/messages';
 
 export type StockAction = 'opening' | 'adjustment' | 'consumption' | 'transfer';
 
@@ -476,16 +477,20 @@ function StockLinesEditor<T extends LineValues>({
               </Button>
               {(rowErr?.itemId || rowErr?.quantity || rowErr?.message) && (
                 <p className="text-destructive text-xs sm:col-span-3">
-                  {rowErr.itemId?.message ?? rowErr.quantity?.message ?? rowErr.message}
+                  {localizeMessage(
+                    rowErr.itemId?.message ?? rowErr.quantity?.message ?? rowErr.message ?? '',
+                  )}
                 </p>
               )}
             </li>
           );
         })}
       </ul>
-      {errs.items?.message && <p className="text-destructive text-xs">{errs.items.message}</p>}
+      {errs.items?.message && (
+        <p className="text-destructive text-xs">{localizeMessage(errs.items.message)}</p>
+      )}
       {errs.items?.root?.message && (
-        <p className="text-destructive text-xs">{errs.items.root.message}</p>
+        <p className="text-destructive text-xs">{localizeMessage(errs.items.root.message)}</p>
       )}
       <div>
         <Button

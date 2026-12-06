@@ -289,11 +289,15 @@ export async function createInspection(
     await notifyUsers({
       tenantId: auth.tenantId,
       userIds: recipients.filter((id) => id !== auth.userId),
-      type: 'linen.discrepancy',
+      type: 'quality.defects',
       severity: 'warning',
       title: `Defects found on ${order.orderNumber}`,
       body: `${input.defects.reduce((n, d) => n + d.quantity, 0)} damaged or stained piece(s) recorded at quality control.`,
       link: `/orders/${order.id}`,
+      params: {
+        order: order.orderNumber,
+        count: input.defects.reduce((n, d) => n + d.quantity, 0),
+      },
     });
   }
   if (input.result === 'PASSED' && !releaseNow) {
@@ -306,6 +310,7 @@ export async function createInspection(
       title: `${order.orderNumber} passed inspection`,
       body: 'Approve the inspection to release the order to packing.',
       link: `/production/quality/${inspection.id}`,
+      params: { order: order.orderNumber },
     });
   }
   return getInspection(auth, inspection.id);

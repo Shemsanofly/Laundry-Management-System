@@ -28,6 +28,7 @@ import {
   performTransition,
   publishOrderEffects,
 } from '../orders/orders.service.js';
+import { portalChanged, publishPortalInvoice } from '../portal/portal-events.js';
 
 const ref = { select: { id: true, code: true, name: true } } as const;
 const OPEN: InvoiceStatus[] = ['ISSUED', 'PARTIALLY_PAID'];
@@ -368,6 +369,7 @@ export async function issueInvoice(
     return out;
   });
   for (const e of effects) await publishOrderEffects(auth, e);
+  await publishPortalInvoice(auth.tenantId, id, 'issued');
   return getInvoice(auth, id);
 }
 
@@ -399,6 +401,7 @@ export async function voidInvoice(
       reason,
     });
   });
+  await publishPortalInvoice(auth.tenantId, id, 'changed');
   return getInvoice(auth, id);
 }
 
@@ -611,6 +614,7 @@ export async function recordPayment(
       });
       return p;
     });
+    portalChanged(auth.tenantId, payment.customerId, 'payment', payment.id);
     return getPayment(auth, payment.id);
   } catch (err) {
     if (isUniqueViolation(err, 'idempotencyKey')) {
@@ -675,6 +679,7 @@ export async function voidPayment(
       reason,
     });
   });
+  portalChanged(auth.tenantId, p.customerId, 'payment', id);
   return getPayment(auth, id);
 }
 

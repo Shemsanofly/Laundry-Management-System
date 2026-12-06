@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
 import sw from './locales/sw.json';
+import { installZodMessages } from './zod-errors';
 
 export const LANGUAGE_KEY = 'lf.locale';
 export const LANGUAGES = [
@@ -24,6 +25,8 @@ void i18n.use(initReactI18next).init({
 });
 
 document.documentElement.lang = i18n.language;
+// Generic validation messages follow the UI language (the error map reads it at validation time).
+installZodMessages(i18n);
 
 export async function setLanguage(code: 'en' | 'sw') {
   localStorage.setItem(LANGUAGE_KEY, code);

@@ -69,6 +69,12 @@ export async function sendMaintenanceReminders(now = new Date()): Promise<number
         : `Scheduled maintenance is due on ${due}.`,
       link,
       data: { machineId: m.id, dueDate: due, reminderKey: key },
+      params: {
+        machine: m.name,
+        code: m.code,
+        date: due,
+        ...(overdue ? { context: 'overdue' } : {}),
+      },
     });
     sent += 1;
   }

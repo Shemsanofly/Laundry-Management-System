@@ -12,6 +12,8 @@ const notificationDto = z.object({
   title: z.string(),
   body: z.string().nullable(),
   link: z.string().nullable(),
+  /** Values for the localized text: `notificationTypes.<type>.title|body`. */
+  params: z.record(z.string(), z.union([z.string(), z.number()])),
   readAt: z.string().nullable(),
   createdAt: z.string(),
 });

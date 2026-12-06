@@ -1,7 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { stopCompleteSchema, type RunDetailDto, type RunStopDto } from '@linenflow/shared';
+import {
+  SIGNATURE_MAX_BYTES,
+  stopCompleteSchema,
+  type RunDetailDto,
+  type RunStopDto,
+} from '@linenflow/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2Icon, XCircleIcon } from 'lucide-react';
+import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -20,11 +26,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/features/auth/auth-context';
+import { useAuth, useSession } from '@/features/auth/auth-context';
+import { submitFieldAction } from '@/features/offline/sync';
 import { invalidateOperations, opsKeys } from '@/features/ops/queries';
-import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import { cn } from '@/lib/utils';
+import { dataUrlBytes } from './images';
+import { PhotoCapture } from './photo-capture';
+import { SignaturePad } from './signature-pad';
 import { baselineCount, previousCount } from './utils';
 
 type FormValues = z.input<typeof stopCompleteSchema>;
@@ -70,6 +79,10 @@ function CompleteStopForm({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { can } = useAuth();
+  const { user, tenant } = useSession();
+  const [signature, setSignature] = React.useState<string | null>(null);
+  const [signatureError, setSignatureError] = React.useState<string | undefined>();
+  const [photos, setPhotos] = React.useState<string[]>([]);
   // Counting linen needs linen tracking rights; without them a stop can only be reported failed.
   const canCount = can('linen_tracking.create');
   const form = useForm<FormValues>({
@@ -84,18 +97,51 @@ function CompleteStopForm({
   const succeeded = outcome === 'COMPLETED';
 
   const complete = useMutation({
-    mutationFn: (values: FormValues) =>
-      api<RunDetailDto>(`/runs/${runId}/stops/${stop.id}/complete`, {
-        method: 'POST',
-        body: succeeded
-          ? { ...values, failureReason: null }
-          : {
-              outcome: 'FAILED',
-              failureReason: values.failureReason,
-              notes: values.notes,
-            },
-      }),
-    onSuccess: (run) => {
+    mutationFn: (values: FormValues) => {
+      // Device time: a stop recorded offline keeps the time it happened, not the time it synced.
+      const capturedAt = new Date().toISOString();
+      const body = succeeded
+        ? {
+            ...values,
+            failureReason: null,
+            signature: signature ?? undefined,
+            photos: photos.length ? photos : undefined,
+            capturedAt,
+          }
+        : {
+            outcome: 'FAILED' as const,
+            failureReason: values.failureReason,
+            notes: values.notes,
+            capturedAt,
+          };
+      return submitFieldAction<RunDetailDto>(
+        { userId: user.id, tenantId: tenant.id },
+        {
+          kind: 'stop.complete',
+          method: 'POST',
+          url: `/runs/${runId}/stops/${stop.id}/complete`,
+          body,
+          label: {
+            key: succeeded
+              ? isDelivery
+                ? 'offline.kind.delivery'
+                : 'offline.kind.collection'
+              : 'offline.kind.stopFailed',
+            params: { customer: stop.order.customer.name, order: stop.order.orderNumber },
+          },
+          entity: { type: 'run', id: runId, runId, stopId: stop.id },
+        },
+      );
+    },
+    onSuccess: (result) => {
+      if (result.queued) {
+        toast.success(t('offline.savedOnDevice'), {
+          description: t('offline.savedOnDeviceHint'),
+        });
+        onClose();
+        return;
+      }
+      const run = result.data;
       qc.setQueryData(opsKeys.run(runId), run);
       invalidateOperations(qc);
       toast.success(
@@ -110,11 +156,19 @@ function CompleteStopForm({
   });
 
   const submit = form.handleSubmit((values) => {
+    let ok = true;
     if (values.outcome === 'COMPLETED' && isDelivery && !values.recipientName?.trim()) {
       form.setError('recipientName', { message: t('logistics.complete.recipientRequired') });
-      return;
+      ok = false;
     }
-    complete.mutate(values);
+    if (values.outcome === 'COMPLETED' && isDelivery && !signature) {
+      setSignatureError(t('logistics.signature.required'));
+      ok = false;
+    } else if (signature && dataUrlBytes(signature) > SIGNATURE_MAX_BYTES) {
+      setSignatureError(t('logistics.signature.tooLarge'));
+      ok = false;
+    }
+    if (ok) complete.mutate(values);
   });
 
   const differs = stop.order.items.some(
@@ -258,6 +312,40 @@ function CompleteStopForm({
                 </div>
               </>
             )}
+
+            <Field
+              label={
+                isDelivery
+                  ? t('logistics.signature.labelDelivery')
+                  : t('logistics.signature.labelCollection')
+              }
+              htmlFor="stop-signature"
+              error={signatureError}
+              hint={
+                isDelivery
+                  ? t('logistics.signature.hintDelivery')
+                  : t('logistics.signature.hintCollection')
+              }
+              required={isDelivery}
+            >
+              {(control) => (
+                <SignaturePad
+                  id={control.id}
+                  invalid={control['aria-invalid']}
+                  describedBy={control['aria-describedby']}
+                  onChange={(value) => {
+                    setSignature(value);
+                    if (value) setSignatureError(undefined);
+                  }}
+                />
+              )}
+            </Field>
+
+            <div className="grid gap-1.5">
+              <span className="text-sm font-medium">{t('logistics.photos.label')}</span>
+              <p className="text-muted-foreground text-xs">{t('logistics.photos.hint')}</p>
+              <PhotoCapture photos={photos} onChange={setPhotos} />
+            </div>
           </>
         ) : (
           <Field

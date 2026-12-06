@@ -23,9 +23,21 @@ export function RequireAuth() {
       <Navigate to={next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`} replace />
     );
   }
-  // Customer-portal accounts get the portal (Phase 4), never the back office.
-  if (session?.user.role.audience === 'CUSTOMER')
-    return <Navigate to="/portal-unavailable" replace />;
+  // Customer-portal accounts get the portal, never the back office.
+  if (session?.user.role.audience === 'CUSTOMER') return <Navigate to="/portal" replace />;
+  return <Outlet />;
+}
+
+/** The customer portal: portal accounts only. Staff are sent back to the back office. */
+export function RequireCustomer() {
+  const { status, session } = useAuth();
+  const location = useLocation();
+  if (status === 'loading') return <FullPageLoader />;
+  if (status === 'anonymous') {
+    const next = location.pathname + location.search;
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
+  }
+  if (session?.user.role.audience !== 'CUSTOMER') return <Navigate to="/" replace />;
   return <Outlet />;
 }
 

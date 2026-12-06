@@ -33,6 +33,7 @@ import {
   type SupplierRef,
 } from './common';
 import { invKeys, useBranchOptions } from './queries';
+import { localizeMessage } from '@/lib/messages';
 
 type FormValues = z.input<typeof purchaseOrderInputSchema>;
 
@@ -314,10 +315,13 @@ function PurchaseOrderForm({
                   </Button>
                   {(rowErr?.itemId || rowErr?.quantity || rowErr?.unitCost || rowErr?.message) && (
                     <p className="text-destructive text-xs sm:col-span-5">
-                      {rowErr.itemId?.message ??
-                        rowErr.quantity?.message ??
-                        rowErr.unitCost?.message ??
-                        rowErr.message}
+                      {localizeMessage(
+                        rowErr.itemId?.message ??
+                          rowErr.quantity?.message ??
+                          rowErr.unitCost?.message ??
+                          rowErr.message ??
+                          '',
+                      )}
                     </p>
                   )}
                 </li>
@@ -325,10 +329,10 @@ function PurchaseOrderForm({
             })}
           </ul>
           {errors.lines?.message && (
-            <p className="text-destructive text-xs">{errors.lines.message}</p>
+            <p className="text-destructive text-xs">{localizeMessage(errors.lines.message)}</p>
           )}
           {errors.lines?.root?.message && (
-            <p className="text-destructive text-xs">{errors.lines.root.message}</p>
+            <p className="text-destructive text-xs">{localizeMessage(errors.lines.root.message)}</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
             <Button

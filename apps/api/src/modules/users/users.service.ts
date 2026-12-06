@@ -46,7 +46,8 @@ function branchScope(auth: AuthContext): Prisma.UserWhereInput {
 
 async function loadUser(auth: AuthContext, id: string): Promise<UserRow> {
   const user = await auth.db.user.findFirst({
-    where: { id, deletedAt: null, ...branchScope(auth) },
+    // Portal accounts are managed from the customer's profile, never from here.
+    where: { id, deletedAt: null, role: { audience: 'STAFF' }, ...branchScope(auth) },
     include: userInclude,
   });
   if (!user) throw notFound('User');
@@ -128,6 +129,7 @@ async function revokeAllSessions(auth: AuthContext, userId: string, reason: stri
 export async function listUsers(auth: AuthContext, q: z.output<typeof listUsersQuery>) {
   const where: Prisma.UserWhereInput = {
     deletedAt: null,
+    role: { audience: 'STAFF' },
     ...branchScope(auth),
     ...(q.status ? { status: q.status } : {}),
     ...(q.roleId ? { roleId: q.roleId } : {}),
@@ -287,6 +289,7 @@ export async function updateUser(
       type: 'account.role_changed',
       title: 'Your role was changed',
       body: `You are now assigned the ${newRole.name} role.`,
+      params: { role: newRole.name },
     });
   } else if (branchIds !== undefined) {
     realtime.toUser(id, 'session:changed', { reason: 'branches_changed' });

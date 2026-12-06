@@ -11,6 +11,7 @@ import {
 } from '@linenflow/shared';
 import { z } from 'zod';
 import { ApiRouter } from '../../lib/api-router.js';
+import { idempotent } from '../../lib/idempotency.js';
 import { requestMeta } from '../../lib/request-meta.js';
 import { idParams } from '../auth/auth.schemas.js';
 import * as logistics from './logistics.service.js';
@@ -128,6 +129,7 @@ export const runsRouter = new ApiRouter('/runs', 'Logistics')
     anyPermission: ['logistics.edit', 'logistics.view_assigned'],
     params: idParams,
     response: runDetailDto,
+    middleware: [idempotent()],
     handler: ({ req, auth, params }) => logistics.startRun(auth, params.id, requestMeta(req)),
   })
   .route({
@@ -140,6 +142,7 @@ export const runsRouter = new ApiRouter('/runs', 'Logistics')
     params: stopParams,
     body: stopCompleteSchema,
     response: runDetailDto,
+    middleware: [idempotent()],
     handler: ({ req, auth, params, body }) =>
       logistics.completeStop(auth, params.id, params.stopId, body, requestMeta(req)),
   })
@@ -160,6 +163,7 @@ export const runsRouter = new ApiRouter('/runs', 'Logistics')
     anyPermission: ['logistics.edit', 'logistics.view_assigned'],
     params: idParams,
     response: runDetailDto,
+    middleware: [idempotent()],
     handler: ({ req, auth, params }) => logistics.finishRun(auth, params.id, requestMeta(req)),
   })
   .route({

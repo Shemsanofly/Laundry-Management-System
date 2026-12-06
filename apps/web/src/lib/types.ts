@@ -67,6 +67,8 @@ export interface NotificationDto {
   title: string;
   body: string | null;
   link: string | null;
+  /** Values for the localized text (`notificationTypes.<type>.title|body`). */
+  params?: Record<string, string | number>;
   readAt: string | null;
   createdAt: string;
 }

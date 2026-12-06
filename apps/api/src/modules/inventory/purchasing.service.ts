@@ -653,6 +653,7 @@ export async function receiveGoods(
     body: `${result.receiptNumber} was booked into stock.`,
     link: `/purchase-orders/${id}`,
     data: { purchaseOrderId: id },
+    params: { po: result.po.poNumber, receipt: result.receiptNumber },
   });
   return getPurchaseOrder(auth, id);
 }

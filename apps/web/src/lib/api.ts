@@ -1,4 +1,5 @@
 import type { ApiErrorBody, AuthTokenResponse, MeResponse } from '@linenflow/shared';
+import { localizeApiError, localizeMessage } from './messages';
 
 /**
  * API client.
@@ -106,6 +107,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Return the raw Response (for downloads). */
   raw?: boolean;
+  /** Extra request headers (e.g. `Idempotency-Key` for replayable writes). */
+  headers?: Record<string, string>;
 }
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -127,11 +130,13 @@ async function toApiError(res: Response): Promise<ApiError> {
     /* non-JSON error */
   }
   const e = body.error;
+  const code = e?.code ?? 'HTTP_ERROR';
+  // Shown to people as is (toasts, form fields, error states): in their language.
   return new ApiError(
     res.status,
-    e?.code ?? 'HTTP_ERROR',
-    e?.message ?? `Request failed (${res.status})`,
-    e?.details ?? [],
+    code,
+    localizeApiError(code, e?.message ?? `Request failed (${res.status})`),
+    (e?.details ?? []).map((d) => ({ ...d, message: localizeMessage(d.message) })),
     e?.requestId,
   );
 }
@@ -143,7 +148,7 @@ export async function api<T>(
 ): Promise<T> {
   if (accessToken && accessExpiresAt - Date.now() < 20_000) await refreshSession();
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...options.headers };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   let body: BodyInit | undefined;
   if (options.body instanceof FormData) body = options.body;
@@ -166,7 +171,10 @@ export async function api<T>(
     throw new ApiError(
       0,
       'NETWORK_ERROR',
-      'Cannot reach the server. Check your connection and try again.',
+      localizeApiError(
+        'NETWORK_ERROR',
+        'Cannot reach the server. Check your connection and try again.',
+      ),
     );
   }
 
@@ -214,7 +222,10 @@ export async function authPost<T>(path: string, body?: unknown, withCsrf = false
     throw new ApiError(
       0,
       'NETWORK_ERROR',
-      'Cannot reach the server. Check your connection and try again.',
+      localizeApiError(
+        'NETWORK_ERROR',
+        'Cannot reach the server. Check your connection and try again.',
+      ),
     );
   }
   if (!res.ok) throw await toApiError(res);

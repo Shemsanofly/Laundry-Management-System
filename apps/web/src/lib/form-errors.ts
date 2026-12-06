@@ -1,5 +1,6 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { toast } from 'sonner';
+import i18n from '@/i18n';
 import { ApiError } from './api';
 
 /**
@@ -26,9 +27,11 @@ export function showApiError<T extends FieldValues>(
     if (!mapped)
       toast.error(
         error.message,
-        error.requestId ? { description: `Ref: ${error.requestId.slice(0, 8)}` } : undefined,
+        error.requestId
+          ? { description: i18n.t('errors.reference', { id: error.requestId.slice(0, 8) }) }
+          : undefined,
       );
     return;
   }
-  toast.error('Something went wrong. Please try again.');
+  toast.error(i18n.t('errors.generic'));
 }

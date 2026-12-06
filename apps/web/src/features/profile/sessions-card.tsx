@@ -12,9 +12,12 @@ import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import type { SessionDto } from '@/lib/types';
 
-/** A short, human description of a user agent string (no fingerprinting library needed). */
-export function describeUserAgent(ua: string | null): { label: string; mobile: boolean } {
-  if (!ua) return { label: 'Unknown device', mobile: false };
+/**
+ * A short, human description of a user agent string (no fingerprinting library needed).
+ * `label` is null when the device cannot be told; product names are not translated.
+ */
+export function describeUserAgent(ua: string | null): { label: string | null; mobile: boolean } {
+  if (!ua) return { label: null, mobile: false };
   const mobile = /Mobi|Android|iPhone|iPad/i.test(ua);
   const browser = /Edg\//.test(ua)
     ? 'Edge'
@@ -26,7 +29,7 @@ export function describeUserAgent(ua: string | null): { label: string; mobile: b
           ? 'Firefox'
           : /Safari\//.test(ua)
             ? 'Safari'
-            : 'Browser';
+            : null;
   const os = /Windows/.test(ua)
     ? 'Windows'
     : /Android/.test(ua)
@@ -38,6 +41,7 @@ export function describeUserAgent(ua: string | null): { label: string; mobile: b
           : /Linux/.test(ua)
             ? 'Linux'
             : '';
+  if (!browser) return { label: os || null, mobile };
   return { label: os ? `${browser} · ${os}` : browser, mobile };
 }
 
@@ -76,7 +80,7 @@ export function SessionsCard() {
                   <Icon className="text-muted-foreground size-5" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-sm font-medium">
-                      {d.label}
+                      {d.label ?? t('profile.sessions.unknownDevice')}
                       {s.current && (
                         <Badge variant="success">{t('profile.sessions.current')}</Badge>
                       )}

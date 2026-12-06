@@ -21,6 +21,7 @@ import {
 } from '@linenflow/shared';
 import { z } from 'zod';
 import { ApiRouter } from '../../lib/api-router.js';
+import { idempotent } from '../../lib/idempotency.js';
 import { auditByUser } from '../../lib/audit.js';
 import { sendCsv } from '../../lib/csv.js';
 import { paginatedSchema, paginationQuery, searchQuery, sortOrder } from '../../lib/pagination.js';
@@ -202,6 +203,7 @@ export const ordersRouter = new ApiRouter('/orders', 'Orders')
     params: idParams,
     body: orderTransitionSchema,
     response: orderDetailDto,
+    middleware: [idempotent()],
     handler: ({ req, auth, params, body }) =>
       orders.transitionOrder(auth, params.id, body, requestMeta(req)),
   })
@@ -247,6 +249,7 @@ export const ordersRouter = new ApiRouter('/orders', 'Orders')
     params: idParams,
     body: countCorrectionSchema,
     response: orderDetailDto,
+    middleware: [idempotent()],
     handler: ({ req, auth, params, body }) =>
       orders.correctCounts(auth, params.id, body, requestMeta(req)),
   })
@@ -259,6 +262,7 @@ export const ordersRouter = new ApiRouter('/orders', 'Orders')
     body: discrepancyCreateSchema,
     response: orderDetailDto,
     status: 201,
+    middleware: [idempotent()],
     handler: ({ req, auth, params, body }) =>
       orders.reportDiscrepancy(auth, params.id, body, requestMeta(req)),
   })

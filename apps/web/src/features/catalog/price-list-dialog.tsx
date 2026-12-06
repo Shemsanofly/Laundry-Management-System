@@ -38,6 +38,7 @@ import { emptyToNull } from '@/features/customers/form-utils';
 import { opsKeys } from '@/features/ops/queries';
 import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
+import { localizeMessage } from '@/lib/messages';
 
 const emptyList: PriceListInput = {
   name: '',
@@ -216,7 +217,7 @@ export function PriceListDialog({
           />
           {errors.isDefault?.message && (
             <p className="text-destructive -mt-2 text-xs sm:col-span-2">
-              {errors.isDefault.message}
+              {localizeMessage(errors.isDefault.message)}
             </p>
           )}
           <ToggleRow

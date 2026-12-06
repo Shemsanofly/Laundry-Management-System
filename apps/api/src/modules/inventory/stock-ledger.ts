@@ -157,6 +157,11 @@ export async function notifyLowStock(auth: AuthContext, alerts: (LowStockAlert |
       body: `${a.quantity} left (reorder level ${a.reorderLevel}).`,
       link: `/inventory?item=${a.itemId}`,
       data: { itemId: a.itemId, branchId: a.branchId },
+      params: {
+        item: a.name,
+        quantity: String(a.quantity),
+        reorderLevel: String(a.reorderLevel),
+      },
     });
   }
 }

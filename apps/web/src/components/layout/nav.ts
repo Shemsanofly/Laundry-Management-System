@@ -16,6 +16,7 @@ import {
   HotelIcon,
   IdCardIcon,
   ReceiptIcon,
+  ScanLineIcon,
   ShoppingCartIcon,
   TimerIcon,
   WalletIcon,
@@ -92,6 +93,13 @@ export const NAV: NavGroup[] = [
         icon: TruckIcon,
         anyOf: ['logistics.view', 'logistics.view_assigned'],
         shortcut: 'G L',
+      },
+      {
+        to: '/scan',
+        labelKey: 'nav.scan',
+        icon: ScanLineIcon,
+        anyOf: ['orders.view', 'logistics.view_assigned', 'production.view'],
+        shortcut: 'G F',
       },
       {
         to: '/discrepancies',

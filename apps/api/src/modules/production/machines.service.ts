@@ -500,6 +500,12 @@ export async function createMaintenance(
         : input.title,
       link: `/production/machines/${machine.id}`,
       data: { machineId: machine.id, maintenanceId: record.id },
+      params: {
+        machine: machine.name,
+        code: machine.code,
+        title: input.title,
+        ...(running ? { batch: running.batchNumber, context: 'running' } : {}),
+      },
     });
   }
   publishProduction(auth, { machineId: machine.id });

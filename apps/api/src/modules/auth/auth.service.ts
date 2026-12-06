@@ -89,6 +89,7 @@ async function registerFailedAttempt(
       severity: 'warning',
       title: 'Your account was temporarily locked',
       body: `Too many failed sign-in attempts. Sign-in is blocked for ${env.LOGIN_LOCKOUT_MINUTES} minutes.`,
+      params: { minutes: env.LOGIN_LOCKOUT_MINUTES },
     });
   }
 }
@@ -451,7 +452,7 @@ export async function resetPassword(
   await notifyUsers({
     tenantId: user.tenantId,
     userIds: [user.id],
-    type: 'security.password_changed',
+    type: 'security.password_reset',
     severity: 'warning',
     title: 'Your password was reset',
     body: 'All other sessions were signed out. If this was not you, contact your administrator.',
@@ -509,6 +510,7 @@ export async function changePassword(
     severity: 'info',
     title: 'Your password was changed',
     body: others.length ? `${others.length} other session(s) were signed out.` : undefined,
+    params: { count: others.length },
   });
 }
 

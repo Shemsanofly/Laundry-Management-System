@@ -29,6 +29,7 @@ import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import { ConflictAlert, EmployeeSelect, ShiftStatusBadge } from './people-bits';
 import { conflictText, daysBetween, peopleKeys } from './queries';
+import { localizeMessage } from '@/lib/messages';
 
 const WALL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -486,7 +487,7 @@ function BulkShiftForm({
           />
           {errors.employeeIds && (
             <p className="text-destructive text-xs" role="alert">
-              {errors.employeeIds.message}
+              {localizeMessage(errors.employeeIds.message)}
             </p>
           )}
         </fieldset>
@@ -525,7 +526,7 @@ function BulkShiftForm({
           />
           {errors.weekdays && (
             <p className="text-destructive mt-1 text-xs" role="alert">
-              {errors.weekdays.message}
+              {localizeMessage(errors.weekdays.message)}
             </p>
           )}
         </fieldset>

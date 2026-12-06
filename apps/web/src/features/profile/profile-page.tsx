@@ -28,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/features/auth/auth-context';
 import { api, updateSessionProfile } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
+import { NotificationPrefsCard } from '@/features/notifications/notification-prefs-card';
 import { SessionsCard } from './sessions-card';
 import { TwoFactorCard } from './two-factor-card';
 
@@ -49,6 +50,7 @@ export function ProfilePage() {
         </TabsList>
         <TabsContent value="account" className="grid max-w-2xl gap-5">
           <AccountCard />
+          <NotificationPrefsCard />
         </TabsContent>
         <TabsContent value="security" className="grid max-w-2xl gap-5">
           <ChangePasswordCard />

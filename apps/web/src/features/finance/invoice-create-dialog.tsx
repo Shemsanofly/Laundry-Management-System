@@ -33,6 +33,7 @@ import { showApiError } from '@/lib/form-errors';
 import type { Paginated } from '@/lib/types';
 import { CustomerPicker, type CustomerRef } from './customer-picker';
 import { fromMinor, minor } from './money';
+import { localizeMessage } from '@/lib/messages';
 
 type FormValues = z.input<typeof invoiceCreateSchema>;
 
@@ -198,7 +199,7 @@ function InvoiceCreateForm({ onCancel }: { onCancel: () => void }) {
               </ul>
             )}
             {errors.orderIds?.message && (
-              <p className="text-destructive text-xs">{errors.orderIds.message}</p>
+              <p className="text-destructive text-xs">{localizeMessage(errors.orderIds.message)}</p>
             )}
             {branches.size > 1 && (
               <p className="text-destructive text-xs" role="alert">

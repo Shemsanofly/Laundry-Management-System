@@ -21,6 +21,7 @@ import {
 import { useFormatters } from '@/hooks/use-formatters';
 import { cn } from '@/lib/utils';
 import { emptyItem, linePrice, type ItemsForm } from './order-items';
+import { localizeMessage } from '@/lib/messages';
 
 /** Editable list of order lines with a live price preview. */
 export function OrderItemsEditor({
@@ -168,16 +169,20 @@ export function OrderItemsEditor({
               </Button>
               {(rowErrors?.qtyExpected || rowErrors?.weightKg) && (
                 <p className="text-destructive text-xs md:col-span-6">
-                  {rowErrors.qtyExpected?.message ?? rowErrors.weightKg?.message}
+                  {localizeMessage(
+                    rowErrors.qtyExpected?.message ?? rowErrors.weightKg?.message ?? '',
+                  )}
                 </p>
               )}
             </li>
           );
         })}
       </ul>
-      {errors?.items?.message && <p className="text-destructive text-xs">{errors.items.message}</p>}
+      {errors?.items?.message && (
+        <p className="text-destructive text-xs">{localizeMessage(errors.items.message)}</p>
+      )}
       {errors?.items?.root?.message && (
-        <p className="text-destructive text-xs">{errors.items.root.message}</p>
+        <p className="text-destructive text-xs">{localizeMessage(errors.items.root.message)}</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <Button

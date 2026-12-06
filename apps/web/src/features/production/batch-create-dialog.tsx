@@ -48,6 +48,7 @@ import {
   type BranchOption,
 } from './queries';
 import { optionalDecimal, showProductionError } from './utils';
+import { localizeMessage } from '@/lib/messages';
 
 const NONE = 'none';
 const QUEUE: Record<BatchStage, 'wash' | 'dry' | 'iron'> = {
@@ -169,7 +170,7 @@ export function BatchCreateDialog({
       for (const issue of parsed.error.issues) {
         const key = issue.path.join('.');
         next[key.startsWith('orders.') && issue.path.length > 2 ? key : String(issue.path[0])] ??=
-          issue.message;
+          localizeMessage(issue.message);
       }
       setErrors(next);
       return;

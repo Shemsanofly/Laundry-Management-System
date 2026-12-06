@@ -1,5 +1,10 @@
-import { RUN_STATUSES, type RunStatus, type RunSummaryDto } from '@linenflow/shared';
-import { useQuery } from '@tanstack/react-query';
+import {
+  RUN_STATUSES,
+  type RunDetailDto,
+  type RunStatus,
+  type RunSummaryDto,
+} from '@linenflow/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   CalendarIcon,
@@ -29,8 +34,10 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, useSession } from '@/features/auth/auth-context';
+import { useSavedCopyTime, withSavedCopy } from '@/features/offline/saved-copy';
 import { RunStatusBadge } from '@/features/ops/badges';
 import { opsKeys, todayInZone, useDrivers } from '@/features/ops/queries';
+import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { PlanRunDialog } from './plan-run-dialog';
@@ -290,14 +297,36 @@ const ACTIVE: RunStatus[] = ['IN_PROGRESS', 'PLANNED'];
 /** Driver view: today's and upcoming runs first, as large cards; recent runs below. */
 function MyRuns() {
   const { t } = useTranslation();
-  const { tenant } = useSession();
+  const { tenant, user } = useSession();
+  const qc = useQueryClient();
+  const f = useFormatters();
   const day = useDayFormatter();
   const today = todayInZone(tenant.settings.timezone);
+  const listKey = [...opsKeys.runs, 'list', 'mine'] as const;
   const query = useQuery({
-    queryKey: [...opsKeys.runs, 'list', 'mine'],
+    queryKey: listKey,
     queryFn: ({ signal }) =>
-      api<{ data: RunSummaryDto[] }>('/runs', { signal }).then((r) => r.data),
+      withSavedCopy(user.id, listKey, () =>
+        api<{ data: RunSummaryDto[] }>('/runs', { signal }).then((r) => r.data),
+      ),
   });
+  const savedCopyAt = useSavedCopyTime(user.id, listKey);
+
+  // Keep today's and upcoming runs on the phone, so they open without a connection.
+  const activeIds = (query.data ?? [])
+    .filter((r) => ACTIVE.includes(r.status))
+    .map((r) => r.id)
+    .join(',');
+  React.useEffect(() => {
+    if (!activeIds || !navigator.onLine) return;
+    for (const runId of activeIds.split(',')) {
+      void qc.prefetchQuery({
+        queryKey: opsKeys.run(runId),
+        queryFn: () =>
+          withSavedCopy(user.id, opsKeys.run(runId), () => api<RunDetailDto>(`/runs/${runId}`)),
+      });
+    }
+  }, [activeIds, qc, user.id]);
 
   const runs = query.data ?? [];
   const active = runs
@@ -348,6 +377,14 @@ function MyRuns() {
   return (
     <>
       <PageHeader title={t('logistics.mine.title')} description={t('logistics.mine.description')} />
+      {savedCopyAt && (
+        <p
+          role="status"
+          className="bg-warning/15 dark:text-warning mb-4 rounded-lg px-4 py-3 text-sm text-[oklch(0.45_0.12_65)]"
+        >
+          {t('offline.savedCopy', { time: f.dateTime(new Date(savedCopyAt)) })}
+        </p>
+      )}
       {query.isError ? (
         <Card>
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />

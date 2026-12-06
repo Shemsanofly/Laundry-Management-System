@@ -6,6 +6,8 @@ import {
   CarIcon,
   CheckCircle2Icon,
   ClipboardCheckIcon,
+  CloudAlertIcon,
+  CloudUploadIcon,
   FlagIcon,
   MapPinIcon,
   NavigationIcon,
@@ -27,7 +29,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/features/auth/auth-context';
+import { useAuth, useSession } from '@/features/auth/auth-context';
+import { useOnline, useOutbox } from '@/features/offline/hooks';
+import { withSavedCopy, useSavedCopyTime } from '@/features/offline/saved-copy';
+import { submitFieldAction } from '@/features/offline/sync';
+import type { OutboxItem } from '@/features/offline/types';
 import { OrderStatusBadge, RunStatusBadge, StopStatusBadge } from '@/features/ops/badges';
 import { invalidateOperations, opsKeys } from '@/features/ops/queries';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -36,6 +42,8 @@ import { showApiError } from '@/lib/form-errors';
 import { cn } from '@/lib/utils';
 import { CompleteStopDialog } from './complete-stop-dialog';
 import { EditRunDialog } from './edit-run-dialog';
+import { applyOutboxToRun } from './offline-run';
+import { StopProof } from './stop-proof';
 import { mapsUrl, useCanOperateRun, useDayFormatter } from './utils';
 
 export function RunDetailPage() {
@@ -43,17 +51,52 @@ export function RunDetailPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { can } = useAuth();
+  const { user, tenant } = useSession();
+  const online = useOnline();
+  const outbox = useOutbox();
   const day = useDayFormatter();
+  const f = useFormatters();
   const { confirm, dialog } = useConfirm();
   const [editOpen, setEditOpen] = React.useState(false);
   const [completing, setCompleting] = React.useState<RunStopDto | null>(null);
 
   const query = useQuery({
     queryKey: opsKeys.run(id),
-    queryFn: ({ signal }) => api<RunDetailDto>(`/runs/${id}`, { signal }),
+    queryFn: ({ signal }) =>
+      withSavedCopy(user.id, opsKeys.run(id), () => api<RunDetailDto>(`/runs/${id}`, { signal })),
   });
-  const run = query.data;
+  const savedCopyAt = useSavedCopyTime(user.id, opsKeys.run(id));
+  // The server's copy with this phone's unsent work applied on top.
+  const overlay = query.data ? applyOutboxToRun(query.data, outbox.items) : null;
+  const run = overlay?.run;
   const canOperate = useCanOperateRun(run);
+
+  const runStep = useMutation({
+    mutationFn: (step: 'start' | 'finish') =>
+      submitFieldAction<RunDetailDto>(
+        { userId: user.id, tenantId: tenant.id },
+        {
+          kind: step === 'start' ? 'run.start' : 'run.finish',
+          method: 'POST',
+          url: `/runs/${id}/${step}`,
+          label: {
+            key: step === 'start' ? 'offline.kind.runStart' : 'offline.kind.runFinish',
+            params: { run: run?.runNumber ?? '' },
+          },
+          entity: { type: 'run', id, runId: id },
+        },
+      ),
+    onSuccess: (result, step) => {
+      if (result.queued) {
+        toast.success(t('offline.savedOnDevice'), { description: t('offline.savedOnDeviceHint') });
+        return;
+      }
+      qc.setQueryData(opsKeys.run(id), result.data);
+      invalidateOperations(qc);
+      toast.success(step === 'start' ? t('logistics.detail.started') : t('logistics.detail.finished'));
+    },
+    onError: (err) => showApiError(err),
+  });
 
   const action = useMutation({
     mutationFn: ({ path, method = 'POST' }: { path: string; method?: 'POST' | 'DELETE' }) =>
@@ -91,10 +134,7 @@ export function RunDetailPage() {
       title: t('logistics.detail.startTitle', { number: run.runNumber }),
       description: t('logistics.detail.startDescription'),
       confirmLabel: t('logistics.detail.start'),
-      onConfirm: () =>
-        action
-          .mutateAsync({ path: '/start' })
-          .then(() => toast.success(t('logistics.detail.started'))),
+      onConfirm: () => runStep.mutateAsync('start'),
     });
   const finish = () =>
     confirm({
@@ -104,10 +144,7 @@ export function RunDetailPage() {
         : t('logistics.detail.finishDescription'),
       destructive: pending > 0,
       confirmLabel: t('logistics.detail.finish'),
-      onConfirm: () =>
-        action
-          .mutateAsync({ path: '/finish' })
-          .then(() => toast.success(t('logistics.detail.finished'))),
+      onConfirm: () => runStep.mutateAsync('finish'),
     });
   const cancel = () =>
     confirm({
@@ -188,6 +225,18 @@ export function RunDetailPage() {
         }
       />
 
+      {savedCopyAt && (
+        <p
+          role="status"
+          className="bg-warning/15 mb-4 rounded-lg px-4 py-3 text-sm text-[oklch(0.45_0.12_65)] dark:text-warning"
+        >
+          {t('offline.savedCopy', { time: f.dateTime(new Date(savedCopyAt)) })}
+        </p>
+      )}
+      {overlay?.runAction && (
+        <QueuedNotice item={overlay.runAction} online={online} className="mb-4" />
+      )}
+
       <Card className="mb-4">
         <CardContent className="grid gap-3">
           <div className="flex items-center justify-between gap-4 text-sm">
@@ -229,6 +278,8 @@ export function RunDetailPage() {
             <StopCard
               key={stop.id}
               stop={stop}
+              queued={overlay?.stops.get(stop.id)}
+              online={online}
               canComplete={run.status === 'IN_PROGRESS' && canOperate && stop.status === 'PENDING'}
               canRemove={isOpen && can('logistics.edit') && stop.status === 'PENDING'}
               onComplete={() => setCompleting(stop)}
@@ -247,14 +298,62 @@ export function RunDetailPage() {
   );
 }
 
+/** Banner for a write saved on this phone: waiting to sync, or refused by the server. */
+function QueuedNotice({
+  item,
+  online,
+  className,
+}: {
+  item: OutboxItem;
+  online: boolean;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const attention = item.status === 'conflict' || item.status === 'failed';
+  return (
+    <div
+      role="status"
+      data-testid="queued-notice"
+      data-status={item.status}
+      className={cn(
+        'flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm',
+        attention ? 'bg-destructive/10 text-destructive' : 'bg-info/10 text-info',
+        className,
+      )}
+    >
+      {attention ? (
+        <CloudAlertIcon className="size-4 shrink-0" />
+      ) : (
+        <CloudUploadIcon className="size-4 shrink-0" />
+      )}
+      <span className="min-w-0 flex-1">
+        {attention
+          ? t('offline.notice.attention', { reason: item.lastError?.message ?? '' })
+          : online
+            ? t('offline.notice.syncing')
+            : t('offline.notice.waiting')}
+      </span>
+      {attention && (
+        <Button asChild size="sm" variant="outline">
+          <Link to="/sync">{t('offline.notice.review')}</Link>
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function StopCard({
   stop,
+  queued,
+  online,
   canComplete,
   canRemove,
   onComplete,
   onRemove,
 }: {
   stop: RunStopDto;
+  queued?: OutboxItem;
+  online: boolean;
   canComplete: boolean;
   canRemove: boolean;
   onComplete: () => void;
@@ -390,6 +489,9 @@ function StopCard({
               )}
             </dl>
           )}
+
+          {queued && <QueuedNotice item={queued} online={online} />}
+          {stop.status !== 'PENDING' && !queued && <StopProof stop={stop} />}
 
           {(canComplete || canRemove) && (
             <div className="flex flex-wrap gap-2">

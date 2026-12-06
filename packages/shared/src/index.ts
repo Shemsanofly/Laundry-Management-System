@@ -10,3 +10,6 @@ export * from './production.js';
 export * from './inventory.js';
 export * from './people.js';
 export * from './costing.js';
+export * from './notifications.js';
+export * from './scanning.js';
+export * from './portal.js';

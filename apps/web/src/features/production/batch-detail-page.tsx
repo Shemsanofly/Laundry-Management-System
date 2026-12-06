@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/features/auth/auth-context';
+import { PrintPdfButton } from '@/features/scanning/print-button';
 import { OrderStatusBadge } from '@/features/ops/badges';
 import { BasisBadge } from '@/features/reports/costing-views';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -131,6 +132,13 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
                 <CheckIcon /> {t('production.batch.complete')}
               </Button>
             )}
+            <PrintPdfButton
+              path={`/batches/${b.id}/label.pdf`}
+              fileName={`${b.batchNumber}.pdf`}
+              size="lg"
+            >
+              {t('scanning.printBatchLabel')}
+            </PrintPdfButton>
             {canConsume && (
               <Button size="lg" variant="outline" onClick={() => setPanel('consume')}>
                 <BeakerIcon /> {t('production.batch.recordChemicals')}

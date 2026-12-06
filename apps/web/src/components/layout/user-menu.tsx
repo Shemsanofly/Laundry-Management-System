@@ -28,7 +28,11 @@ import { useTheme, type Theme } from '@/lib/theme';
 import { initials } from '@/lib/utils';
 import { useChangeLanguage } from '@/features/profile/use-change-language';
 
-export function UserMenu() {
+/** `profileHref`: the profile page (the portal has its own); `subtitle` replaces the role line. */
+export function UserMenu({
+  profileHref = '/profile',
+  subtitle,
+}: { profileHref?: string; subtitle?: string } = {}) {
   const { t, i18n } = useTranslation();
   const { session, logout } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -60,10 +64,10 @@ export function UserMenu() {
         <DropdownMenuLabel className="font-normal">
           <p className="text-foreground truncate text-sm font-medium">{user.name}</p>
           <p className="truncate text-xs">{user.email}</p>
-          <p className="text-primary mt-1 truncate text-xs">{user.role.name}</p>
+          <p className="text-primary mt-1 truncate text-xs">{subtitle ?? user.role.name}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void navigate('/profile')}>
+        <DropdownMenuItem onSelect={() => void navigate(profileHref)}>
           <UserIcon /> {t('nav.profile')}
         </DropdownMenuItem>
         <DropdownMenuSub>

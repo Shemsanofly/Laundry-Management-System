@@ -85,6 +85,12 @@ const RunDetailPage = React.lazy(() =>
 const VehiclesPage = React.lazy(() =>
   import('@/features/logistics/vehicles-page').then((m) => ({ default: m.VehiclesPage })),
 );
+const ScanPage = React.lazy(() =>
+  import('@/features/scanning/scan-page').then((m) => ({ default: m.ScanPage })),
+);
+const SyncPage = React.lazy(() =>
+  import('@/features/offline/sync-page').then((m) => ({ default: m.SyncPage })),
+);
 const InvoicesPage = React.lazy(() =>
   import('@/features/finance/invoices-page').then((m) => ({ default: m.InvoicesPage })),
 );
@@ -134,6 +140,18 @@ export const router = createBrowserRouter([
                 handle: crumb('nav.notifications'),
               },
               { path: 'profile', element: <ProfilePage />, handle: crumb('nav.profile') },
+              { path: 'sync', element: <SyncPage />, handle: crumb('nav.sync') },
+              {
+                path: 'scan',
+                handle: crumb('nav.scan'),
+                element: (
+                  <RequirePermission
+                    anyOf={['orders.view', 'logistics.view_assigned', 'production.view']}
+                  >
+                    <ScanPage />
+                  </RequirePermission>
+                ),
+              },
               {
                 path: 'orders',
                 handle: crumb('nav.orders'),

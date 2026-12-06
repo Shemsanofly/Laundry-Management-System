@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useNotificationText } from '@/features/notifications/notification-text';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import type { NotificationDto, Paginated } from '@/lib/types';
@@ -36,12 +37,14 @@ export function SeverityDot({ severity }: { severity: string }) {
   );
 }
 
-export function NotificationBell() {
+/** `allHref`: the full notifications page (the portal has its own). */
+export function NotificationBell({ allHref = '/notifications' }: { allHref?: string }) {
   const { t } = useTranslation();
   const f = useFormatters();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
+  const text = useNotificationText();
   const { data, isLoading } = useQuery({
     queryKey: notificationKeys.recent,
     queryFn: () => api<NotificationPage>('/notifications', { query: { pageSize: 8 } }),
@@ -99,39 +102,42 @@ export function NotificationBell() {
             </p>
           ) : (
             <ul>
-              {data.data.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    className={cn(
-                      'hover:bg-muted/60 flex w-full gap-3 border-b px-4 py-3 text-left transition last:border-0',
-                      !n.readAt && 'bg-accent/40',
-                    )}
-                    onClick={() => {
-                      if (!n.readAt) markRead.mutate(n.id);
-                      if (n.link) {
-                        setOpen(false);
-                        void navigate(n.link);
-                      }
-                    }}
-                  >
-                    <SeverityDot severity={n.severity} />
-                    <span className="min-w-0 flex-1">
-                      <span className={cn('block text-sm', !n.readAt && 'font-medium')}>
-                        {n.title}
-                      </span>
-                      {n.body && (
-                        <span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs">
-                          {n.body}
-                        </span>
+              {data.data.map((n) => {
+                const { title, body } = text(n);
+                return (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      className={cn(
+                        'hover:bg-muted/60 flex w-full gap-3 border-b px-4 py-3 text-left transition last:border-0',
+                        !n.readAt && 'bg-accent/40',
                       )}
-                      <span className="text-muted-foreground mt-1 block text-[11px]">
-                        {f.relative(n.createdAt)}
+                      onClick={() => {
+                        if (!n.readAt) markRead.mutate(n.id);
+                        if (n.link) {
+                          setOpen(false);
+                          void navigate(n.link);
+                        }
+                      }}
+                    >
+                      <SeverityDot severity={n.severity} />
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('block text-sm', !n.readAt && 'font-medium')}>
+                          {title}
+                        </span>
+                        {body && (
+                          <span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs">
+                            {body}
+                          </span>
+                        )}
+                        <span className="text-muted-foreground mt-1 block text-[11px]">
+                          {f.relative(n.createdAt)}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -143,7 +149,7 @@ export function NotificationBell() {
             className="w-full"
             onClick={() => setOpen(false)}
           >
-            <Link to="/notifications">{t('notifications.viewAll')}</Link>
+            <Link to={allHref}>{t('notifications.viewAll')}</Link>
           </Button>
         </div>
       </PopoverContent>

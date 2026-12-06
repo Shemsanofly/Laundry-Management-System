@@ -1,10 +1,12 @@
-import type {
-  OrderStatus,
-  runCreateSchema,
-  runUpdateSchema,
-  stopCompleteSchema,
-  vehicleInputSchema,
-  vehicleUpdateSchema,
+import {
+  SIGNATURE_MAX_BYTES,
+  STOP_PHOTO_MAX_BYTES,
+  type OrderStatus,
+  type runCreateSchema,
+  type runUpdateSchema,
+  type stopCompleteSchema,
+  type vehicleInputSchema,
+  type vehicleUpdateSchema,
 } from '@linenflow/shared';
 import type { Prisma, Vehicle } from '@prisma/client';
 import type { z } from 'zod';
@@ -21,6 +23,13 @@ import { realtime } from '../../realtime/realtime.js';
 import { notifyUsers } from '../notifications/notification.service.js';
 import { toLocationDto } from '../customers/customers.service.js';
 import { canUseBranch, performTransition, publishOrderEffects } from '../orders/orders.service.js';
+import { decodeImage, stageImages, type DecodedImage } from '../scanning/images.js';
+import {
+  STOP_PHOTO_ENTITY,
+  STOP_SIGNATURE_ENTITY,
+  stopProofs,
+  type StopProof,
+} from '../scanning/proof.js';
 
 // ── Vehicles ───────────────────────────────────────────────────────────────
 
@@ -169,7 +178,7 @@ function toRunSummary(r: RunRow) {
   };
 }
 
-function toStopDto(s: StopRow) {
+function toStopDto(s: StopRow, proof: StopProof | undefined) {
   return {
     id: s.id,
     sequence: s.sequence,
@@ -179,6 +188,9 @@ function toStopDto(s: StopRow) {
     failureReason: s.failureReason,
     notes: s.notes,
     completedAt: s.completedAt?.toISOString() ?? null,
+    signedAt: proof?.signedAt ?? null,
+    signatureUrl: proof?.signatureUrl ?? null,
+    photos: proof?.photos ?? [],
     order: {
       id: s.order.id,
       orderNumber: s.order.orderNumber,
@@ -254,7 +266,8 @@ export async function getRun(auth: AuthContext, id: string) {
     include: stopInclude,
     orderBy: { sequence: 'asc' },
   });
-  return { ...toRunSummary(r), stops: stops.map(toStopDto) };
+  const proofs = await stopProofs(auth.db, stops);
+  return { ...toRunSummary(r), stops: stops.map((s) => toStopDto(s, proofs.get(s.id))) };
 }
 
 /**
@@ -390,6 +403,7 @@ export async function createRun(
       title: `Run ${run.runNumber} assigned to you`,
       body: `${input.stops.length} stop(s) on ${input.scheduledDate}.`,
       link: `/logistics/runs/${run.id}`,
+      params: { run: run.runNumber, count: input.stops.length, date: input.scheduledDate },
     });
   }
   return getRun(auth, run.id);
@@ -425,6 +439,7 @@ export async function updateRun(
       type: 'logistics.run_assigned',
       title: `Run ${run.runNumber} assigned to you`,
       link: `/logistics/runs/${run.id}`,
+      params: { run: run.runNumber },
     });
   }
   return getRun(auth, id);
@@ -500,52 +515,98 @@ export async function completeStop(
   if (succeeded && stop.type === 'DELIVERY' && !input.recipientName) {
     throw badRequest('Enter the name of the person who received the linen');
   }
+  if (!succeeded && (input.signature || input.photos?.length)) {
+    throw badRequest('Signatures and photos are recorded with a completed stop');
+  }
 
-  const effects = await auth.db.$transaction(async (tx) => {
-    const out: Effects[] = [];
-    if (succeeded) {
-      const to: OrderStatus =
-        stop.type === 'COLLECTION'
-          ? 'COLLECTED'
-          : input.partialDelivery
-            ? 'PARTIALLY_DELIVERED'
-            : 'DELIVERED';
-      out.push(
-        await performTransition(tx, auth, stop.order, to, {
-          counts: input.counts,
-          note:
-            stop.type === 'DELIVERY'
-              ? `Received by ${input.recipientName} (run ${run.runNumber})`
-              : `Collected on run ${run.runNumber}`,
-        }),
+  // Proof of hand-over: check the images before anything changes, store the files, then link
+  // them inside the transaction (the files are removed again if it fails).
+  const signature = input.signature
+    ? await decodeImage(input.signature, ['image/png'], SIGNATURE_MAX_BYTES, 'SIGNATURE_INVALID')
+    : null;
+  const photos: DecodedImage[] = [];
+  for (const p of input.photos ?? []) {
+    photos.push(
+      await decodeImage(p, ['image/png', 'image/jpeg'], STOP_PHOTO_MAX_BYTES, 'PHOTO_INVALID'),
+    );
+  }
+  // An offline capture keeps the time it happened, within the run (never in the future).
+  const now = new Date();
+  const earliest = run.startedAt ?? new Date(now.getTime() - 7 * 86_400_000);
+  const at = input.capturedAt
+    ? new Date(Math.min(now.getTime(), Math.max(earliest.getTime(), Date.parse(input.capturedAt))))
+    : now;
+  const stagedSignature = await stageImages(auth.tenantId, 'stops', signature ? [signature] : []);
+  const stagedPhotos = await stageImages(auth.tenantId, 'stops', photos);
+
+  const effects = await auth.db
+    .$transaction(async (tx) => {
+      const out: Effects[] = [];
+      if (succeeded) {
+        const to: OrderStatus =
+          stop.type === 'COLLECTION'
+            ? 'COLLECTED'
+            : input.partialDelivery
+              ? 'PARTIALLY_DELIVERED'
+              : 'DELIVERED';
+        out.push(
+          await performTransition(tx, auth, stop.order, to, {
+            counts: input.counts,
+            note:
+              stop.type === 'DELIVERY'
+                ? `Received by ${input.recipientName} (run ${run.runNumber})`
+                : `Collected on run ${run.runNumber}`,
+          }),
+        );
+      } else if (stop.type === 'DELIVERY' && stop.order.status === 'OUT_FOR_DELIVERY') {
+        out.push(
+          await performTransition(tx, auth, stop.order, 'READY_FOR_DELIVERY', {
+            note: `Delivery failed: ${input.failureReason}`,
+          }),
+        );
+      }
+      const owner = { tenantId: auth.tenantId, entityId: stopId, uploadedById: auth.userId };
+      const [signatureId] = await stagedSignature.attach(
+        tx,
+        { ...owner, entityType: STOP_SIGNATURE_ENTITY },
+        (_i, ext) => `${stop.order.orderNumber}-signature.${ext}`,
       );
-    } else if (stop.type === 'DELIVERY' && stop.order.status === 'OUT_FOR_DELIVERY') {
-      out.push(
-        await performTransition(tx, auth, stop.order, 'READY_FOR_DELIVERY', {
-          note: `Delivery failed: ${input.failureReason}`,
-        }),
+      const photoIds = await stagedPhotos.attach(
+        tx,
+        { ...owner, entityType: STOP_PHOTO_ENTITY },
+        (i, ext) => `${stop.order.orderNumber}-photo-${i + 1}.${ext}`,
       );
-    }
-    await tx.deliveryStop.update({
-      where: { id: stopId },
-      data: {
-        status: input.outcome,
-        completedAt: new Date(),
-        completedById: auth.userId,
-        recipientName: input.recipientName ?? null,
-        failureReason: succeeded ? null : (input.failureReason ?? null),
-        notes: input.notes ?? null,
-      },
+      // Guarded on PENDING so two devices completing the same stop cannot both succeed.
+      const done = await tx.deliveryStop.updateMany({
+        where: { id: stopId, status: 'PENDING' },
+        data: {
+          status: input.outcome,
+          completedAt: at,
+          completedById: auth.userId,
+          recipientName: input.recipientName ?? null,
+          failureReason: succeeded ? null : (input.failureReason ?? null),
+          notes: input.notes ?? null,
+          ...(signatureId ? { signatureAttachmentId: signatureId, signedAt: at } : {}),
+        },
+      });
+      if (done.count === 0) throw conflict('This stop is already done', 'STOP_DONE');
+      await finishIfDone(tx, runId);
+      await auditByUser(tx, auth, meta, 'run.stop_completed', 'delivery_run', runId, {
+        stopId,
+        orderId: stop.orderId,
+        type: stop.type,
+        outcome: input.outcome,
+        ...(signatureId ? { signed: true } : {}),
+        ...(photoIds.length ? { photos: photoIds.length } : {}),
+        ...(input.capturedAt ? { capturedAt: at.toISOString() } : {}),
+      });
+      return out;
+    })
+    .catch(async (err: unknown) => {
+      await stagedSignature.discard();
+      await stagedPhotos.discard();
+      throw err;
     });
-    await finishIfDone(tx, runId);
-    await auditByUser(tx, auth, meta, 'run.stop_completed', 'delivery_run', runId, {
-      stopId,
-      orderId: stop.orderId,
-      type: stop.type,
-      outcome: input.outcome,
-    });
-    return out;
-  });
   await publishAll(auth, runId, effects);
   return getRun(auth, runId);
 }

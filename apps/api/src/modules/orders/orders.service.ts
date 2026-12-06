@@ -33,6 +33,9 @@ import type { TenantTx } from '../../lib/tenant-db.js';
 import type { AuthContext } from '../../middleware/authenticate.js';
 import { realtime } from '../../realtime/realtime.js';
 import { notifyUsers } from '../notifications/notification.service.js';
+import { publishPortalOrderChange } from '../portal/portal-events.js';
+import { toBagDto } from '../scanning/bags.dto.js';
+import { stopProofs, type StopProof } from '../scanning/proof.js';
 import { resolvePriceList } from '../pricing/pricing.service.js';
 
 // ── DTO mapping ────────────────────────────────────────────────────────────
@@ -150,10 +153,15 @@ const detailInclude = {
     },
     orderBy: { run: { scheduledDate: 'asc' } },
   },
+  bags: { orderBy: { sequence: 'asc' } },
 } satisfies Prisma.LaundryOrderInclude;
 type OrderDetailRow = Prisma.LaundryOrderGetPayload<{ include: typeof detailInclude }>;
 
-function toOrderDetail(o: OrderDetailRow, priceList: { id: string; name: string } | null) {
+function toOrderDetail(
+  o: OrderDetailRow,
+  priceList: { id: string; name: string } | null,
+  proofs: Map<string, StopProof>,
+) {
   return {
     ...toOrderSummary(o),
     customerReference: o.customerReference,
@@ -200,7 +208,11 @@ function toOrderDetail(o: OrderDetailRow, priceList: { id: string; name: string 
       recipientName: s.recipientName,
       failureReason: s.failureReason,
       completedAt: s.completedAt?.toISOString() ?? null,
+      signedAt: proofs.get(s.id)?.signedAt ?? null,
+      signatureUrl: proofs.get(s.id)?.signatureUrl ?? null,
+      photos: proofs.get(s.id)?.photos ?? [],
     })),
+    bags: o.bags.map(toBagDto),
   };
 }
 
@@ -232,7 +244,7 @@ export async function getOrder(auth: AuthContext, id: string) {
         select: { id: true, name: true },
       })
     : null;
-  return toOrderDetail(o, priceList);
+  return toOrderDetail(o, priceList, await stopProofs(auth.db, o.stops));
 }
 
 function versionConflict(): never {
@@ -240,6 +252,15 @@ function versionConflict(): never {
     409,
     'ORDER_VERSION_CONFLICT',
     'Someone else changed this order. Reload it and try again.',
+  );
+}
+
+function stateConflict(current: OrderStatus): never {
+  throw new AppError(
+    409,
+    'ORDER_STATE_CONFLICT',
+    `This order has moved on and is now ${current}.`,
+    [{ path: 'status', message: current }],
   );
 }
 
@@ -471,6 +492,7 @@ export async function publishOrderEffects(auth: AuthContext, effects: Effects) {
     id: effects.orderId,
     status: effects.status,
   });
+  await publishPortalOrderChange(auth.tenantId, effects.orderId, effects.status);
   if (effects.discrepancies > 0) {
     const recipients = await usersWithPermission(
       auth.tenantId,
@@ -485,6 +507,7 @@ export async function publishOrderEffects(auth: AuthContext, effects: Effects) {
       title: `Count discrepancy on ${effects.orderNumber}`,
       body: `${effects.discrepancies} item line(s) did not match the previous count.`,
       link: `/orders/${effects.orderId}`,
+      params: { order: effects.orderNumber, count: effects.discrepancies },
     });
   }
 }
@@ -673,7 +696,10 @@ export async function transitionOrder(
   meta: RequestMeta,
 ) {
   const order = await loadOrder(auth.db, auth, id);
-  if (order.version !== input.version) versionConflict();
+  if (input.fromStatus !== undefined) {
+    // Captured offline: valid as long as the order is still where the user saw it.
+    if (order.status !== input.fromStatus) stateConflict(order.status);
+  } else if (order.version !== input.version) versionConflict();
   if (COUNT_REQUIRED_FOR[input.to] && !auth.permissions.has('linen_tracking.create')) {
     throw forbidden('Recording linen counts requires linen tracking permission');
   }
@@ -819,6 +845,8 @@ export async function createOrder(
   auth: AuthContext,
   input: z.output<typeof orderCreateSchema>,
   meta: RequestMeta,
+  /** Runs inside the creating transaction (e.g. to mark a collection request scheduled). */
+  inTransaction?: (tx: TenantTx, order: { id: string; orderNumber: string }) => Promise<void>,
 ) {
   if (input.initialStatus === 'RECEIVED' && !auth.permissions.has('linen_tracking.create')) {
     throw forbidden('Recording received counts requires linen tracking permission');
@@ -942,6 +970,7 @@ export async function createOrder(
       items: input.items.length,
       status: order.status,
     });
+    if (inTransaction) await inTransaction(tx, order);
     return order;
   });
   await publishOrderEffects(auth, {

@@ -77,6 +77,9 @@ import {
   ReportDiscrepancyDialog,
   type CountsMode,
 } from './order-dialogs';
+import { StopProof } from '@/features/logistics/stop-proof';
+import { PrintPdfButton } from '@/features/scanning/print-button';
+import { OrderBagsCard } from './order-bags-card';
 import { handleOrderError, useOrder } from './order-helpers';
 import { ResolveDiscrepancyDialog } from './resolve-discrepancy-dialog';
 
@@ -333,6 +336,14 @@ function OrderDetail({ order }: { order: OrderDetailDto }) {
             <Button variant="outline" onClick={() => void downloadNote()} loading={downloading}>
               <FileDownIcon /> {t('orders.deliveryNote')}
             </Button>
+            {order.stops.some((s) => s.type === 'COLLECTION' && s.status === 'COMPLETED') && (
+              <PrintPdfButton
+                path={`/orders/${order.id}/collection-receipt.pdf`}
+                fileName={`${order.orderNumber}-collection.pdf`}
+              >
+                {t('scanning.collectionReceipt')}
+              </PrintPdfButton>
+            )}
             {hasMenu && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -485,6 +496,8 @@ function OrderDetail({ order }: { order: OrderDetailDto }) {
               </Table>
             </CardContent>
           </Card>
+
+          <OrderBagsCard order={order} />
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
@@ -668,6 +681,7 @@ function OrderDetail({ order }: { order: OrderDetailDto }) {
                       {s.failureReason && (
                         <p className="text-destructive text-xs">{s.failureReason}</p>
                       )}
+                      <StopProof stop={s} />
                     </li>
                   ))}
                 </ul>

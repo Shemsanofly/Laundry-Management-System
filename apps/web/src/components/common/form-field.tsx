@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Label } from '@/components/ui/label';
+import { localizeMessage } from '@/lib/messages';
 import { cn } from '@/lib/utils';
 
 export interface FieldControlProps {
@@ -52,7 +53,8 @@ export function Field({
         : React.cloneElement(children, { ...control })}
       {error ? (
         <p id={`${htmlFor}-error`} className="text-destructive text-xs">
-          {error}
+          {/* Schema and server messages are English; show them in the reader's language. */}
+          {localizeMessage(error)}
         </p>
       ) : hint ? (
         <p id={`${htmlFor}-hint`} className="text-muted-foreground text-xs">

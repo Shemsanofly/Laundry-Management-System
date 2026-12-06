@@ -15,6 +15,7 @@ import { hashPassword } from '../src/lib/password.js';
 import { syncPermissionCatalog } from '../src/lib/permission-sync.js';
 import { provisionTenant } from '../src/modules/tenant/provisioning.js';
 import { seedOperations } from './seed-operations.js';
+import { seedPortal } from './seed-portal.js';
 import { seedProduction } from './seed-production.js';
 
 const prisma = new PrismaClient();
@@ -184,11 +185,13 @@ async function main() {
   const demoTenantId = await seedDemoTenant();
   await seedOperations(prisma, demoTenantId);
   await seedProduction(prisma, demoTenantId);
+  await seedPortal(prisma, demoTenantId, DEMO_PASSWORD);
   await seedSecondTenant();
   console.log(`\nDemo accounts (development only) — password for all: ${DEMO_PASSWORD}`);
   console.log(
     '  workspace zanzibar-linen: owner@, manager@, reception@, supervisor@, operator@, qc@, driver@, accounts@ (zanzibar-linen.test)',
   );
+  console.log('  customer portal (zanzibar-linen): portal@shangani-heritage.test');
   console.log('  workspace pemba-laundry:  owner@pemba-laundry.test');
 }
 

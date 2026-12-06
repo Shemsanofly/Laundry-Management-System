@@ -20,6 +20,8 @@ import {
   STOP_TYPES,
 } from './operations.js';
 
+import { orderBagDto, stopPhotoDto } from './scanning.js';
+
 const ref = z.object({ id: z.string(), code: z.string(), name: z.string() });
 const named = z.object({ id: z.string(), name: z.string() });
 const status = z.enum(ORDER_STATUSES);
@@ -242,6 +244,10 @@ export const orderStopDto = z.object({
   recipientName: z.string().nullable(),
   failureReason: z.string().nullable(),
   completedAt: z.string().nullable(),
+  signedAt: z.string().nullable(),
+  /** Signed URL of the hand-over signature image, when one was captured. */
+  signatureUrl: z.string().nullable(),
+  photos: z.array(stopPhotoDto),
 });
 export type OrderStopDto = z.infer<typeof orderStopDto>;
 
@@ -258,6 +264,7 @@ export const orderDetailDto = orderSummaryDto.extend({
   history: z.array(orderHistoryDto),
   discrepancies: z.array(discrepancyDto),
   stops: z.array(orderStopDto),
+  bags: z.array(orderBagDto),
 });
 export type OrderDetailDto = z.infer<typeof orderDetailDto>;
 
@@ -297,6 +304,9 @@ export const runStopDto = z.object({
   failureReason: z.string().nullable(),
   notes: z.string().nullable(),
   completedAt: z.string().nullable(),
+  signedAt: z.string().nullable(),
+  signatureUrl: z.string().nullable(),
+  photos: z.array(stopPhotoDto),
   order: z.object({
     id: z.string(),
     orderNumber: z.string(),

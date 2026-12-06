@@ -48,6 +48,7 @@ import { PoStatusBadge } from './common';
 import { useInventoryFormat } from './format';
 import { PurchaseOrderFormDialog } from './purchase-order-form';
 import { invalidateStock, invKeys } from './queries';
+import { localizeMessage } from '@/lib/messages';
 
 export function PurchaseOrderDetailPage() {
   const { id = '' } = useParams();
@@ -439,7 +440,11 @@ function ReceiveForm({ order, onClose }: { order: PurchaseOrderDetailDto; onClos
       lines,
     });
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? t('errors.generic'));
+      setFormError(
+        parsed.error.issues[0]
+          ? localizeMessage(parsed.error.issues[0].message)
+          : t('errors.generic'),
+      );
       return;
     }
     save.mutate({ supplierRef: v.supplierRef, notes: v.notes, lines });

@@ -255,6 +255,7 @@ export async function createExpense(
     body: `${e.description} · TZS ${amount(e.amount)}`,
     link: `/expenses?expense=${e.id}`,
     data: { expenseId: e.id },
+    params: { expense: e.expenseNumber, description: e.description, amount: amount(e.amount) },
   });
   return getExpense(auth, e.id);
 }
@@ -365,6 +366,7 @@ export async function decideExpense(
       body: decision.reason ?? e.description,
       link: `/expenses?expense=${e.id}`,
       data: { expenseId: e.id },
+      params: { expense: e.expenseNumber, note: decision.reason ?? e.description },
     });
   }
   return e;

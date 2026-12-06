@@ -49,6 +49,16 @@ import {
   shiftsRouter,
 } from './modules/people/people.routes.js';
 import { costingRouter } from './modules/costing/costing.routes.js';
+import {
+  batchLabelRouter,
+  orderLabelsRouter,
+  scanEventsRouter,
+  scanRouter,
+} from './modules/scanning/scanning.routes.js';
+import { portalRouter } from './modules/portal/portal.routes.js';
+import { complaintsRouter } from './modules/complaints/complaints.routes.js';
+import { collectionRequestsRouter } from './modules/collection-requests/requests.routes.js';
+import { customerPortalUsersRouter } from './modules/customers/portal-users.routes.js';
 import { generateOpenApiDocument } from './openapi/registry.js';
 
 const modules: ApiRouter[] = [
@@ -68,6 +78,7 @@ const modules: ApiRouter[] = [
   customersRouter,
   contractsRouter,
   ordersRouter,
+  orderLabelsRouter,
   discrepanciesRouter,
   vehiclesRouter,
   runsRouter,
@@ -76,6 +87,9 @@ const modules: ApiRouter[] = [
   machinesRouter,
   maintenanceRouter,
   batchesRouter,
+  batchLabelRouter,
+  scanRouter,
+  scanEventsRouter,
   inspectionsRouter,
   productionRouter,
   inventoryRouter,
@@ -90,6 +104,10 @@ const modules: ApiRouter[] = [
   costingRouter,
   dashboardRouter,
   reportsRouter,
+  customerPortalUsersRouter,
+  collectionRequestsRouter,
+  complaintsRouter,
+  portalRouter,
 ];
 
 export function createApp(): Express {
@@ -155,6 +173,9 @@ export function createApp(): Express {
     }),
   );
   app.use(compression());
+  // Completing a stop may carry a signature and up to 3 photos (decoded sizes are checked by
+  // the route); every other JSON body stays under 1 MB.
+  app.use('/api/v1/runs/:runId/stops/:stopId/complete', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(cookieParser());

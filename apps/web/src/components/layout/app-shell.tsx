@@ -1,4 +1,4 @@
-import { MenuIcon, SearchIcon, WifiOffIcon } from 'lucide-react';
+import { MenuIcon, SearchIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { OfflineSync } from '@/features/offline/offline-sync';
+import { SyncIndicator } from '@/features/offline/sync-indicator';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { Breadcrumbs } from './breadcrumbs';
 import { CommandPalette } from './command-palette';
@@ -28,21 +30,6 @@ function PageSkeleton() {
 
 const SIDEBAR_KEY = 'lf.sidebar.collapsed';
 
-function useOnline() {
-  const [online, setOnline] = React.useState(() => navigator.onLine);
-  React.useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
-  return online;
-}
-
 export function AppShell() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -51,7 +38,6 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [helpOpen, setHelpOpen] = React.useState(false);
-  const online = useOnline();
   useRealtime();
 
   const toggleSidebar = React.useCallback(() => {
@@ -115,14 +101,7 @@ export function AppShell() {
           <div className="min-w-0 flex-1">
             <Breadcrumbs />
           </div>
-          {!online && (
-            <span
-              role="status"
-              className="bg-warning/15 dark:text-warning hidden items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[oklch(0.5_0.12_65)] sm:flex"
-            >
-              <WifiOffIcon className="size-3.5" /> {t('common.offline')}
-            </span>
-          )}
+          <SyncIndicator />
           <Button
             variant="outline"
             size="sm"
@@ -159,6 +138,7 @@ export function AppShell() {
         </main>
       </div>
 
+      <OfflineSync />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </div>

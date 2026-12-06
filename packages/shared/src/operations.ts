@@ -4,6 +4,11 @@
  */
 import { z } from 'zod';
 import { COUNT_CHECKPOINTS, ORDER_PRIORITIES, ORDER_STATUSES } from './orders.js';
+import {
+  MAX_STOP_PHOTOS,
+  signatureDataUrlSchema,
+  stopPhotoDataUrlSchema,
+} from './scanning.js';
 import { SUPPORTED_CURRENCIES, emailSchema, tzPhoneSchema } from './validation.js';
 
 const optionalText = (max: number) =>
@@ -265,15 +270,26 @@ const countEntry = z.object({
 });
 const weightEntry = z.object({ itemId: z.string().min(1), weightKg: weightSchema });
 
-export const orderTransitionSchema = z.object({
-  to: z.enum(ORDER_STATUSES),
-  version: z.number().int().min(1),
-  note: optionalText(500),
-  /** Required when the target status needs a count (collection, receipt, delivery). */
-  counts: z.array(countEntry).max(100).optional(),
-  /** Optional weights recorded on receipt (required before invoicing per-kg items). */
-  weights: z.array(weightEntry).max(100).optional(),
-});
+export const orderTransitionSchema = z
+  .object({
+    to: z.enum(ORDER_STATUSES),
+    /** Optimistic lock: the order's version when the user saw it. */
+    version: z.number().int().min(1).optional(),
+    /**
+     * Alternative to `version` for actions captured offline: the move applies only if the order
+     * is still in this status (other changes in between, such as counts, do not block it).
+     */
+    fromStatus: z.enum(ORDER_STATUSES).optional(),
+    note: optionalText(500),
+    /** Required when the target status needs a count (collection, receipt, delivery). */
+    counts: z.array(countEntry).max(100).optional(),
+    /** Optional weights recorded on receipt (required before invoicing per-kg items). */
+    weights: z.array(weightEntry).max(100).optional(),
+  })
+  .refine((v) => (v.version === undefined) !== (v.fromStatus === undefined), {
+    message: 'Send either the order version or the status it is moving from',
+    path: ['version'],
+  });
 export type OrderTransitionInput = z.input<typeof orderTransitionSchema>;
 
 export const orderHoldSchema = z.object({
@@ -359,6 +375,12 @@ export const stopCompleteSchema = z
     counts: z.array(countEntry).max(100).optional(),
     /** Delivery stops: part of the linen stays behind and will follow on another run. */
     partialDelivery: z.boolean().default(false),
+    /** Signature of the person receiving (delivery) or handing over (collection) the linen. */
+    signature: signatureDataUrlSchema.optional(),
+    /** Photos of the hand-over (bags at the door, damage noticed …). */
+    photos: z.array(stopPhotoDataUrlSchema).max(MAX_STOP_PHOTOS).optional(),
+    /** When the driver recorded it on the device (offline captures sync later). */
+    capturedAt: dateTimeSchema.optional(),
   })
   .refine((v) => v.outcome !== 'FAILED' || !!v.failureReason, {
     message: 'Say why the stop failed',
