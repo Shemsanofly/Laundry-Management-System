@@ -38,7 +38,8 @@ import { useAuth } from '@/features/auth/auth-context';
 import { useFormatters } from '@/hooks/use-formatters';
 import { ApiError, api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
-import { decimalOrNull, LowStockBadge, useInventoryFormat } from './common';
+import { LowStockBadge } from './common';
+import { decimalOrNull, useInventoryFormat } from './format';
 import { invalidateStock, invKeys } from './queries';
 
 type FormValues = z.input<typeof inventoryItemInputSchema>;
@@ -74,7 +75,8 @@ function ItemForm({ item, onClose }: { item: InventoryItemDto | null; onClose: (
   const editable = item ? can('inventory.edit') : can('inventory.create');
   const detail = useQuery({
     queryKey: [...invKeys.items, item?.id],
-    queryFn: ({ signal }) => api<InventoryItemDetailDto>(`/inventory/items/${item!.id}`, { signal }),
+    queryFn: ({ signal }) =>
+      api<InventoryItemDetailDto>(`/inventory/items/${item!.id}`, { signal }),
     enabled: Boolean(item),
   });
   const hasMovements = (detail.data?.movementCount ?? 0) > 0;
@@ -143,22 +145,33 @@ function ItemForm({ item, onClose }: { item: InventoryItemDto | null; onClose: (
         <DialogTitle>{item ? item.name : t('inventory.items.add')}</DialogTitle>
         <DialogDescription>{t('inventory.items.formDescription')}</DialogDescription>
       </DialogHeader>
-      <form
-        id="item-form"
-        noValidate
-        onSubmit={form.handleSubmit((v) => save.mutate(v))}
-      >
+      <form id="item-form" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <fieldset disabled={!editable} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-            <Field label={t('inventory.fields.sku')} htmlFor="item-sku" error={errors.sku?.message} required>
+            <Field
+              label={t('inventory.fields.sku')}
+              htmlFor="item-sku"
+              error={errors.sku?.message}
+              required
+            >
               <Input className="font-mono uppercase" autoComplete="off" {...form.register('sku')} />
             </Field>
-            <Field label={t('inventory.fields.name')} htmlFor="item-name" error={errors.name?.message} required>
+            <Field
+              label={t('inventory.fields.name')}
+              htmlFor="item-name"
+              error={errors.name?.message}
+              required
+            >
               <Input {...form.register('name')} />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label={t('inventory.fields.category')} htmlFor="item-category" error={errors.category?.message} required>
+            <Field
+              label={t('inventory.fields.category')}
+              htmlFor="item-category"
+              error={errors.category?.message}
+              required
+            >
               {(control) => (
                 <Controller
                   control={form.control}
@@ -192,7 +205,11 @@ function ItemForm({ item, onClose }: { item: InventoryItemDto | null; onClose: (
                   control={form.control}
                   name="unit"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange} disabled={!editable || hasMovements}>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={!editable || hasMovements}
+                    >
                       <SelectTrigger {...control}>
                         <SelectValue />
                       </SelectTrigger>
@@ -214,22 +231,36 @@ function ItemForm({ item, onClose }: { item: InventoryItemDto | null; onClose: (
               error={errors.reorderLevel?.message}
               hint={t('inventory.items.reorderHint')}
             >
-              <Input inputMode="decimal" autoComplete="off" {...form.register('reorderLevel', { setValueAs: decimalOrNull })} />
+              <Input
+                inputMode="decimal"
+                autoComplete="off"
+                {...form.register('reorderLevel', { setValueAs: decimalOrNull })}
+              />
             </Field>
           </div>
-          <Field label={t('inventory.fields.description')} htmlFor="item-description" error={errors.description?.message}>
+          <Field
+            label={t('inventory.fields.description')}
+            htmlFor="item-description"
+            error={errors.description?.message}
+          >
             <Textarea rows={2} {...form.register('description')} />
           </Field>
           <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
             <div>
               <Label htmlFor="item-active">{t('inventory.items.active')}</Label>
-              <p className="text-muted-foreground mt-0.5 text-xs">{t('inventory.items.activeHint')}</p>
+              <p className="text-muted-foreground mt-0.5 text-xs">
+                {t('inventory.items.activeHint')}
+              </p>
             </div>
             <Controller
               control={form.control}
               name="isActive"
               render={({ field }) => (
-                <Switch id="item-active" checked={Boolean(field.value)} onCheckedChange={field.onChange} />
+                <Switch
+                  id="item-active"
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                />
               )}
             />
           </div>

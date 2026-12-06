@@ -100,7 +100,7 @@ export function ExpensesPage() {
     placeholderData: (prev) => prev,
   });
   const exportCsv = useMutation({
-    mutationFn: () => download('/expenses/export', filters, 'expenses.csv'),
+    mutationFn: () => download('/expenses/export', filters, 'expenses-export.csv'),
     onError: (err) => showApiError(err),
   });
 
@@ -162,7 +162,9 @@ export function ExpensesPage() {
         id: 'amount',
         header: () => <div className="text-right">{t('expenses.fields.amount')}</div>,
         cell: ({ row }) => (
-          <div className="tabular text-right font-medium">{f.money(row.original.amount, 'TZS')}</div>
+          <div className="tabular text-right font-medium">
+            {f.money(row.original.amount, 'TZS')}
+          </div>
         ),
       },
     ],
@@ -206,7 +208,10 @@ export function ExpensesPage() {
         }
       />
       {query.data && (
-        <section aria-label={t('expenses.totalsTitle')} className="mb-4 grid gap-4 sm:grid-cols-2 lg:w-2/3">
+        <section
+          aria-label={t('expenses.totalsTitle')}
+          className="mb-4 grid gap-4 sm:grid-cols-2 lg:w-2/3"
+        >
           <Card>
             <CardContent>
               <p className="text-muted-foreground text-[13px]">{t('expenses.totalMatching')}</p>
@@ -644,7 +649,9 @@ function ExpenseForm({ expense, onClose }: { expense: ExpenseDto | null; onClose
                           <SelectItem value={ALL}>{t('expenses.noMachine')}</SelectItem>
                           {expense?.machine &&
                             !(machines.data ?? []).some((m) => m.id === expense.machine?.id) && (
-                              <SelectItem value={expense.machine.id}>{expense.machine.name}</SelectItem>
+                              <SelectItem value={expense.machine.id}>
+                                {expense.machine.name}
+                              </SelectItem>
                             )}
                           {(machines.data ?? []).map((m) => (
                             <SelectItem key={m.id} value={m.id}>
@@ -728,7 +735,11 @@ function ExpenseForm({ expense, onClose }: { expense: ExpenseDto | null; onClose
           >
             <Input {...form.register('reference')} />
           </Field>
-          <Field label={t('expenses.fields.notes')} htmlFor="exp-notes" error={errors.notes?.message}>
+          <Field
+            label={t('expenses.fields.notes')}
+            htmlFor="exp-notes"
+            error={errors.notes?.message}
+          >
             <Textarea rows={2} {...form.register('notes')} />
           </Field>
           {expense?.submittedBy && (

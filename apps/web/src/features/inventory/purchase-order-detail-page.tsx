@@ -1,8 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  goodsReceiptInputSchema,
-  type PurchaseOrderDetailDto,
-} from '@linenflow/shared';
+import { goodsReceiptInputSchema, type PurchaseOrderDetailDto } from '@linenflow/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeftIcon,
@@ -47,7 +44,8 @@ import { dateOnlyAsInstant } from '@/features/finance/money';
 import { useFormatters } from '@/hooks/use-formatters';
 import { ApiError, api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
-import { PoStatusBadge, useInventoryFormat } from './common';
+import { PoStatusBadge } from './common';
+import { useInventoryFormat } from './format';
 import { PurchaseOrderFormDialog } from './purchase-order-form';
 import { invalidateStock, invKeys } from './queries';
 
@@ -199,10 +197,16 @@ export function PurchaseOrderDetailPage() {
                 <TableHeader className="bg-muted/40">
                   <TableRow className="hover:bg-transparent">
                     <TableHead>{t('inventory.fields.item')}</TableHead>
-                    <TableHead className="text-right">{t('purchaseOrders.fields.ordered')}</TableHead>
-                    <TableHead className="text-right">{t('purchaseOrders.fields.receivedQty')}</TableHead>
+                    <TableHead className="text-right">
+                      {t('purchaseOrders.fields.ordered')}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t('purchaseOrders.fields.receivedQty')}
+                    </TableHead>
                     <TableHead className="text-right">{t('inventory.fields.unitCost')}</TableHead>
-                    <TableHead className="text-right">{t('purchaseOrders.fields.lineTotal')}</TableHead>
+                    <TableHead className="text-right">
+                      {t('purchaseOrders.fields.lineTotal')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -225,8 +229,12 @@ export function PurchaseOrderDetailPage() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="tabular text-right">{fmt.unitCost(l.unitCost)}</TableCell>
-                      <TableCell className="tabular text-right">{f.money(l.lineTotal, 'TZS')}</TableCell>
+                      <TableCell className="tabular text-right">
+                        {fmt.unitCost(l.unitCost)}
+                      </TableCell>
+                      <TableCell className="tabular text-right">
+                        {f.money(l.lineTotal, 'TZS')}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -284,7 +292,9 @@ export function PurchaseOrderDetailPage() {
           <CardContent className="grid gap-3 text-sm">
             <Info label={t('purchaseOrders.fields.supplier')}>
               {po.supplier.name}
-              <span className="text-muted-foreground ml-1.5 font-mono text-xs">{po.supplier.code}</span>
+              <span className="text-muted-foreground ml-1.5 font-mono text-xs">
+                {po.supplier.code}
+              </span>
             </Info>
             <Info label={t('purchaseOrders.fields.branch')}>{po.branch.name}</Info>
             <Info label={t('purchaseOrders.fields.orderDate')}>
@@ -293,7 +303,9 @@ export function PurchaseOrderDetailPage() {
             <Info label={t('purchaseOrders.fields.expectedDate')}>
               {po.expectedDate ? f.date(dateOnlyAsInstant(po.expectedDate)) : '—'}
             </Info>
-            <Info label={t('purchaseOrders.fields.received')}>{f.money(po.receivedValue, 'TZS')}</Info>
+            <Info label={t('purchaseOrders.fields.received')}>
+              {f.money(po.receivedValue, 'TZS')}
+            </Info>
             {po.createdBy && (
               <Info label={t('purchaseOrders.fields.createdBy')}>{po.createdBy.name}</Info>
             )}
@@ -301,12 +313,16 @@ export function PurchaseOrderDetailPage() {
               <Info label={t('purchaseOrders.fields.approvedBy')}>
                 {po.approvedBy.name}
                 {po.approvedAt && (
-                  <span className="text-muted-foreground block text-xs">{f.dateTime(po.approvedAt)}</span>
+                  <span className="text-muted-foreground block text-xs">
+                    {f.dateTime(po.approvedAt)}
+                  </span>
                 )}
               </Info>
             )}
             {po.cancelledAt && (
-              <Info label={t('purchaseOrders.fields.cancelledAt')}>{f.dateTime(po.cancelledAt)}</Info>
+              <Info label={t('purchaseOrders.fields.cancelledAt')}>
+                {f.dateTime(po.cancelledAt)}
+              </Info>
             )}
             {po.notes && <Info label={t('purchaseOrders.fields.notes')}>{po.notes}</Info>}
           </CardContent>
@@ -408,9 +424,7 @@ function ReceiveForm({ order, onClose }: { order: PurchaseOrderDetailDto; onClos
     const lines = open
       .map((l) => ({ lineId: l.id, quantity: (v.quantities[l.id] ?? '').trim() }))
       .filter((l) => l.quantity !== '' && Number(l.quantity) > 0);
-    const over = open.find(
-      (l) => Number(v.quantities[l.id] || 0) > Number(l.quantityRemaining),
-    );
+    const over = open.find((l) => Number(v.quantities[l.id] || 0) > Number(l.quantityRemaining));
     if (!lines.length) {
       setFormError(t('purchaseOrders.receiveNothing'));
       return;
@@ -492,12 +506,19 @@ function ReceiveForm({ order, onClose }: { order: PurchaseOrderDetailDto; onClos
           >
             <Input {...form.register('supplierRef')} />
           </Field>
-          <Field label={t('purchaseOrders.fields.notes')} htmlFor="receive-notes" error={errors.notes?.message}>
+          <Field
+            label={t('purchaseOrders.fields.notes')}
+            htmlFor="receive-notes"
+            error={errors.notes?.message}
+          >
             <Input {...form.register('notes')} />
           </Field>
         </div>
         {formError && (
-          <p role="alert" className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-3 py-2 text-sm">
+          <p
+            role="alert"
+            className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-3 py-2 text-sm"
+          >
             {formError}
           </p>
         )}

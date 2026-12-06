@@ -52,14 +52,8 @@ import { api, download } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import type { Paginated } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import {
-  ALL,
-  BranchSelect,
-  ItemCombobox,
-  LowStockBadge,
-  useInventoryFormat,
-  type ItemRef,
-} from './common';
+import { ALL, BranchSelect, ItemCombobox, LowStockBadge, type ItemRef } from './common';
+import { useInventoryFormat } from './format';
 import { ItemDialog, NEW_ITEM } from './item-dialog';
 import { invKeys } from './queries';
 import { ReorderLevelDialog, StockActionDialog, type StockAction } from './stock-dialogs';
@@ -238,7 +232,9 @@ function StockTab({
       {
         id: 'branch',
         header: t('inventory.fields.branch'),
-        cell: ({ row }) => <span className="text-muted-foreground">{row.original.branch.name}</span>,
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">{row.original.branch.name}</span>
+        ),
       },
       {
         id: 'quantity',
@@ -336,7 +332,11 @@ function StockTab({
             onChange={onBranchChange}
             allLabel={t('inventory.allBranches')}
             className="lg:w-48"
-            control={{ id: 'stock-branch', 'aria-invalid': undefined, 'aria-describedby': undefined }}
+            control={{
+              id: 'stock-branch',
+              'aria-invalid': undefined,
+              'aria-describedby': undefined,
+            }}
           />
         </div>
         <CategoryFilter id="stock-category" value={category} onChange={setCategory} />
@@ -859,24 +859,31 @@ function MovementReference({ movement: m }: { movement: StockMovementDto }) {
   if (m.goodsReceipt)
     parts.push(
       m.purchaseOrderId && can('purchase_orders.view') ? (
-        <Link
-          key="grn"
-          to={`/purchase-orders/${m.purchaseOrderId}`}
-          className="hover:underline"
-        >
+        <Link key="grn" to={`/purchase-orders/${m.purchaseOrderId}`} className="hover:underline">
           {m.goodsReceipt.receiptNumber}
         </Link>
       ) : (
         <span key="grn">{m.goodsReceipt.receiptNumber}</span>
       ),
     );
-  if (m.transferRef) parts.push(<span key="trf" className="font-mono">{m.transferRef}</span>);
+  if (m.transferRef)
+    parts.push(
+      <span key="trf" className="font-mono">
+        {m.transferRef}
+      </span>,
+    );
   return (
     <div className="min-w-0 max-w-56 text-xs">
       {parts.length > 0 && <div className="flex flex-wrap gap-x-2 font-medium">{parts}</div>}
-      {m.reason && <div className="text-muted-foreground truncate" title={m.reason}>{m.reason}</div>}
+      {m.reason && (
+        <div className="text-muted-foreground truncate" title={m.reason}>
+          {m.reason}
+        </div>
+      )}
       {m.createdBy && (
-        <div className="text-muted-foreground">{t('inventory.movements.by', { name: m.createdBy.name })}</div>
+        <div className="text-muted-foreground">
+          {t('inventory.movements.by', { name: m.createdBy.name })}
+        </div>
       )}
     </div>
   );

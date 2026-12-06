@@ -126,9 +126,7 @@ export function PurchaseOrdersPage() {
     [t, f],
   );
 
-  const filtersActive = Boolean(
-    debounced || status !== ALL || supplier || branchId || from || to,
-  );
+  const filtersActive = Boolean(debounced || status !== ALL || supplier || branchId || from || to);
   const clear = () => {
     setSearch('');
     setStatus(ALL);

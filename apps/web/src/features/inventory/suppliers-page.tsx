@@ -138,7 +138,11 @@ export function SuppliersPage() {
           </div>
         </div>
         <div className="flex h-9 items-center gap-2">
-          <Switch id="sup-inactive" checked={includeInactive} onCheckedChange={setIncludeInactive} />
+          <Switch
+            id="sup-inactive"
+            checked={includeInactive}
+            onCheckedChange={setIncludeInactive}
+          />
           <Label htmlFor="sup-inactive">{t('suppliers.showInactive')}</Label>
         </div>
       </div>
@@ -195,7 +199,13 @@ function SupplierDialog({
   );
 }
 
-function SupplierForm({ supplier, onClose }: { supplier: SupplierDto | null; onClose: () => void }) {
+function SupplierForm({
+  supplier,
+  onClose,
+}: {
+  supplier: SupplierDto | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { can } = useAuth();
@@ -227,7 +237,9 @@ function SupplierForm({ supplier, onClose }: { supplier: SupplierDto | null; onC
     onSuccess: (s) => {
       refresh();
       toast.success(
-        supplier ? t('suppliers.saved', { name: s.name }) : t('suppliers.created', { name: s.name }),
+        supplier
+          ? t('suppliers.saved', { name: s.name })
+          : t('suppliers.created', { name: s.name }),
       );
       onClose();
     },
@@ -271,28 +283,58 @@ function SupplierForm({ supplier, onClose }: { supplier: SupplierDto | null; onC
       <form id="supplier-form" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <fieldset disabled={!editable} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
-            <Field label={t('suppliers.fields.code')} htmlFor="sup-code" error={errors.code?.message} required>
-              <Input className="font-mono uppercase" autoComplete="off" {...form.register('code')} />
+            <Field
+              label={t('suppliers.fields.code')}
+              htmlFor="sup-code"
+              error={errors.code?.message}
+              required
+            >
+              <Input
+                className="font-mono uppercase"
+                autoComplete="off"
+                {...form.register('code')}
+              />
             </Field>
-            <Field label={t('suppliers.fields.name')} htmlFor="sup-name" error={errors.name?.message} required>
+            <Field
+              label={t('suppliers.fields.name')}
+              htmlFor="sup-name"
+              error={errors.name?.message}
+              required
+            >
               <Input {...form.register('name')} />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('suppliers.fields.contactName')} htmlFor="sup-contact" error={errors.contactName?.message}>
+            <Field
+              label={t('suppliers.fields.contactName')}
+              htmlFor="sup-contact"
+              error={errors.contactName?.message}
+            >
               <Input {...form.register('contactName')} />
             </Field>
-            <Field label={t('suppliers.fields.phone')} htmlFor="sup-phone" error={errors.phone?.message}>
+            <Field
+              label={t('suppliers.fields.phone')}
+              htmlFor="sup-phone"
+              error={errors.phone?.message}
+            >
               <Input type="tel" {...form.register('phone', { setValueAs: nullIfBlank })} />
             </Field>
-            <Field label={t('suppliers.fields.email')} htmlFor="sup-email" error={errors.email?.message}>
+            <Field
+              label={t('suppliers.fields.email')}
+              htmlFor="sup-email"
+              error={errors.email?.message}
+            >
               <Input type="email" {...form.register('email', { setValueAs: nullIfBlank })} />
             </Field>
             <Field label={t('suppliers.fields.tin')} htmlFor="sup-tin" error={errors.tin?.message}>
               <Input {...form.register('tin')} />
             </Field>
           </div>
-          <Field label={t('suppliers.fields.address')} htmlFor="sup-address" error={errors.address?.message}>
+          <Field
+            label={t('suppliers.fields.address')}
+            htmlFor="sup-address"
+            error={errors.address?.message}
+          >
             <Input {...form.register('address')} />
           </Field>
           <Field
@@ -301,9 +343,18 @@ function SupplierForm({ supplier, onClose }: { supplier: SupplierDto | null; onC
             error={errors.paymentTermsDays?.message}
             className="max-w-48"
           >
-            <Input type="number" min={0} max={365} {...form.register('paymentTermsDays', { valueAsNumber: true })} />
+            <Input
+              type="number"
+              min={0}
+              max={365}
+              {...form.register('paymentTermsDays', { valueAsNumber: true })}
+            />
           </Field>
-          <Field label={t('suppliers.fields.notes')} htmlFor="sup-notes" error={errors.notes?.message}>
+          <Field
+            label={t('suppliers.fields.notes')}
+            htmlFor="sup-notes"
+            error={errors.notes?.message}
+          >
             <Textarea rows={2} {...form.register('notes')} />
           </Field>
           <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
@@ -315,7 +366,11 @@ function SupplierForm({ supplier, onClose }: { supplier: SupplierDto | null; onC
               control={form.control}
               name="isActive"
               render={({ field }) => (
-                <Switch id="sup-active" checked={Boolean(field.value)} onCheckedChange={field.onChange} />
+                <Switch
+                  id="sup-active"
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                />
               )}
             />
           </div>

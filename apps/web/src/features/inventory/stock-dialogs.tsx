@@ -37,13 +37,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
-import {
-  BranchSelect,
-  decimalOrNull,
-  ItemCombobox,
-  useInventoryFormat,
-  type ItemRef,
-} from './common';
+import { BranchSelect, ItemCombobox, type ItemRef } from './common';
+import { decimalOrNull, useInventoryFormat } from './format';
 import { invalidateStock, useBranchOptions } from './queries';
 
 export type StockAction = 'opening' | 'adjustment' | 'consumption' | 'transfer';
@@ -82,7 +77,9 @@ export function StockActionDialog({
 }) {
   return (
     <Dialog open={Boolean(action)} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className={action === 'consumption' || action === 'transfer' ? 'sm:max-w-2xl' : undefined}>
+      <DialogContent
+        className={action === 'consumption' || action === 'transfer' ? 'sm:max-w-2xl' : undefined}
+      >
         {action === 'opening' && <OpeningForm branchId={branchId} item={item} onClose={onClose} />}
         {action === 'adjustment' && (
           <AdjustmentForm branchId={branchId} item={item} onClose={onClose} />
@@ -112,10 +109,19 @@ function OpeningForm({
   const defaultBranch = useDefaultBranch(branchId);
   const form = useForm<OpeningValues>({
     resolver: zodResolver(openingStockSchema),
-    defaultValues: { branchId: defaultBranch, itemId: initialItem?.id ?? '', quantity: '', unitCost: '' },
+    defaultValues: {
+      branchId: defaultBranch,
+      itemId: initialItem?.id ?? '',
+      quantity: '',
+      unitCost: '',
+    },
   });
   const { errors } = form.formState;
-  const save = useStockMutation<OpeningValues>('/inventory/opening', onClose, t('inventory.actions.openingDone'));
+  const save = useStockMutation<OpeningValues>(
+    '/inventory/opening',
+    onClose,
+    t('inventory.actions.openingDone'),
+  );
 
   return (
     <>
@@ -127,20 +133,36 @@ function OpeningForm({
         id="opening-form"
         className="grid gap-4"
         noValidate
-        onSubmit={form.handleSubmit((v) => save.mutate(v, { onError: (e) => showApiError(e, form) }))}
+        onSubmit={form.handleSubmit((v) =>
+          save.mutate(v, { onError: (e) => showApiError(e, form) }),
+        )}
       >
-        <Field label={t('inventory.fields.branch')} htmlFor="opening-branch" error={errors.branchId?.message} required>
+        <Field
+          label={t('inventory.fields.branch')}
+          htmlFor="opening-branch"
+          error={errors.branchId?.message}
+          required
+        >
           {(control) => (
             <Controller
               control={form.control}
               name="branchId"
               render={({ field }) => (
-                <BranchSelect value={field.value || null} onChange={(v) => field.onChange(v ?? '')} control={control} />
+                <BranchSelect
+                  value={field.value || null}
+                  onChange={(v) => field.onChange(v ?? '')}
+                  control={control}
+                />
               )}
             />
           )}
         </Field>
-        <Field label={t('inventory.fields.item')} htmlFor="opening-item" error={errors.itemId?.message} required>
+        <Field
+          label={t('inventory.fields.item')}
+          htmlFor="opening-item"
+          error={errors.itemId?.message}
+          required
+        >
           {(control) => (
             <ItemCombobox
               value={item}
@@ -148,14 +170,20 @@ function OpeningForm({
               invalid={Boolean(errors.itemId)}
               onChange={(i) => {
                 setItem(i);
-                form.setValue('itemId', i?.id ?? '', { shouldValidate: form.formState.isSubmitted });
+                form.setValue('itemId', i?.id ?? '', {
+                  shouldValidate: form.formState.isSubmitted,
+                });
               }}
             />
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label={item ? t('inventory.fields.quantityIn', { unit: t(`inventory.unit.${item.unit}`) }) : t('inventory.fields.quantity')}
+            label={
+              item
+                ? t('inventory.fields.quantityIn', { unit: t(`inventory.unit.${item.unit}`) })
+                : t('inventory.fields.quantity')
+            }
             htmlFor="opening-qty"
             error={errors.quantity?.message}
             required
@@ -241,18 +269,32 @@ function AdjustmentForm({
           );
         })}
       >
-        <Field label={t('inventory.fields.branch')} htmlFor="adjust-branch" error={errors.branchId?.message} required>
+        <Field
+          label={t('inventory.fields.branch')}
+          htmlFor="adjust-branch"
+          error={errors.branchId?.message}
+          required
+        >
           {(control) => (
             <Controller
               control={form.control}
               name="branchId"
               render={({ field }) => (
-                <BranchSelect value={field.value || null} onChange={(v) => field.onChange(v ?? '')} control={control} />
+                <BranchSelect
+                  value={field.value || null}
+                  onChange={(v) => field.onChange(v ?? '')}
+                  control={control}
+                />
               )}
             />
           )}
         </Field>
-        <Field label={t('inventory.fields.item')} htmlFor="adjust-item" error={errors.itemId?.message} required>
+        <Field
+          label={t('inventory.fields.item')}
+          htmlFor="adjust-item"
+          error={errors.itemId?.message}
+          required
+        >
           {(control) => (
             <ItemCombobox
               value={item}
@@ -260,7 +302,9 @@ function AdjustmentForm({
               invalid={Boolean(errors.itemId)}
               onChange={(i) => {
                 setItem(i);
-                form.setValue('itemId', i?.id ?? '', { shouldValidate: form.formState.isSubmitted });
+                form.setValue('itemId', i?.id ?? '', {
+                  shouldValidate: form.formState.isSubmitted,
+                });
               }}
             />
           )}
@@ -283,7 +327,9 @@ function AdjustmentForm({
                 />
                 <span>
                   <span className="block font-medium">{t(`inventory.actions.${d}`)}</span>
-                  <span className="text-muted-foreground block text-xs">{t(`inventory.actions.${d}Hint`)}</span>
+                  <span className="text-muted-foreground block text-xs">
+                    {t(`inventory.actions.${d}Hint`)}
+                  </span>
                 </span>
               </label>
             ))}
@@ -291,7 +337,11 @@ function AdjustmentForm({
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label={item ? t('inventory.fields.quantityIn', { unit: t(`inventory.unit.${item.unit}`) }) : t('inventory.fields.quantity')}
+            label={
+              item
+                ? t('inventory.fields.quantityIn', { unit: t(`inventory.unit.${item.unit}`) })
+                : t('inventory.fields.quantity')
+            }
             htmlFor="adjust-qty"
             error={errors.quantity?.message}
             required
@@ -313,8 +363,17 @@ function AdjustmentForm({
             </Field>
           )}
         </div>
-        <Field label={t('inventory.fields.reason')} htmlFor="adjust-reason" error={errors.reason?.message} required>
-          <Textarea rows={2} placeholder={t('inventory.actions.reasonPlaceholder')} {...form.register('reason')} />
+        <Field
+          label={t('inventory.fields.reason')}
+          htmlFor="adjust-reason"
+          error={errors.reason?.message}
+          required
+        >
+          <Textarea
+            rows={2}
+            placeholder={t('inventory.actions.reasonPlaceholder')}
+            {...form.register('reason')}
+          />
         </Field>
       </form>
       <DialogFooter>
@@ -362,7 +421,10 @@ function StockLinesEditor<T extends LineValues>({
           const rowErr = errs.items?.[index];
           const item = picked[field.key] ?? null;
           return (
-            <li key={field.key} className="grid gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_9rem_auto] sm:items-start sm:border-0 sm:p-0">
+            <li
+              key={field.key}
+              className="grid gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_9rem_auto] sm:items-start sm:border-0 sm:p-0"
+            >
               <Controller
                 control={c}
                 name={`items.${index}.itemId`}
@@ -422,7 +484,9 @@ function StockLinesEditor<T extends LineValues>({
         })}
       </ul>
       {errs.items?.message && <p className="text-destructive text-xs">{errs.items.message}</p>}
-      {errs.items?.root?.message && <p className="text-destructive text-xs">{errs.items.root.message}</p>}
+      {errs.items?.root?.message && (
+        <p className="text-destructive text-xs">{errs.items.root.message}</p>
+      )}
       <div>
         <Button
           type="button"
@@ -465,26 +529,52 @@ function ConsumptionForm({ branchId, onClose }: { branchId?: string | null; onCl
         id="consume-form"
         className="grid gap-4"
         noValidate
-        onSubmit={form.handleSubmit((v) => save.mutate(v, { onError: (e) => showApiError(e, form) }))}
+        onSubmit={form.handleSubmit((v) =>
+          save.mutate(v, { onError: (e) => showApiError(e, form) }),
+        )}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('inventory.fields.branch')} htmlFor="consume-branch" error={errors.branchId?.message} required>
+          <Field
+            label={t('inventory.fields.branch')}
+            htmlFor="consume-branch"
+            error={errors.branchId?.message}
+            required
+          >
             {(control) => (
               <Controller
                 control={form.control}
                 name="branchId"
                 render={({ field }) => (
-                  <BranchSelect value={field.value || null} onChange={(v) => field.onChange(v ?? '')} control={control} />
+                  <BranchSelect
+                    value={field.value || null}
+                    onChange={(v) => field.onChange(v ?? '')}
+                    control={control}
+                  />
                 )}
               />
             )}
           </Field>
-          <Field label={t('inventory.fields.reason')} htmlFor="consume-reason" error={errors.reason?.message} required>
-            <Input placeholder={t('inventory.actions.consumptionPlaceholder')} {...form.register('reason')} />
+          <Field
+            label={t('inventory.fields.reason')}
+            htmlFor="consume-reason"
+            error={errors.reason?.message}
+            required
+          >
+            <Input
+              placeholder={t('inventory.actions.consumptionPlaceholder')}
+              {...form.register('reason')}
+            />
           </Field>
         </div>
-        <StockLinesEditor control={form.control} register={form.register} errors={errors} idPrefix="consume" />
-        <p className="text-muted-foreground text-xs">{t('inventory.actions.consumptionBatchHint')}</p>
+        <StockLinesEditor
+          control={form.control}
+          register={form.register}
+          errors={errors}
+          idPrefix="consume"
+        />
+        <p className="text-muted-foreground text-xs">
+          {t('inventory.actions.consumptionBatchHint')}
+        </p>
       </form>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
@@ -516,7 +606,11 @@ function TransferForm({ branchId, onClose }: { branchId?: string | null; onClose
   });
   const { errors } = form.formState;
   const from = form.watch('fromBranchId');
-  const save = useStockMutation<TransferValues>('/inventory/transfers', onClose, t('inventory.actions.transferDone'));
+  const save = useStockMutation<TransferValues>(
+    '/inventory/transfers',
+    onClose,
+    t('inventory.actions.transferDone'),
+  );
   return (
     <>
       <DialogHeader>
@@ -527,21 +621,37 @@ function TransferForm({ branchId, onClose }: { branchId?: string | null; onClose
         id="transfer-form"
         className="grid gap-4"
         noValidate
-        onSubmit={form.handleSubmit((v) => save.mutate(v, { onError: (e) => showApiError(e, form) }))}
+        onSubmit={form.handleSubmit((v) =>
+          save.mutate(v, { onError: (e) => showApiError(e, form) }),
+        )}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('inventory.fields.fromBranch')} htmlFor="transfer-from" error={errors.fromBranchId?.message} required>
+          <Field
+            label={t('inventory.fields.fromBranch')}
+            htmlFor="transfer-from"
+            error={errors.fromBranchId?.message}
+            required
+          >
             {(control) => (
               <Controller
                 control={form.control}
                 name="fromBranchId"
                 render={({ field }) => (
-                  <BranchSelect value={field.value || null} onChange={(v) => field.onChange(v ?? '')} control={control} />
+                  <BranchSelect
+                    value={field.value || null}
+                    onChange={(v) => field.onChange(v ?? '')}
+                    control={control}
+                  />
                 )}
               />
             )}
           </Field>
-          <Field label={t('inventory.fields.toBranch')} htmlFor="transfer-to" error={errors.toBranchId?.message} required>
+          <Field
+            label={t('inventory.fields.toBranch')}
+            htmlFor="transfer-to"
+            error={errors.toBranchId?.message}
+            required
+          >
             {(control) => (
               <Controller
                 control={form.control}
@@ -558,8 +668,17 @@ function TransferForm({ branchId, onClose }: { branchId?: string | null; onClose
             )}
           </Field>
         </div>
-        <StockLinesEditor control={form.control} register={form.register} errors={errors} idPrefix="transfer" />
-        <Field label={t('inventory.fields.note')} htmlFor="transfer-reason" error={errors.reason?.message}>
+        <StockLinesEditor
+          control={form.control}
+          register={form.register}
+          errors={errors}
+          idPrefix="transfer"
+        />
+        <Field
+          label={t('inventory.fields.note')}
+          htmlFor="transfer-reason"
+          error={errors.reason?.message}
+        >
           <Input {...form.register('reason')} />
         </Field>
         <p className="text-muted-foreground text-xs">{t('inventory.actions.transferCostHint')}</p>
@@ -580,7 +699,13 @@ function TransferForm({ branchId, onClose }: { branchId?: string | null; onClose
 
 type ReorderValues = z.input<typeof stockLevelUpdateSchema>;
 
-export function ReorderLevelDialog({ level, onClose }: { level: StockLevelDto | null; onClose: () => void }) {
+export function ReorderLevelDialog({
+  level,
+  onClose,
+}: {
+  level: StockLevelDto | null;
+  onClose: () => void;
+}) {
   return (
     <Dialog open={Boolean(level)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
@@ -603,10 +728,13 @@ function ReorderForm({ level, onClose }: { level: StockLevelDto; onClose: () => 
     },
   });
   const save = useMutation({
-    mutationFn: (body: ReorderValues) => api<StockLevelDto>('/inventory/levels', { method: 'PUT', body }),
+    mutationFn: (body: ReorderValues) =>
+      api<StockLevelDto>('/inventory/levels', { method: 'PUT', body }),
     onSuccess: () => {
       invalidateStock(qc);
-      toast.success(t('inventory.stock.reorderSaved', { item: level.item.name, branch: level.branch.name }));
+      toast.success(
+        t('inventory.stock.reorderSaved', { item: level.item.name, branch: level.branch.name }),
+      );
       onClose();
     },
     onError: (e) => showApiError(e, form),
@@ -616,19 +744,28 @@ function ReorderForm({ level, onClose }: { level: StockLevelDto; onClose: () => 
       <DialogHeader>
         <DialogTitle>{t('inventory.stock.reorderTitle')}</DialogTitle>
         <DialogDescription>
-          {t('inventory.stock.reorderDescription', { item: level.item.name, branch: level.branch.name })}
+          {t('inventory.stock.reorderDescription', {
+            item: level.item.name,
+            branch: level.branch.name,
+          })}
         </DialogDescription>
       </DialogHeader>
       <form id="reorder-form" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <Field
-          label={t('inventory.fields.reorderLevelIn', { unit: t(`inventory.unit.${level.item.unit}`) })}
+          label={t('inventory.fields.reorderLevelIn', {
+            unit: t(`inventory.unit.${level.item.unit}`),
+          })}
           htmlFor="reorder-level"
           error={form.formState.errors.reorderLevel?.message}
           hint={t('inventory.stock.reorderHint', {
             current: fmt.qtyUnit(level.quantity, level.item.unit),
           })}
         >
-          <Input inputMode="decimal" autoComplete="off" {...form.register('reorderLevel', { setValueAs: decimalOrNull })} />
+          <Input
+            inputMode="decimal"
+            autoComplete="off"
+            {...form.register('reorderLevel', { setValueAs: decimalOrNull })}
+          />
         </Field>
       </form>
       <DialogFooter>

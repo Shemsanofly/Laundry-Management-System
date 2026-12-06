@@ -1,9 +1,6 @@
 /** Create or edit a draft purchase order, with a line editor. */
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  purchaseOrderInputSchema,
-  type PurchaseOrderDetailDto,
-} from '@linenflow/shared';
+import { purchaseOrderInputSchema, type PurchaseOrderDetailDto } from '@linenflow/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
@@ -350,7 +347,11 @@ function PurchaseOrderForm({
           </div>
         </fieldset>
 
-        <Field label={t('purchaseOrders.fields.notes')} htmlFor="po-notes" error={errors.notes?.message}>
+        <Field
+          label={t('purchaseOrders.fields.notes')}
+          htmlFor="po-notes"
+          error={errors.notes?.message}
+        >
           <Textarea rows={2} {...form.register('notes')} />
         </Field>
       </form>

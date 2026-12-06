@@ -181,7 +181,11 @@ export function UtilitiesPage() {
         header: t('utilities.fields.notes'),
         cell: ({ row: { original: r } }) => (
           <div className="text-muted-foreground max-w-56 text-xs">
-            {r.notes && <div className="truncate" title={r.notes}>{r.notes}</div>}
+            {r.notes && (
+              <div className="truncate" title={r.notes}>
+                {r.notes}
+              </div>
+            )}
             {r.createdBy && <div>{t('utilities.by', { name: r.createdBy.name })}</div>}
           </div>
         ),
@@ -250,7 +254,11 @@ export function UtilitiesPage() {
             onChange={setBranchId}
             allLabel={t('inventory.allBranches')}
             className="lg:w-48"
-            control={{ id: 'util-branch', 'aria-invalid': undefined, 'aria-describedby': undefined }}
+            control={{
+              id: 'util-branch',
+              'aria-invalid': undefined,
+              'aria-describedby': undefined,
+            }}
           />
         </div>
         <div className="grid gap-1.5">
@@ -499,7 +507,11 @@ function ReadingForm({
         >
           <Input inputMode="decimal" autoComplete="off" {...form.register('meterValue')} />
         </Field>
-        <Field label={t('utilities.fields.notes')} htmlFor="reading-notes" error={errors.notes?.message}>
+        <Field
+          label={t('utilities.fields.notes')}
+          htmlFor="reading-notes"
+          error={errors.notes?.message}
+        >
           <Input {...form.register('notes')} />
         </Field>
       </form>
