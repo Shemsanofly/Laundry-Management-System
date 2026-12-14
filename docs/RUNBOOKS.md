@@ -94,15 +94,17 @@ are audited with the operator's identity; command-line actions are audited as `S
 Jobs run inside the API process, on one instance at a time. Each run is recorded in `JobRun`, and
 the console's **System health** page shows the last run per job.
 
-| Job                                         | Interval   | What it does                                                         |
-| ------------------------------------------- | ---------- | -------------------------------------------------------------------- |
-| `reminders`                                 | 30 min     | Delayed orders, tomorrow's collections, overdue invoices, contracts |
-| `maintenance-reminders`                     | 30 min     | Machine maintenance due                                              |
-| Others listed on the System health page     | see page   | Subscription lifecycle, outbound messages, payment requests          |
+| Job                      | Interval | What it does                                                                         |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------ |
+| `reminders`              | 30 min   | Delayed orders, tomorrow's collections, overdue invoices, contracts                  |
+| `maintenance-reminders`  | 30 min   | Machine maintenance due                                                              |
+| `subscription-lifecycle` | 1 h      | Moves lapsed subscriptions to PAST_DUE and EXPIRED, notifies owners, purges old runs |
+| `outbound-messages`      | 1 min    | Sends queued SMS and WhatsApp messages, with retries                                 |
+| `payment-requests`       | 1 min    | Asks providers about open mobile-money requests and expires overdue ones             |
 
 1. Read the error on the System health page, or:
    ```sql
-   SELECT job, status, started_at, finished_at, error FROM "JobRun"
+   SELECT job, instance, status, "startedAt", "finishedAt", error FROM "JobRun"
    WHERE status <> 'SUCCEEDED' ORDER BY id DESC LIMIT 20;
    ```
 2. A `RUNNING` row older than an hour belongs to a process that died. It is harmless: the lock
@@ -117,13 +119,13 @@ manage operators (Operators page, super-admins only). The command line below wor
 nobody can sign in. In the production container the command is
 `lf exec api node dist/scripts/operator.js …`.
 
-| Situation                                   | Command                                                                                                                                        |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| List operators                              | `operator list`                                                                                                                                |
-| First super-admin / new operator            | `printf '%s' "$PASSWORD" \| lf exec -T api node dist/scripts/operator.js create --email ops@example.com --name "Ops Name" --role SUPER_ADMIN --password-stdin` |
-| Lost phone (set up two-step again)          | `operator reset-2fa --email ops@example.com` (also ends their sessions)                                                                        |
-| Locked out after failed sign-ins            | `operator unlock --email ops@example.com`                                                                                                      |
-| Leaver                                      | `operator disable --email ops@example.com` (ends their sessions immediately)                                                                   |
+| Situation                          | Command                                                                                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List operators                     | `operator list`                                                                                                                                                |
+| First super-admin / new operator   | `printf '%s' "$PASSWORD" \| lf exec -T api node dist/scripts/operator.js create --email ops@example.com --name "Ops Name" --role SUPER_ADMIN --password-stdin` |
+| Lost phone (set up two-step again) | `operator reset-2fa --email ops@example.com` (also ends their sessions)                                                                                        |
+| Locked out after failed sign-ins   | `operator unlock --email ops@example.com`                                                                                                                      |
+| Leaver                             | `operator disable --email ops@example.com` (ends their sessions immediately)                                                                                   |
 
 - Read the password from a password manager into the variable. Never put it on the command line,
   where it would end up in the shell history.
@@ -157,13 +159,13 @@ recorded by an operator with the BILLING or SUPER_ADMIN role:
 
 ## 9. Rotate secrets
 
-| Secret                   | Effect of rotating                                                                                                                         | How                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`      | All access tokens become invalid; browsers refresh silently (refresh tokens are database records), so users notice nothing beyond a retry. | Set a new value (`openssl rand -base64 48`), `lf up -d api`.                  |
-| `FILE_SIGNING_SECRET`    | File links already handed out stop working; pages fetch new ones.                                                                          | Same as above.                                                                |
-| `ENCRYPTION_KEY`         | **Encrypted data becomes unreadable**: two-step verification secrets of workspace users and operators.                                    | Don't rotate it casually. If it leaked: rotate, then reset two-step verification for every user (they set it up again). |
-| Database passwords       | The API cannot connect until it has the new password.                                                                                      | `ALTER ROLE linenflow PASSWORD '…'` in psql, update `.env.production`, `lf up -d api`. |
-| SMTP / SMS / WhatsApp keys | Messages fail (and are retried) until updated.                                                                                           | Update the provider console and `.env.production`, `lf up -d api`.            |
+| Secret                     | Effect of rotating                                                                                                                         | How                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`        | All access tokens become invalid; browsers refresh silently (refresh tokens are database records), so users notice nothing beyond a retry. | Set a new value (`openssl rand -base64 48`), `lf up -d api`.                                                            |
+| `FILE_SIGNING_SECRET`      | File links already handed out stop working; pages fetch new ones.                                                                          | Same as above.                                                                                                          |
+| `ENCRYPTION_KEY`           | **Encrypted data becomes unreadable**: two-step verification secrets of workspace users and operators.                                     | Don't rotate it casually. If it leaked: rotate, then reset two-step verification for every user (they set it up again). |
+| Database passwords         | The API cannot connect until it has the new password.                                                                                      | `ALTER ROLE linenflow PASSWORD '…'` in psql, update `.env.production`, `lf up -d api`.                                  |
+| SMTP / SMS / WhatsApp keys | Messages fail (and are retried) until updated.                                                                                             | Update the provider console and `.env.production`, `lf up -d api`.                                                      |
 
 ## 10. Suspected compromise
 

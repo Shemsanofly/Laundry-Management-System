@@ -140,29 +140,41 @@ open public issues for them.
   integrated and nothing in the app moves money. PDFs state that they are not fiscal (EFD)
   receipts.
 
-### Platform console (operators)
+### Platform console (operator access)
 
-- Operators are a separate account type (`PlatformUser`) with their own API
-  (`/api/platform/v1`), JWT audience, cookies (`lf_prt` and `lf_pcsrf`) and roles. Workspace
-  tokens are rejected by the platform API and operator tokens by the workspace API, and tests
-  cover both directions.
-- **Sign-in:** a password plus a mandatory authenticator code.
-  - Setup happens on the first sign-in, with a fresh secret each time.
-  - The challenge token is bound to the password version, and codes cannot be replayed.
-  - The same lockout and rate limits apply as for workspace users (20 attempts per 15 minutes
-    per address).
-  - A locked account answers like an unknown one unless the password is right.
-- **Sessions:** short access tokens (`PLATFORM_ACCESS_TOKEN_TTL_SECONDS`, 5 minutes) and an
-  absolute lifetime (`PLATFORM_SESSION_HOURS`). Idle sessions expire after
-  `PLATFORM_IDLE_MINUTES`. Refresh tokens are rotated, and reuse revokes the session.
-- **Network:** an optional allow list of client addresses or CIDR ranges (`PLATFORM_ALLOWED_IPS`)
-  is checked before anything else on the platform API.
-- **Roles:** `SUPER_ADMIN`, `SUPPORT` and `BILLING`. Permissions come from
-  `PLATFORM_ROLE_PERMISSIONS` in the shared package and are checked on the server for every route.
-- **Audit:** every operator action, sign-in and failure is written to the platform audit log
-  (`tenantId` null), with the operator, address, user agent and request ID.
-- **Break-glass access** is the command-line tool (`dist/scripts/operator.js`). It reads
-  passwords from stdin and is audited as `SYSTEM` (via `cli`).
+- Operators (`PlatformUser`) are a separate realm from workspace users: separate API prefix
+  (`/api/platform/v1`), token audience, refresh and CSRF cookies. Workspace tokens are refused by
+  every platform route and operator tokens by every workspace route (tested on every route).
+- **Two-step verification is mandatory.** An operator without TOTP cannot get a session: the first
+  sign-in shows the QR code and key and requires a valid code before any token is issued. Codes
+  cannot be replayed. Losing the device: another super admin, or the CLI, resets 2FA, which also
+  signs the operator out.
+- **Network allow-list:** `PLATFORM_ALLOWED_IPS` (comma-separated IPs or CIDR ranges) restricts who
+  can reach `/api/platform/v1` at all (403 `IP_NOT_ALLOWED`); an unreadable entry stops the
+  server at start-up. Empty means any address. Set it in production, and make sure the proxy
+  passes the real client address (`TRUST_PROXY_HOPS`).
+- **Short sessions:** access tokens live `PLATFORM_ACCESS_TOKEN_TTL_SECONDS` (default 300 s),
+  sessions at most `PLATFORM_SESSION_HOURS` (default 12) and end after
+  `PLATFORM_IDLE_MINUTES` (default 30) without activity (`SESSION_IDLE_TIMEOUT`). Lockout after
+  repeated failed sign-ins, as for workspace users; a locked account answers like an unknown
+  one unless the password is right. A separate rate limit applies to the prefix.
+- **Least privilege:** fixed roles (super admin, support, billing) with per-route permission
+  checks on the server; the console only hides what a role cannot use. Operators cannot change
+  their own role or access, and the last active super admin cannot be demoted or disabled (checked
+  under a row lock).
+- **Audit:** every operator action, and every read of a workspace's detail, audit log or a
+  revenue export, is written to the audit log with the operator, IP, user agent and request ID.
+  Privileged changes to a workspace require a written reason. The workspace sees these entries in
+  its own audit log.
+- **No operator ever sees a workspace password.** Onboarding and "owner link" issue a single-use,
+  72-hour password-set link (emailed; shown once to the operator only when email is not
+  configured).
+- **CLI:** `pnpm operator list|create|reset-2fa|unlock|disable|enable` (`node
+dist/scripts/operator.js …` in a container) manages operators from the server, e.g. to create
+  the first super admin. The password is read from standard input (`--password-stdin`), never
+  from arguments, and every CLI change is audited as a `SYSTEM` action.
+- The demo operator `platform@linenflow.test` exists only through the development seed; never
+  run the seed against production.
 
 ### Plans and subscription enforcement
 
@@ -213,41 +225,6 @@ Known residual risks:
   console, restrict access with `PLATFORM_ALLOWED_IPS`.
 - **Provider callbacks share the global rate limit.** At the proxy, restrict the webhook path to
   the provider's published addresses once a provider is integrated.
-
-### Platform console (operator access)
-
-- Operators (`PlatformUser`) are a separate realm from workspace users: separate API prefix
-  (`/api/platform/v1`), token audience, refresh and CSRF cookies. Workspace tokens are refused by
-  every platform route and operator tokens by every workspace route (tested on every route).
-- **Two-step verification is mandatory.** An operator without TOTP cannot get a session: the first
-  sign-in shows the QR code and key and requires a valid code before any token is issued. Codes
-  cannot be replayed. Losing the device: another super admin, or the CLI, resets 2FA, which also
-  signs the operator out.
-- **Network allow-list:** `PLATFORM_ALLOWED_IPS` (comma-separated IPs or CIDR ranges) restricts who
-  can reach `/api/platform/v1` at all (403 `IP_NOT_ALLOWED`); an unreadable entry stops the
-  server at start-up. Empty means any address. Set it in production, and make sure the proxy
-  passes the real client address (`TRUST_PROXY_HOPS`).
-- **Short sessions:** access tokens live `PLATFORM_ACCESS_TOKEN_TTL_SECONDS` (default 300 s),
-  sessions at most `PLATFORM_SESSION_HOURS` (default 12) and end after
-  `PLATFORM_IDLE_MINUTES` (default 30) without activity (`SESSION_IDLE_TIMEOUT`). Lockout after
-  repeated failed sign-ins, as for workspace users. A separate rate limit applies to the prefix.
-- **Least privilege:** fixed roles (super admin, support, billing) with per-route permission
-  checks on the server; the console only hides what a role cannot use. Operators cannot change
-  their own role or access, and the last active super admin cannot be demoted or disabled (checked
-  under a row lock).
-- **Audit:** every operator action, and every read of a workspace's detail, audit log or a
-  revenue export, is written to the audit log with the operator, IP, user agent and request ID.
-  Privileged changes to a workspace require a written reason. The workspace sees these entries in
-  its own audit log.
-- **No operator ever sees a workspace password.** Onboarding and "owner link" issue a single-use,
-  72-hour password-set link (emailed; shown once to the operator only when email is not
-  configured).
-- **CLI:** `pnpm operator list|create|reset-2fa|unlock|disable|enable` (`node
-dist/scripts/operator.js …` in a container) manages operators from the server, e.g. to create
-  the first super admin. The password is read from standard input (`--password-stdin`), never
-  from arguments, and every CLI change is audited as a `SYSTEM` action.
-- The demo operator `platform@linenflow.test` exists only through the development seed; never
-  run the seed against production.
 
 ### Logging and audit
 
