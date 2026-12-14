@@ -483,7 +483,7 @@ async function changeStatus(
   meta: RequestMeta,
   allowed: PurchaseOrderStatus[],
   to: PurchaseOrderStatus,
-  action: string,
+  action: 'approved' | 'cancelled' | 'closed',
   extra: (po: { id: string }) => Prisma.PurchaseOrderUpdateInput = () => ({}),
   guard?: (tx: TenantTx) => Promise<void>,
 ) {
@@ -500,7 +500,7 @@ async function changeStatus(
       where: { id },
       data: { status: to, version: { increment: 1 }, ...extra(po) },
     });
-    await auditByUser(tx, auth, meta, `purchase_order.${action}`, 'purchase_order', id, {
+    await auditByUser(tx, auth, meta, `purchase_order.${action}` as const, 'purchase_order', id, {
       poNumber: po.poNumber,
       from: po.status,
       to,

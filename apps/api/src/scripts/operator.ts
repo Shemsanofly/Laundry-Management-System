@@ -14,7 +14,13 @@
  * so it does not end up in the shell history or the process list.
  */
 import { parseArgs } from 'node:util';
-import { emailSchema, passwordSchema, PLATFORM_ROLES, type PlatformRole } from '@linenflow/shared';
+import {
+  emailSchema,
+  passwordSchema,
+  PLATFORM_ROLES,
+  type PlatformRole,
+  type AuditAction,
+} from '@linenflow/shared';
 import { recordAudit } from '../lib/audit.js';
 import { hashPassword } from '../lib/password.js';
 import { prisma } from '../lib/prisma.js';
@@ -42,7 +48,11 @@ async function findOperator(email: string | undefined) {
   return user;
 }
 
-async function audit(action: string, platformUserId: string, changes?: Record<string, unknown>) {
+async function audit(
+  action: AuditAction,
+  platformUserId: string,
+  changes?: Record<string, unknown>,
+) {
   await recordAudit(prisma, {
     tenantId: null,
     actor: { type: 'SYSTEM' },

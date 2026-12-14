@@ -8,6 +8,7 @@ import {
   platformOperatorCreateSchema,
   type PlatformOperatorRow,
   type PlatformRole,
+  type AuditAction,
 } from '@linenflow/shared';
 import type { PlatformUser, Prisma } from '@prisma/client';
 import { AppError, conflict, notFound } from '../../../lib/errors.js';
@@ -70,7 +71,7 @@ async function changeOperator(
   operator: PlatformAuthContext,
   targetId: string,
   meta: RequestMeta,
-  action: string,
+  action: AuditAction,
   change: (tx: Tx, target: PlatformUser) => Promise<Record<string, unknown> | null>,
   removesSuperAdmin: (target: PlatformUser) => boolean = () => false,
 ) {

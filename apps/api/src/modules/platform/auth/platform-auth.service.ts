@@ -4,6 +4,8 @@ import {
   type PlatformLoginResponse,
   type PlatformOperator,
   type PlatformSessionResponse,
+  type AuditAction,
+  type AuditEntityType,
 } from '@linenflow/shared';
 import type { PlatformUser } from '@prisma/client';
 import { authenticator } from 'otplib';
@@ -52,10 +54,10 @@ export function operatorDto(
 
 function audit(
   platformUserId: string | null,
-  action: string,
+  action: AuditAction,
   meta: RequestMeta,
   changes?: Record<string, unknown>,
-  entity: { type: string; id: string } | null = platformUserId
+  entity: { type: AuditEntityType; id: string } | null = platformUserId
     ? { type: 'platform_user', id: platformUserId }
     : null,
 ) {

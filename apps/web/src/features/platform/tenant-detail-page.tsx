@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { auditActionLabel } from '@/features/audit/audit-labels';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useFormatters } from '@/hooks/use-formatters';
 import { ApiError } from '@/lib/api';
@@ -156,7 +157,7 @@ function OverviewTab({ tenant }: { tenant: PlatformTenantDetail }) {
                 <span className="text-muted-foreground w-36 shrink-0 text-xs">
                   {f.dateTime(a.createdAt)}
                 </span>
-                <code className="text-xs">{a.action}</code>
+                <span title={a.action}>{auditActionLabel(t, a.action)}</span>
                 <span className="text-muted-foreground text-xs">
                   {a.actor?.name ?? t(`platform.audit.actorType.${a.actorType}`)}
                 </span>
@@ -454,10 +455,11 @@ export function useAuditColumns(withTenant: boolean) {
         header: t('platform.audit.action'),
         cell: ({ row: { original: a } }) => (
           <div className="grid gap-0.5">
-            <code className="text-xs">{a.action}</code>
+            <span className="font-medium">{auditActionLabel(t, a.action)}</span>
+            <code className="text-muted-foreground text-xs">{a.action}</code>
             {a.entityType && (
               <span className="text-muted-foreground text-xs">
-                {a.entityType}
+                {t(`audit.entities.${a.entityType}`, { defaultValue: a.entityType })}
                 {a.entityId ? ` · ${a.entityId.slice(0, 12)}` : ''}
               </span>
             )}

@@ -18,6 +18,15 @@ const tag = () => randomBytes(3).toString('hex');
 const testCurrency = () =>
   `Q${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}`;
 
+/** A test currency that no subscription payment uses yet: the test database keeps earlier runs. */
+async function unusedCurrency(exclude: string[] = []): Promise<string> {
+  for (;;) {
+    const cur = testCurrency();
+    if (exclude.includes(cur)) continue;
+    if ((await prisma.subscriptionPayment.count({ where: { currency: cur } })) === 0) return cur;
+  }
+}
+
 async function newPlan(currency = 'USD', price = '20.00') {
   return prisma.subscriptionPlan.create({
     data: {
@@ -353,9 +362,8 @@ describe('subscription payments', () => {
 describe('revenue', () => {
   it('sums non-voided payments per month, plan and currency without converting', async () => {
     const { operator, session } = await operatorSession('BILLING');
-    const curA = testCurrency();
-    let curB = testCurrency();
-    while (curB === curA) curB = testCurrency();
+    const curA = await unusedCurrency();
+    const curB = await unusedCurrency([curA]);
     const plan = await newPlan(curA, '33.00');
     const t1 = await createTenant('rev1');
     const t2 = await createTenant('rev2');

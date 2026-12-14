@@ -18,3 +18,4 @@ export * from './billing.js';
 export * from './payment-collection.js';
 export * from './messaging.js';
 export * from './platform-console.js';
+export * from './audit-actions.js';

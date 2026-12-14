@@ -1,3 +1,4 @@
+import type { AuditAction, AuditEntityType } from '@linenflow/shared';
 /**
  * Helpers shared by the platform console modules: audit entries written by operators, small DTO
  * mappers and the "current subscription" query.
@@ -13,10 +14,10 @@ export function operatorAudit(
   db: AuditWriter,
   operator: Pick<PlatformAuthContext, 'platformUserId'>,
   meta: RequestMeta,
-  action: string,
+  action: AuditAction,
   entry: {
     tenantId?: string | null;
-    entityType?: string;
+    entityType?: AuditEntityType;
     entityId?: string;
     changes?: Record<string, unknown> | null;
   } = {},

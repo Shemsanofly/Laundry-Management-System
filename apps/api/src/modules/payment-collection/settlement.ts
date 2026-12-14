@@ -12,7 +12,7 @@
  *  - A success is recorded only when the amount and currency match the request exactly.
  */
 import { createHash } from 'node:crypto';
-import type { NotificationParams } from '@linenflow/shared';
+import type { NotificationParams, AuditAction } from '@linenflow/shared';
 import type { PaymentRequest, Prisma } from '@prisma/client';
 import {
   configuredPaymentProviders,
@@ -177,7 +177,7 @@ async function apply(
 ): Promise<Settled> {
   const tenantId = request.tenantId;
   const isOpen = OPEN_STATUSES.includes(request.status);
-  const audit = (action: string, changes: Record<string, unknown>) =>
+  const audit = (action: AuditAction, changes: Record<string, unknown>) =>
     recordAudit(tx, {
       tenantId,
       actor: SYSTEM,

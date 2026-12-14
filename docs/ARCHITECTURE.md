@@ -139,6 +139,13 @@ Sensitive actions (auth events, user/role/permission changes, settings, financia
 reconciliation adjustments, deletions, platform-admin actions) write an `AuditLog` row in the same
 transaction as the change, with actor, IP, user agent, request id and a redacted before/after diff.
 
+Actions and record types come from one catalogue, `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` in
+`packages/shared/src/audit-actions.ts`. The audit helpers only accept those values, so a new action
+fails the typecheck until it is added there. `apps/web/src/features/audit/audit-labels.test.ts` then
+requires an English and a Kiswahili label for it and a filter group on the audit log page. Actions
+taken by LinenFlow operators in a workspace (`platform.tenant.viewed`, `platform.subscription.*`,
+…) appear in that workspace's audit log with the actor "LinenFlow support".
+
 ### 4.6 Plans, features and subscription access
 
 A workspace's **current subscription** is its newest `Subscription` row; older rows are history.

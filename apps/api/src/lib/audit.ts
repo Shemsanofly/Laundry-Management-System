@@ -1,3 +1,4 @@
+import type { AuditAction, AuditEntityType } from '@linenflow/shared';
 import type { Prisma } from '@prisma/client';
 import type { RequestMeta } from './request-meta.js';
 
@@ -20,8 +21,8 @@ export type AuditActor =
 export interface AuditEntry {
   tenantId: string | null;
   actor: AuditActor;
-  action: string;
-  entityType?: string;
+  action: AuditAction;
+  entityType?: AuditEntityType;
   entityId?: string;
   changes?: Record<string, unknown> | null;
   meta?: RequestMeta;
@@ -93,8 +94,8 @@ export function auditByUser(
   db: AuditWriter,
   auth: { tenantId: string; userId: string },
   meta: RequestMeta,
-  action: string,
-  entityType: string,
+  action: AuditAction,
+  entityType: AuditEntityType,
   entityId: string,
   changes?: Record<string, unknown> | null,
 ): Promise<void> {
