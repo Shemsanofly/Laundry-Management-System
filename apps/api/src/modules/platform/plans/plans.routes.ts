@@ -116,8 +116,23 @@ export const platformPlansRouter = new PlatformRouter('/plans', 'Plans')
     params: platformIdParams,
     body: planUpdateSchema,
     handler: async ({ req, operator, params, body }) => {
-      const before = await prisma.subscriptionPlan.findUnique({ where: { id: params.id } });
+      const before = await prisma.subscriptionPlan.findUnique({
+        where: { id: params.id },
+        include: { _count: { select: { subscriptions: true, payments: true } } },
+      });
       if (!before) throw notFound('Plan');
+      // Subscriptions and revenue figures read amounts in the plan's currency, so a plan in use
+      // keeps it. (A new price applies from now on; recorded payments keep their own amounts.)
+      if (
+        body.currency !== undefined &&
+        body.currency !== before.currency &&
+        (before._count.subscriptions || before._count.payments)
+      ) {
+        throw conflict(
+          'This plan has been used by a workspace, so its currency cannot change. Create a new plan instead.',
+          'PLAN_IN_USE',
+        );
+      }
       const data: Prisma.SubscriptionPlanUpdateInput = { ...body };
       await prisma.$transaction(async (tx) => {
         const after = await tx.subscriptionPlan.update({ where: { id: params.id }, data });

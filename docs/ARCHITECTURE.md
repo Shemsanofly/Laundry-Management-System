@@ -228,46 +228,49 @@ Routes are declared with `PlatformRouter` (`lib/platform-router.ts`): every rout
 permissions it needs and the router checks them before validation. Roles are fixed
 (`PLATFORM_ROLE_PERMISSIONS` in `packages/shared/src/platform.ts`):
 
-| Permission             | Super admin | Support | Billing | Grants                                                                        |
-| ---------------------- | :---------: | :-----: | :-----: | ----------------------------------------------------------------------------- |
-| `tenants.view`         |      ✓      |    ✓    |    ✓    | Workspace list and detail, usage analytics                                    |
-| `tenants.manage`       |      ✓      |    ✓    |         | Onboard, suspend / reactivate / cancel, limits, feature overrides, owner link |
-| `subscriptions.view`   |      ✓      |    ✓    |    ✓    | Subscriptions, payments, plan list                                            |
-| `subscriptions.manage` |      ✓      |         |    ✓    | Change plan, extend trial, record / void payments, cancel                     |
-| `plans.manage`         |      ✓      |         |         | Create, edit, delete plans                                                    |
-| `revenue.view`         |      ✓      |         |    ✓    | Revenue report and CSV export                                                 |
-| `support.view`         |      ✓      |    ✓    |    ✓    | Support requests of every workspace                                           |
-| `support.reply`        |      ✓      |    ✓    |         | Reply, internal notes, status / priority / assignee                           |
-| `flags.manage`         |      ✓      |         |         | Change platform flags                                                         |
-| `health.view`          |      ✓      |    ✓    |         | System health, read platform flags                                            |
-| `audit.view`           |      ✓      |    ✓    |    ✓    | Platform audit log, a workspace's audit log                                   |
-| `operators.manage`     |      ✓      |         |         | Create operators, change roles, disable / enable, reset 2FA, unlock           |
+| Permission             | Super admin | Support | Billing | Grants                                                                                                                         |
+| ---------------------- | :---------: | :-----: | :-----: | ------------------------------------------------------------------------------------------------------------------------------ |
+| `tenants.view`         |      ✓      |    ✓    |    ✓    | Workspace list and detail, usage analytics                                                                                     |
+| `tenants.manage`       |      ✓      |    ✓    |         | Onboard on a trial, suspend / reactivate, limits, feature overrides, owner link                                                |
+| `subscriptions.view`   |      ✓      |    ✓    |    ✓    | Subscriptions, payments, plan list                                                                                             |
+| `subscriptions.manage` |      ✓      |         |    ✓    | Change plan, extend trial, record / void payments, cancel; with `tenants.manage`: onboard on a paid period, cancel a workspace |
+| `plans.manage`         |      ✓      |         |         | Create, edit, delete plans                                                                                                     |
+| `revenue.view`         |      ✓      |         |    ✓    | Revenue report and CSV export                                                                                                  |
+| `support.view`         |      ✓      |    ✓    |    ✓    | Support requests of every workspace                                                                                            |
+| `support.reply`        |      ✓      |    ✓    |         | Reply, internal notes, status / priority / assignee                                                                            |
+| `flags.manage`         |      ✓      |         |         | Change platform flags                                                                                                          |
+| `health.view`          |      ✓      |    ✓    |         | System health, read platform flags                                                                                             |
+| `audit.view`           |      ✓      |    ✓    |    ✓    | Platform audit log, a workspace's audit log                                                                                    |
+| `operators.manage`     |      ✓      |         |         | Create operators, change roles, disable / enable, reset 2FA, unlock                                                            |
 
 Endpoints (all under `/api/platform/v1`; permissions are all required):
 
-| Endpoint                                                                                                    | Permission                    |
-| ----------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `GET /tenants`, `GET /tenants/:id`, `GET /analytics`, `GET /analytics/tenants`                              | `tenants.view`                |
-| `POST /tenants`, `POST /tenants/:id/{owner-link,suspend,reactivate,cancel}`                                 | `tenants.manage`              |
-| `PUT /tenants/:id/limits`, `PUT /tenants/:id/features/:feature`                                             | `tenants.manage`              |
-| `GET /tenants/:id/audit`                                                                                    | `tenants.view` + `audit.view` |
-| `GET /subscriptions/:tenantId`, `GET /plans`                                                                | `subscriptions.view`          |
-| `POST /subscriptions/:tenantId/{plan,extend-trial,payments,payments/:paymentId/void,cancel}`                | `subscriptions.manage`        |
-| `POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`                                                      | `plans.manage`                |
-| `GET /revenue`, `GET /revenue/export`                                                                       | `revenue.view`                |
-| `GET /support`, `GET /support/assignees`, `GET /support/:id`                                                | `support.view`                |
-| `POST /support/:id/messages`, `PATCH /support/:id`                                                          | `support.reply`               |
-| `GET /flags`, `GET /health`                                                                                 | `health.view`                 |
-| `PUT /flags/:key`                                                                                           | `flags.manage`                |
-| `GET /audit`, `GET /audit/operators`                                                                        | `audit.view`                  |
-| `GET/POST /operators`, `PATCH /operators/:id/role`, `POST /operators/:id/{disable,enable,reset-2fa,unlock}` | `operators.manage`            |
+| Endpoint                                                                                                    | Permission                                                  |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /tenants`, `GET /tenants/:id`, `GET /analytics`, `GET /analytics/tenants`                              | `tenants.view`                                              |
+| `POST /tenants`, `POST /tenants/:id/{owner-link,suspend,reactivate}`                                        | `tenants.manage` (a paid start also `subscriptions.manage`) |
+| `POST /tenants/:id/cancel`                                                                                  | `tenants.manage` + `subscriptions.manage`                   |
+| `PUT /tenants/:id/limits`, `PUT /tenants/:id/features/:feature`                                             | `tenants.manage`                                            |
+| `GET /tenants/:id/audit`                                                                                    | `tenants.view` + `audit.view`                               |
+| `GET /subscriptions/:tenantId`, `GET /plans`                                                                | `subscriptions.view`                                        |
+| `POST /subscriptions/:tenantId/{plan,extend-trial,payments,payments/:paymentId/void,cancel}`                | `subscriptions.manage`                                      |
+| `POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`                                                      | `plans.manage`                                              |
+| `GET /revenue`, `GET /revenue/export`                                                                       | `revenue.view`                                              |
+| `GET /support`, `GET /support/assignees`, `GET /support/:id`                                                | `support.view`                                              |
+| `POST /support/:id/messages`, `PATCH /support/:id`                                                          | `support.reply`                                             |
+| `GET /flags`, `GET /health`                                                                                 | `health.view`                                               |
+| `PUT /flags/:key`                                                                                           | `flags.manage`                                              |
+| `GET /audit`, `GET /audit/operators`                                                                        | `audit.view`                                                |
+| `GET/POST /operators`, `PATCH /operators/:id/role`, `POST /operators/:id/{disable,enable,reset-2fa,unlock}` | `operators.manage`                                          |
 
 **Audit, including privileged reads.** Every change writes an `AuditLog` row with
 `actorType = PLATFORM_USER` (`operatorAudit` in `modules/platform/common.ts`) in the same
 transaction, with the workspace as `tenantId` when it concerns one, so the change also appears in
 that workspace's own audit trail. Reads that expose a workspace's data are recorded too: opening a
 workspace (`platform.tenant.viewed`), reading its audit log (`platform.tenant.audit_viewed`) and
-exporting revenue CSV (`platform.revenue.exported`). Privileged changes to a workspace (status,
+exporting revenue CSV (`platform.revenue.exported`), reading a workspace's subscription and payments
+(`platform.subscription.viewed`) and opening a support request (`platform.support.viewed`).
+Aggregate views (revenue totals, usage analytics) are not recorded. Privileged changes to a workspace (status,
 limits, features, cancel subscription, void payment) require a reason, stored in the entry. The
 console shows the platform log (`GET /audit`: platform-wide entries and everything done by
 operators) and each workspace's log.

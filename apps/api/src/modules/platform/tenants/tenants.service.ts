@@ -25,7 +25,7 @@ import type { z } from 'zod';
 import { env } from '../../../config/env.js';
 import { sendEmailSafely } from '../../../integrations/email/email.js';
 import { randomToken, sha256 } from '../../../lib/crypto.js';
-import { AppError, conflict, notFound, validationError } from '../../../lib/errors.js';
+import { AppError, conflict, forbidden, notFound, validationError } from '../../../lib/errors.js';
 import { pageArgs, paginated } from '../../../lib/pagination.js';
 import { prisma } from '../../../lib/prisma.js';
 import type { RequestMeta } from '../../../lib/request-meta.js';
@@ -354,6 +354,10 @@ export async function onboardTenant(
   input: z.output<typeof platformOnboardSchema>,
   meta: RequestMeta,
 ): Promise<PlatformOnboardResponse> {
+  // Starting a paid period (rather than a trial) is a billing decision.
+  if (input.start === 'ACTIVE' && !operator.permissions.has('subscriptions.manage')) {
+    throw forbidden('Only billing operators can start a workspace on a paid period');
+  }
   const plan = await prisma.subscriptionPlan.findUnique({ where: { code: input.planCode } });
   if (!plan || !plan.isActive)
     throw validationError([{ path: 'planCode', message: 'Choose an active plan' }]);
@@ -433,12 +437,32 @@ export async function reissueOwnerLink(
 ): Promise<Omit<PlatformOnboardResponse, 'tenant'>> {
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) throw notFound('Workspace');
-  const owner = await prisma.user.findFirst({
+  const found = await prisma.user.findFirst({
     where: { tenantId, deletedAt: null, status: 'ACTIVE', role: { key: 'owner' } },
     orderBy: { createdAt: 'asc' },
-    select: { id: true, name: true, email: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+      passwordChangedAt: true,
+      lastLoginAt: true,
+    },
   });
-  if (!owner) throw conflict('This workspace has no active owner account', 'NO_OWNER');
+  if (!found) throw conflict('This workspace has no active owner account', 'NO_OWNER');
+  // Only for an owner who has never chosen a password or signed in. A link for an account in
+  // use would let an operator take it over; such owners use "Forgot password" themselves.
+  // Both timestamps are written by the same insert; any password change (a reset link, a change
+  // in the app, an admin reset) moves passwordChangedAt past createdAt.
+  const neverActivated =
+    !found.lastLoginAt && found.passwordChangedAt.getTime() === found.createdAt.getTime();
+  if (!neverActivated) {
+    throw conflict(
+      'The owner has already set a password. They can use “Forgot password” on the sign-in page.',
+      'OWNER_ALREADY_ACTIVE',
+    );
+  }
+  const owner = { id: found.id, name: found.name, email: found.email };
   const link = await issuePasswordSetLink(owner, tenant);
   await operatorAudit(prisma, operator, meta, 'platform.tenant.owner_link_issued', {
     tenantId,
@@ -514,8 +538,9 @@ export async function changeTenantStatus(
       sub &&
       (sub.status === 'TRIALING' || sub.status === 'ACTIVE' || sub.status === 'PAST_DUE')
     ) {
-      await tx.subscription.update({
-        where: { id: sub.id },
+      // Version-checked, so a payment recorded at the same moment is not silently overwritten.
+      const { count } = await tx.subscription.updateMany({
+        where: { id: sub.id, version: sub.version },
         data: {
           status: 'CANCELLED',
           cancelledAt: now,
@@ -523,6 +548,13 @@ export async function changeTenantStatus(
           version: { increment: 1 },
         },
       });
+      if (count !== 1) {
+        throw new AppError(
+          409,
+          'SUBSCRIPTION_VERSION_CONFLICT',
+          'The subscription was changed by someone else. Reload it and try again.',
+        );
+      }
       subscriptionCancelled = true;
     }
     const ids =

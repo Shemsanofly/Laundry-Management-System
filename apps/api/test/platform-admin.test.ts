@@ -33,7 +33,7 @@ const ROUTES: [Method, string, PlatformPermission[]][] = [
   ['post', `/tenants/${X}/owner-link`, ['tenants.manage']],
   ['post', `/tenants/${X}/suspend`, ['tenants.manage']],
   ['post', `/tenants/${X}/reactivate`, ['tenants.manage']],
-  ['post', `/tenants/${X}/cancel`, ['tenants.manage']],
+  ['post', `/tenants/${X}/cancel`, ['tenants.manage', 'subscriptions.manage']],
   ['put', `/tenants/${X}/limits`, ['tenants.manage']],
   ['put', `/tenants/${X}/features/customerPortal`, ['tenants.manage']],
   ['get', `/subscriptions/${X}`, ['subscriptions.view']],

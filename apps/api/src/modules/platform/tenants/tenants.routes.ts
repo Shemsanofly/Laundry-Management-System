@@ -108,7 +108,8 @@ export const platformTenantsRouter = new PlatformRouter('/tenants', 'Workspaces'
     method: 'post',
     path: '/:id/cancel',
     summary: 'Cancel a workspace (signs everybody out and cancels its subscription)',
-    permission: 'tenants.manage',
+    // Cancelling ends the subscription too, so it needs both permissions (super-admins only).
+    permission: ['tenants.manage', 'subscriptions.manage'],
     params: platformIdParams,
     body: tenantStatusChangeSchema,
     handler: ({ req, operator, params, body }) =>

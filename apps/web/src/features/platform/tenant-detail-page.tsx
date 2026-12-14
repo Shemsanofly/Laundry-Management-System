@@ -734,7 +734,8 @@ export function TenantDetailPage() {
                   <PauseCircleIcon /> {t('platform.tenant.suspend')}
                 </Button>
               )}
-              {tenant.status !== 'CANCELLED' && (
+              {/* Cancelling also ends the subscription, so it needs subscriptions.manage too. */}
+              {tenant.status !== 'CANCELLED' && can('subscriptions.manage') && (
                 <Button size="sm" variant="destructive" onClick={() => setStatusAction('cancel')}>
                   <BanIcon /> {t('platform.tenant.cancel')}
                 </Button>

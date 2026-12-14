@@ -8,9 +8,10 @@ import {
 import { z } from 'zod';
 import { paginationQuery, searchQuery } from '../../../lib/pagination.js';
 import { PlatformRouter } from '../../../lib/platform-router.js';
+import { prisma } from '../../../lib/prisma.js';
 import { requestMeta } from '../../../lib/request-meta.js';
 import * as support from '../../support/support.service.js';
-import { platformIdParams } from '../common.js';
+import { operatorAudit, platformIdParams } from '../common.js';
 
 export const platformSupportRouter = new PlatformRouter('/support', 'Support requests')
   .route({
@@ -44,7 +45,16 @@ export const platformSupportRouter = new PlatformRouter('/support', 'Support req
     summary: 'A support request with its conversation, including internal notes',
     permission: 'support.view',
     params: platformIdParams,
-    handler: ({ params }) => support.getPlatformTicket(params.id),
+    // Support conversations hold the workspace's own words and internal notes: reads are audited.
+    handler: async ({ req, operator, params }) => {
+      const ticket = await support.getPlatformTicket(params.id);
+      await operatorAudit(prisma, operator, requestMeta(req), 'platform.support.viewed', {
+        tenantId: ticket.tenant.id,
+        entityType: 'support_ticket',
+        entityId: params.id,
+      });
+      return ticket;
+    },
   })
   .route({
     method: 'post',

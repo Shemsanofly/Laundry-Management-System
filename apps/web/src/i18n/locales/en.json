@@ -4012,7 +4012,10 @@
     "use_a_three_letter_currency_code_e_g_usd": "Use a three-letter currency code, e.g. USD",
     "you_cannot_change_your_own_role_or_access_ask_another_super_y2kuc7": "You cannot change your own role or access. Ask another super admin.",
     "enter_a_whole_number_or_leave_it_empty_to_use_the_plan": "Enter a whole number, or leave it empty to use the plan",
-    "required": "Required"
+    "required": "Required",
+    "the_owner_has_already_set_a_password_they_can_use_forgot_pas_2w0jip": "The owner has already set a password. They can use “Forgot password” on the sign-in page.",
+    "only_billing_operators_can_start_a_workspace_on_a_paid_perio_cnr046": "Only billing operators can start a workspace on a paid period",
+    "this_plan_has_been_used_by_a_workspace_so_its_currency_canno_qso1a2": "This plan has been used by a workspace, so its currency cannot change. Create a new plan instead."
   },
   "validation": {
     "zod": {
@@ -5174,7 +5177,7 @@
     "ownerLink": {
       "action": "Owner password link",
       "title": "Send a new password link",
-      "description": "Issues a new link for the owner to set a password. You never see or choose the owner's password.",
+      "description": "Issues a new link for an owner who has not set a password yet (for example, the first link was lost). You never see or choose the owner's password. Once the owner has signed in, they use “Forgot password” instead.",
       "issue": "Issue link",
       "shownOnce": "Shown only once. Copy it now; it cannot be shown again.",
       "link": "Password link",

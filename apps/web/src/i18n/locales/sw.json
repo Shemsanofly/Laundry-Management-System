@@ -4012,7 +4012,10 @@
     "use_a_three_letter_currency_code_e_g_usd": "Tumia msimbo wa sarafu wa herufi tatu, mfano USD",
     "you_cannot_change_your_own_role_or_access_ask_another_super_y2kuc7": "Huwezi kubadilisha jukumu au ufikiaji wako mwenyewe. Mwombe msimamizi mkuu mwingine.",
     "enter_a_whole_number_or_leave_it_empty_to_use_the_plan": "Weka namba kamili, au acha wazi kutumia kiwango cha mpango",
-    "required": "Inahitajika"
+    "required": "Inahitajika",
+    "the_owner_has_already_set_a_password_they_can_use_forgot_pas_2w0jip": "Mmiliki ameshaweka nenosiri. Anaweza kutumia “Umesahau nenosiri” kwenye ukurasa wa kuingia.",
+    "only_billing_operators_can_start_a_workspace_on_a_paid_perio_cnr046": "Ni waendeshaji wa malipo pekee wanaoweza kuanzisha eneo la kazi kwa kipindi cha kulipia",
+    "this_plan_has_been_used_by_a_workspace_so_its_currency_canno_qso1a2": "Mpango huu umeshatumiwa na eneo la kazi, kwa hiyo sarafu yake haiwezi kubadilishwa. Unda mpango mpya badala yake."
   },
   "validation": {
     "zod": {
@@ -5174,7 +5177,7 @@
     "ownerLink": {
       "action": "Kiungo cha nenosiri la mmiliki",
       "title": "Tuma kiungo kipya cha nenosiri",
-      "description": "Hutoa kiungo kipya ili mmiliki aweke nenosiri. Hutaona wala kuchagua nenosiri la mmiliki.",
+      "description": "Inatoa kiungo kipya kwa mmiliki ambaye bado hajaweka nenosiri (kwa mfano, kiungo cha kwanza kilipotea). Huwezi kuona wala kuchagua nenosiri la mmiliki. Mmiliki akishaingia, atatumia “Umesahau nenosiri” badala yake.",
       "issue": "Toa kiungo",
       "shownOnce": "Kinaonyeshwa mara moja tu. Kinakili sasa; hakitaonyeshwa tena.",
       "link": "Kiungo cha nenosiri",

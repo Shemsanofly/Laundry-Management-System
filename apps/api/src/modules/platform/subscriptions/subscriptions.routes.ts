@@ -7,7 +7,9 @@ import {
 } from '@linenflow/shared';
 import { z } from 'zod';
 import { PlatformRouter } from '../../../lib/platform-router.js';
+import { prisma } from '../../../lib/prisma.js';
 import { requestMeta } from '../../../lib/request-meta.js';
+import { operatorAudit } from '../common.js';
 import * as subs from './subscriptions.service.js';
 
 const tenantParams = z.object({ tenantId: z.string().min(1).max(40) });
@@ -21,7 +23,16 @@ export const platformSubscriptionsRouter = new PlatformRouter('/subscriptions', 
     summary: "A workspace's current subscription, its history and its payments",
     permission: 'subscriptions.view',
     params: tenantParams,
-    handler: ({ params }) => subs.getSubscription(params.tenantId),
+    // Payments and history are financial records: each read is audited.
+    handler: async ({ req, operator, params }) => {
+      const result = await subs.getSubscription(params.tenantId);
+      await operatorAudit(prisma, operator, requestMeta(req), 'platform.subscription.viewed', {
+        tenantId: params.tenantId,
+        entityType: 'tenant',
+        entityId: params.tenantId,
+      });
+      return result;
+    },
   })
   .route({
     method: 'post',

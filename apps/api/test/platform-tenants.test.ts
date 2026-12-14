@@ -200,6 +200,35 @@ describe('onboarding', () => {
         .post('/api/v1/auth/password/reset')
         .send({ token: first, password: PASSWORD });
       expect(stale.status).toBe(400);
+
+      // Once the owner has chosen a password, no operator can issue a link for the account.
+      const current = decodeURIComponent(/token=(.+)$/.exec(again.body.passwordSetUrl)![1]!);
+      const set = await api()
+        .post('/api/v1/auth/password/reset')
+        .send({ token: current, password: PASSWORD });
+      expect(set.status).toBe(204);
+      const takeover = await session.auth(
+        api().post(`${PLATFORM}/tenants/${tenant.id}/owner-link`),
+      );
+      expect(takeover.status).toBe(409);
+      expect(takeover.body.error.code).toBe('OWNER_ALREADY_ACTIVE');
+      expect(takeover.body.passwordSetUrl).toBeUndefined();
+
+      // Starting a paid period is a billing decision: support operators may only start trials.
+      const support = await operatorSession('SUPPORT');
+      const paidBySupport = await support.session.auth(
+        api()
+          .post(`${PLATFORM}/tenants`)
+          .send({
+            name: 'Free Ride Laundry',
+            slug: `paid-${tag()}`,
+            planCode: 'professional',
+            start: 'ACTIVE',
+            periodMonths: 24,
+            owner: { name: 'Owner', email: `owner@free-${tag()}.test` },
+          }),
+      );
+      expect(paidBySupport.status).toBe(403);
     } finally {
       setEmailSender({ enabled: true, send: async (m) => void outbox.push(m) });
     }
@@ -273,11 +302,22 @@ describe('status, limits and features', () => {
     expect(back.body.status).toBe('TRIAL');
     await login(t.slug, t.email);
 
-    const cancelled = await session.auth(
+    // Cancelling also ends the subscription: support may not, a super-admin may.
+    const refused = await session.auth(
+      api().post(`${PLATFORM}/tenants/${t.tenant.id}/cancel`).send({ reason: 'Closed business' }),
+    );
+    expect(refused.status).toBe(403);
+    const admin = await operatorSession('SUPER_ADMIN');
+    const cancelled = await admin.session.auth(
       api().post(`${PLATFORM}/tenants/${t.tenant.id}/cancel`).send({ reason: 'Closed business' }),
     );
     expect(cancelled.body.status).toBe('CANCELLED');
     expect(cancelled.body.subscription.status).toBe('CANCELLED');
+    expect(
+      await prisma.auditLog.count({
+        where: { actorPlatformUserId: admin.operator.id, action: 'platform.tenant.cancelled' },
+      }),
+    ).toBe(1);
 
     const actions = await prisma.auditLog.findMany({
       where: { tenantId: t.tenant.id, actorPlatformUserId: operator.id },
@@ -287,7 +327,6 @@ describe('status, limits and features', () => {
     expect(actions.map((a) => a.action)).toEqual([
       'platform.tenant.suspended',
       'platform.tenant.reactivated',
-      'platform.tenant.cancelled',
     ]);
     expect(actions[0]!.changes).toMatchObject({
       reason: 'Unpaid invoices',

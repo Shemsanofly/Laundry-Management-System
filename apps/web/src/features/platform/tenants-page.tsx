@@ -112,6 +112,9 @@ type OnboardForm = z.input<typeof platformOnboardSchema>;
 function OnboardDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const { can } = usePlatformAuth();
+  // Starting on a paid period is a billing decision (the API refuses it otherwise).
+  const canStartPaid = can('subscriptions.manage');
   const plans = usePlans(open);
   const [result, setResult] = React.useState<PlatformOnboardResponse | null>(null);
   const slugTouched = React.useRef(false);
@@ -266,9 +269,11 @@ function OnboardDialog({ open, onClose }: { open: boolean; onClose: () => void }
                             <SelectItem value="TRIAL">
                               {t('platform.onboard.startTrial')}
                             </SelectItem>
-                            <SelectItem value="ACTIVE">
-                              {t('platform.onboard.startActive')}
-                            </SelectItem>
+                            {canStartPaid && (
+                              <SelectItem value="ACTIVE">
+                                {t('platform.onboard.startActive')}
+                              </SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                       )}

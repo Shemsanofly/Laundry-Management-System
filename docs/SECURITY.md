@@ -162,13 +162,18 @@ open public issues for them.
   checks on the server; the console only hides what a role cannot use. Operators cannot change
   their own role or access, and the last active super admin cannot be demoted or disabled (checked
   under a row lock).
-- **Audit:** every operator action, and every read of a workspace's detail, audit log or a
-  revenue export, is written to the audit log with the operator, IP, user agent and request ID.
+- **Audit:** every operator action, and every read of a workspace's detail, audit log,
+  subscription and payments, or support request, and every revenue export, is written to the audit log with the operator, IP, user agent and request ID.
   Privileged changes to a workspace require a written reason. The workspace sees these entries in
   its own audit log.
 - **No operator ever sees a workspace password.** Onboarding and "owner link" issue a single-use,
   72-hour password-set link (emailed; shown once to the operator only when email is not
-  configured).
+  configured). The owner link is refused once the owner has chosen a password or signed in, so
+  it cannot be used to take over an account in use; such owners use "Forgot password".
+- **Billing decisions need billing permission.** Starting a workspace on a paid period and
+  cancelling a workspace (which ends its subscription) need `subscriptions.manage` as well, so
+  the support role cannot grant or end paid service. A plan's currency cannot change once a
+  workspace has used it.
 - **CLI:** `pnpm operator list|create|reset-2fa|unlock|disable|enable` (`node
 dist/scripts/operator.js …` in a container) manages operators from the server, e.g. to create
   the first super admin. The password is read from standard input (`--password-stdin`), never
@@ -208,21 +213,31 @@ dist/scripts/operator.js …` in a container) manages operators from the server,
 
 ### Internal security review (Phase 5)
 
-The new Phase 5 code was reviewed internally, by a separate read-only review and by targeted
-tests. This is not the independent review in the checklist below. Fixed as a result:
+The new Phase 5 code was reviewed internally, in two separate read-only reviews (the integrations
+and foundation, then the platform console) with proofs of concept, and by targeted tests. This is not the independent review in the checklist below. Fixed as a result:
 
-| Finding                                                                                                                       | Severity | Fix                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| Staff could record a manual payment under a mobile-money request's payment key, so the confirmed payment was silently dropped | Medium   | `mm-` keys reserved; a key clash raises a `KEY_CONFLICT` review alert (tested)     |
-| Every forged callback was stored, so unsigned requests could fill the events table                                            | Low      | Forged callbacks are logged, not stored (tested)                                   |
-| Phone numbers sent as plain numbers or as Name/Value pairs were stored in clear                                               | Low      | Redaction covers both shapes (tested)                                              |
-| The lockout answer (423) revealed which emails had operator or workspace accounts                                             | Low      | A locked account answers like an unknown one unless the password is right (tested) |
+| Finding                                                                                                                               | Severity | Fix                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| Staff could record a manual payment under a mobile-money request's payment key, so the confirmed payment was silently dropped         | Medium   | `mm-` keys reserved; a key clash raises a `KEY_CONFLICT` review alert (tested)     |
+| Every forged callback was stored, so unsigned requests could fill the events table                                                    | Low      | Forged callbacks are logged, not stored (tested)                                   |
+| Phone numbers sent as plain numbers or as Name/Value pairs were stored in clear                                                       | Low      | Redaction covers both shapes (tested)                                              |
+| The lockout answer (423) revealed which emails had operator or workspace accounts                                                     | Low      | A locked account answers like an unknown one unless the password is right (tested) |
+| A support operator could issue an "owner link" for an owner already using the account and take it over (when email is not configured) | High     | The link is refused once the owner has set a password or signed in (tested)        |
+| The support role could start a workspace on a paid period with no payment, or cancel its subscription, through the workspace routes   | Medium   | Both now also need `subscriptions.manage`; the cancel is version-checked (tested)  |
+| Operator reads of a workspace's payments and of support requests were not audited                                                     | Low      | Both reads are audited (tested)                                                    |
+| Changing a used plan's currency rewrote how past subscriptions and revenue read                                                       | Low      | Refused for plans in use (tested)                                                  |
 
 Known residual risks:
 
 - **Lockout as denial of service.** Anyone who knows a user's or operator's email can lock that
   account for `LOGIN_LOCKOUT_MINUTES`. The per-address login limits slow this down. For the
   console, restrict access with `PLATFORM_ALLOWED_IPS`.
+- **Paid periods without a payment.** A billing operator can still start a workspace on a paid
+  period without recording a payment (for example, for a contract invoiced elsewhere). It is
+  audited, and it counts towards contracted revenue but not collected revenue.
+- **Operator management takes no reason.** Disabling, enabling, unlocking, resetting two-step
+  verification and changing an operator's role are confirmed and audited, but not justified in
+  writing.
 - **Provider callbacks share the global rate limit.** At the proxy, restrict the webhook path to
   the provider's published addresses once a provider is integrated.
 
