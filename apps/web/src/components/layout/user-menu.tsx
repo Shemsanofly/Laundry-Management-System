@@ -2,6 +2,7 @@ import {
   CheckIcon,
   LanguagesIcon,
   LaptopIcon,
+  LifeBuoyIcon,
   LogOutIcon,
   MoonIcon,
   SunIcon,
@@ -70,6 +71,11 @@ export function UserMenu({
         <DropdownMenuItem onSelect={() => void navigate(profileHref)}>
           <UserIcon /> {t('nav.profile')}
         </DropdownMenuItem>
+        {user.role.audience === 'STAFF' && (
+          <DropdownMenuItem onSelect={() => void navigate('/support')}>
+            <LifeBuoyIcon /> {t('nav.support')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <SunIcon className="text-muted-foreground size-4" /> {t('theme.label')}

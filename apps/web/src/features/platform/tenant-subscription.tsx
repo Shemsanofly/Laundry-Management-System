@@ -36,7 +36,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatters } from '@/hooks/use-formatters';
 import { platformApi } from '@/lib/platform-api';
@@ -136,7 +143,10 @@ function RecordPaymentDialog({
     // A renewal continues where the current period ends (or today, if that is already past).
     const end = subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null;
     const start =
-      subscription?.status !== 'CANCELLED' && subscription?.status !== 'TRIALING' && end && end > now
+      subscription?.status !== 'CANCELLED' &&
+      subscription?.status !== 'TRIALING' &&
+      end &&
+      end > now
         ? end
         : now;
     form.reset({
@@ -179,7 +189,9 @@ function RecordPaymentDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('platform.subscription.recordPayment')}</DialogTitle>
-          <DialogDescription>{t('platform.subscription.recordPaymentDescription')}</DialogDescription>
+          <DialogDescription>
+            {t('platform.subscription.recordPaymentDescription')}
+          </DialogDescription>
         </DialogHeader>
         <form id="platform-payment" noValidate className="grid gap-4" onSubmit={submit}>
           <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">
@@ -257,10 +269,16 @@ function RecordPaymentDialog({
               <Input type="date" {...form.register('periodEnd')} />
             </Field>
           </div>
-          <Field label={t('platform.payment.notes')} htmlFor="pay-notes" error={errors.notes?.message}>
+          <Field
+            label={t('platform.payment.notes')}
+            htmlFor="pay-notes"
+            error={errors.notes?.message}
+          >
             <Textarea rows={2} maxLength={500} {...form.register('notes')} />
           </Field>
-          <p className="text-muted-foreground text-xs">{t('platform.subscription.paymentImmutable')}</p>
+          <p className="text-muted-foreground text-xs">
+            {t('platform.subscription.paymentImmutable')}
+          </p>
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={record.isPending}>
@@ -401,7 +419,12 @@ function ExtendTrialDialog({
             error={form.formState.errors.days?.message}
             required
           >
-            <Input type="number" min={1} max={90} {...form.register('days', { valueAsNumber: true })} />
+            <Input
+              type="number"
+              min={1}
+              max={90}
+              {...form.register('days', { valueAsNumber: true })}
+            />
           </Field>
         </form>
         <DialogFooter>
@@ -432,7 +455,8 @@ export function SubscriptionTab({ tenant }: { tenant: PlatformTenantDetail }) {
   );
   const live = sub && sub.status !== 'CANCELLED';
   const canExtend =
-    sub && (sub.status === 'TRIALING' || (sub.status === 'EXPIRED' && tenant.payments.length === 0));
+    sub &&
+    (sub.status === 'TRIALING' || (sub.status === 'EXPIRED' && tenant.payments.length === 0));
 
   return (
     <div className="grid gap-4">
@@ -476,7 +500,9 @@ export function SubscriptionTab({ tenant }: { tenant: PlatformTenantDetail }) {
               {t('platform.perMonth')}
             </DetailRow>
             {sub.trialEndsAt && (
-              <DetailRow label={t('platform.subscription.trialEnds')}>{f.dateTime(sub.trialEndsAt)}</DetailRow>
+              <DetailRow label={t('platform.subscription.trialEnds')}>
+                {f.dateTime(sub.trialEndsAt)}
+              </DetailRow>
             )}
             {sub.currentPeriodEnd && sub.status !== 'TRIALING' && (
               <DetailRow label={t('platform.subscription.period')}>
@@ -484,10 +510,14 @@ export function SubscriptionTab({ tenant }: { tenant: PlatformTenantDetail }) {
               </DetailRow>
             )}
             {sub.pastDueAt && (
-              <DetailRow label={t('platform.subscription.pastDueSince')}>{f.dateTime(sub.pastDueAt)}</DetailRow>
+              <DetailRow label={t('platform.subscription.pastDueSince')}>
+                {f.dateTime(sub.pastDueAt)}
+              </DetailRow>
             )}
             {sub.cancelledAt && (
-              <DetailRow label={t('platform.subscription.cancelledAt')}>{f.dateTime(sub.cancelledAt)}</DetailRow>
+              <DetailRow label={t('platform.subscription.cancelledAt')}>
+                {f.dateTime(sub.cancelledAt)}
+              </DetailRow>
             )}
             {sub.notes && <DetailRow label={t('platform.payment.notes')}>{sub.notes}</DetailRow>}
           </dl>
@@ -496,7 +526,10 @@ export function SubscriptionTab({ tenant }: { tenant: PlatformTenantDetail }) {
         )}
       </Section>
 
-      <Section title={t('platform.subscription.payments')} description={t('platform.subscription.paymentsDescription')}>
+      <Section
+        title={t('platform.subscription.payments')}
+        description={t('platform.subscription.paymentsDescription')}
+      >
         {tenant.payments.length === 0 ? (
           <EmptyState icon={ReceiptIcon} title={t('platform.subscription.noPayments')} />
         ) : (
@@ -541,7 +574,9 @@ export function SubscriptionTab({ tenant }: { tenant: PlatformTenantDetail }) {
                     </TableCell>
                     <TableCell className="text-xs">
                       {t(`billing.method.${p.method}`)}
-                      {p.reference && <div className="text-muted-foreground font-mono">{p.reference}</div>}
+                      {p.reference && (
+                        <div className="text-muted-foreground font-mono">{p.reference}</div>
+                      )}
                     </TableCell>
                     <TableCell className="text-xs">{p.recordedBy?.name ?? '—'}</TableCell>
                     <TableCell className="text-right">
@@ -568,7 +603,8 @@ export function SubscriptionTab({ tenant }: { tenant: PlatformTenantDetail }) {
                 <span>{h.plan.name}</span>
                 <span className="text-muted-foreground text-xs">
                   {t('platform.subscription.startedOn', { date: f.date(h.createdAt) })}
-                  {h.cancelledAt && ` · ${t('platform.subscription.cancelledOn', { date: f.date(h.cancelledAt) })}`}
+                  {h.cancelledAt &&
+                    ` · ${t('platform.subscription.cancelledOn', { date: f.date(h.cancelledAt) })}`}
                 </span>
               </li>
             ))}

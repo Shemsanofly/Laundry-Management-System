@@ -79,7 +79,12 @@ export function OneTimeLink({ url, expiresAt }: { url: string; expiresAt: string
         {t('platform.ownerLink.shownOnce')}
       </p>
       <div className="flex gap-2">
-        <Input readOnly value={url} aria-label={t('platform.ownerLink.link')} className="font-mono text-xs" />
+        <Input
+          readOnly
+          value={url}
+          aria-label={t('platform.ownerLink.link')}
+          className="font-mono text-xs"
+        />
         <Button
           type="button"
           variant="outline"
@@ -166,7 +171,9 @@ function OnboardDialog({ open, onClose }: { open: boolean; onClose: () => void }
                 {t('platform.close')}
               </Button>
               <Button asChild>
-                <Link to={`/platform/tenants/${result.tenant.id}`}>{t('platform.onboard.open')}</Link>
+                <Link to={`/platform/tenants/${result.tenant.id}`}>
+                  {t('platform.onboard.open')}
+                </Link>
               </Button>
             </DialogFooter>
           </div>
@@ -256,8 +263,12 @@ function OnboardDialog({ open, onClose }: { open: boolean; onClose: () => void }
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="TRIAL">{t('platform.onboard.startTrial')}</SelectItem>
-                            <SelectItem value="ACTIVE">{t('platform.onboard.startActive')}</SelectItem>
+                            <SelectItem value="TRIAL">
+                              {t('platform.onboard.startTrial')}
+                            </SelectItem>
+                            <SelectItem value="ACTIVE">
+                              {t('platform.onboard.startActive')}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       )}
@@ -411,7 +422,9 @@ export function TenantsPage() {
         header: t('platform.tenants.lastActivity'),
         cell: ({ row }) => (
           <span className="text-muted-foreground text-xs">
-            {row.original.lastActivityAt ? f.relative(row.original.lastActivityAt) : t('platform.never')}
+            {row.original.lastActivityAt
+              ? f.relative(row.original.lastActivityAt)
+              : t('platform.never')}
           </span>
         ),
       },

@@ -30,7 +30,11 @@ import { TenantsPage } from './tenants-page';
 function Loader() {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-dvh items-center justify-center" role="status" aria-label={t('common.loading')}>
+    <div
+      className="flex min-h-dvh items-center justify-center"
+      role="status"
+      aria-label={t('common.loading')}
+    >
       <LogoMark className="size-10 animate-pulse" />
     </div>
   );

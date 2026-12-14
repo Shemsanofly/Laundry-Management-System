@@ -43,7 +43,14 @@ function readCookie(name: string): string | undefined {
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
-  let body: { error?: { code?: string; message?: string; details?: { path: string; message: string }[]; requestId?: string } } = {};
+  let body: {
+    error?: {
+      code?: string;
+      message?: string;
+      details?: { path: string; message: string }[];
+      requestId?: string;
+    };
+  } = {};
   try {
     body = (await res.json()) as typeof body;
   } catch {
@@ -64,7 +71,10 @@ const networkError = () =>
   new ApiError(
     0,
     'NETWORK_ERROR',
-    localizeApiError('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.'),
+    localizeApiError(
+      'NETWORK_ERROR',
+      'Cannot reach the server. Check your connection and try again.',
+    ),
   );
 
 async function doRefresh(): Promise<PlatformSessionResponse | null> {
@@ -176,7 +186,11 @@ export async function platformApi<T>(
 }
 
 /** Sign-in steps and sign-out (cookie-managing calls). */
-export async function platformAuthPost<T>(path: string, body?: unknown, withCsrf = false): Promise<T> {
+export async function platformAuthPost<T>(
+  path: string,
+  body?: unknown,
+  withCsrf = false,
+): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (withCsrf) headers['X-CSRF-Token'] = readCookie('lf_pcsrf') ?? '';
   let res: Response;

@@ -1,5 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { platformLoginSchema, type PlatformLoginInput, type PlatformLoginResponse } from '@linenflow/shared';
+import {
+  platformLoginSchema,
+  type PlatformLoginInput,
+  type PlatformLoginResponse,
+} from '@linenflow/shared';
 import { ShieldCheckIcon } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
@@ -101,7 +105,12 @@ export function LoginPage() {
           </p>
         )}
         <Field label={t('platform.login.email')} htmlFor="p-email" error={errors.email?.message}>
-          <Input type="email" autoComplete="username" inputMode="email" {...form.register('email')} />
+          <Input
+            type="email"
+            autoComplete="username"
+            inputMode="email"
+            {...form.register('email')}
+          />
         </Field>
         <Field
           label={t('platform.login.password')}
@@ -172,7 +181,9 @@ function CodeStep({
               className="mx-auto size-44 rounded-md border bg-white p-2"
             />
             <div className="grid gap-1">
-              <span className="text-muted-foreground text-xs">{t('platform.login.secretLabel')}</span>
+              <span className="text-muted-foreground text-xs">
+                {t('platform.login.secretLabel')}
+              </span>
               <code
                 data-testid="totp-secret"
                 className="bg-muted break-all rounded-md px-2 py-1.5 font-mono text-sm tracking-wider"

@@ -1,4 +1,4 @@
-import { isPermissionKey } from '@linenflow/shared';
+import { PLATFORM_PERMISSIONS, isPermissionKey } from '@linenflow/shared';
 import en from './locales/en.json';
 import sw from './locales/sw.json';
 
@@ -26,13 +26,16 @@ function usedKeys(): string[] {
     // Any other quoted 'namespace.key' literal (e.g. keys chosen at runtime), except permission keys.
     for (const m of src.matchAll(/'([a-z][a-zA-Z]*(?:\.[a-zA-Z0-9_]+)+)'/g)) {
       const k = m[1]!;
-      if (namespaces.has(k.split('.')[0]!) && !isPermissionKey(k)) keys.add(k);
+      if (namespaces.has(k.split('.')[0]!) && !isPermissionKey(k) && !isPlatformPermission(k))
+        keys.add(k);
     }
   }
   return [...keys];
 }
 
 const namespaces = new Set(Object.keys(en));
+/** Operator permissions of the platform console (e.g. 'support.view'), not translation keys. */
+const isPlatformPermission = (k: string) => (PLATFORM_PERMISSIONS as readonly string[]).includes(k);
 
 const has = (set: Set<string>, key: string) => set.has(key) || set.has(`${key}_one`);
 

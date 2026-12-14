@@ -343,7 +343,12 @@ function notifyCreator(
     body: t.subject,
     link: `/support/${t.id}`,
     data: { ticketId: t.id },
-    params: { ticket: t.ticketNumber, subject: t.subject, ...(status ? { status } : {}) },
+    // `context` picks the translated title for the new status (title_resolved …).
+    params: {
+      ticket: t.ticketNumber,
+      subject: t.subject,
+      ...(status ? { status, context: status.toLowerCase() } : {}),
+    },
   });
 }
 

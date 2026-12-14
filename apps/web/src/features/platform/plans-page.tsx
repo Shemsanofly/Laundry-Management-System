@@ -35,7 +35,9 @@ import { usePlatformAuth } from './platform-auth';
 import { PageSkeleton, showPlatformError } from './platform-ui';
 import { usePlans } from './tenants-page';
 
-const emptyFeatures = Object.fromEntries(TENANT_FEATURES.map((f) => [f, false])) as PlanCreateInput['features'];
+const emptyFeatures = Object.fromEntries(
+  TENANT_FEATURES.map((f) => [f, false]),
+) as PlanCreateInput['features'];
 
 function toForm(plan: PlatformPlanDto | null): PlanCreateInput {
   return plan
@@ -78,7 +80,10 @@ function PlanDialog({
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const form = useForm<PlanCreateInput>({ resolver: zodResolver(planCreateSchema), defaultValues: toForm(plan) });
+  const form = useForm<PlanCreateInput>({
+    resolver: zodResolver(planCreateSchema),
+    defaultValues: toForm(plan),
+  });
   const { errors } = form.formState;
   React.useEffect(() => {
     if (open) form.reset(toForm(plan));
@@ -100,7 +105,9 @@ function PlanDialog({
     <Dialog open={open} onOpenChange={(o) => !o && !save.isPending && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{plan ? t('platform.plans.editTitle') : t('platform.plans.newTitle')}</DialogTitle>
+          <DialogTitle>
+            {plan ? t('platform.plans.editTitle') : t('platform.plans.newTitle')}
+          </DialogTitle>
           <DialogDescription>{t('platform.plans.dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form
@@ -119,9 +126,19 @@ function PlanDialog({
               hint={plan ? t('platform.plans.codeFixed') : t('platform.plans.codeHint')}
               required
             >
-              <Input maxLength={40} disabled={Boolean(plan)} className="font-mono" {...form.register('code')} />
+              <Input
+                maxLength={40}
+                disabled={Boolean(plan)}
+                className="font-mono"
+                {...form.register('code')}
+              />
             </Field>
-            <Field label={t('platform.plans.name')} htmlFor="plan-name" error={errors.name?.message} required>
+            <Field
+              label={t('platform.plans.name')}
+              htmlFor="plan-name"
+              error={errors.name?.message}
+              required
+            >
               <Input maxLength={80} {...form.register('name')} />
             </Field>
           </div>
@@ -151,8 +168,17 @@ function PlanDialog({
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label={t('platform.limits.maxUsers')} htmlFor="plan-users" error={errors.maxUsers?.message} required>
-              <Input type="number" min={1} {...form.register('maxUsers', { valueAsNumber: true })} />
+            <Field
+              label={t('platform.limits.maxUsers')}
+              htmlFor="plan-users"
+              error={errors.maxUsers?.message}
+              required
+            >
+              <Input
+                type="number"
+                min={1}
+                {...form.register('maxUsers', { valueAsNumber: true })}
+              />
             </Field>
             <Field
               label={t('platform.limits.maxBranches')}
@@ -160,14 +186,22 @@ function PlanDialog({
               error={errors.maxBranches?.message}
               required
             >
-              <Input type="number" min={1} {...form.register('maxBranches', { valueAsNumber: true })} />
+              <Input
+                type="number"
+                min={1}
+                {...form.register('maxBranches', { valueAsNumber: true })}
+              />
             </Field>
             <Field
               label={t('platform.plans.sortOrder')}
               htmlFor="plan-sort"
               error={errors.sortOrder?.message}
             >
-              <Input type="number" min={0} {...form.register('sortOrder', { valueAsNumber: true })} />
+              <Input
+                type="number"
+                min={0}
+                {...form.register('sortOrder', { valueAsNumber: true })}
+              />
             </Field>
           </div>
           <fieldset className="grid gap-2 rounded-md border p-3">
@@ -194,7 +228,9 @@ function PlanDialog({
                 <label className="flex items-center justify-between gap-3 text-sm">
                   <span>
                     {t('platform.plans.isPublic')}
-                    <span className="text-muted-foreground block text-xs">{t('platform.plans.isPublicHint')}</span>
+                    <span className="text-muted-foreground block text-xs">
+                      {t('platform.plans.isPublicHint')}
+                    </span>
                   </span>
                   <Switch checked={field.value} onCheckedChange={field.onChange} />
                 </label>
@@ -207,7 +243,9 @@ function PlanDialog({
                 <label className="flex items-center justify-between gap-3 text-sm">
                   <span>
                     {t('platform.plans.isActive')}
-                    <span className="text-muted-foreground block text-xs">{t('platform.plans.isActiveHint')}</span>
+                    <span className="text-muted-foreground block text-xs">
+                      {t('platform.plans.isActiveHint')}
+                    </span>
                   </span>
                   <Switch checked={field.value} onCheckedChange={field.onChange} />
                 </label>
@@ -267,7 +305,11 @@ export function PlansPage() {
       {plans.isPending ? (
         <PageSkeleton />
       ) : plans.isError ? (
-        <ErrorState error={plans.error} onRetry={() => void plans.refetch()} className="bg-card rounded-xl border" />
+        <ErrorState
+          error={plans.error}
+          onRetry={() => void plans.refetch()}
+          className="bg-card rounded-xl border"
+        />
       ) : plans.data.length === 0 ? (
         <Card>
           <EmptyState icon={PackageIcon} title={t('platform.plans.empty')} />
@@ -288,7 +330,9 @@ export function PlansPage() {
               </div>
               <div className="tabular text-xl font-semibold">
                 {f.money(p.monthlyPrice, p.currency)}
-                <span className="text-muted-foreground text-sm font-normal">{t('platform.perMonth')}</span>
+                <span className="text-muted-foreground text-sm font-normal">
+                  {t('platform.perMonth')}
+                </span>
               </div>
               {p.description && <p className="text-muted-foreground text-sm">{p.description}</p>}
               <ul className="text-sm">

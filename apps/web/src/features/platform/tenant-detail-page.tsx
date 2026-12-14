@@ -112,7 +112,9 @@ function OverviewTab({ tenant }: { tenant: PlatformTenantDetail }) {
           <DetailRow label={t('platform.onboard.owner')}>
             {tenant.owner ? `${tenant.owner.name} <${tenant.owner.email}>` : '—'}
           </DetailRow>
-          <DetailRow label={t('platform.tenants.created')}>{f.dateTime(tenant.createdAt)}</DetailRow>
+          <DetailRow label={t('platform.tenants.created')}>
+            {f.dateTime(tenant.createdAt)}
+          </DetailRow>
           <DetailRow label={t('platform.tenants.lastActivity')}>
             {tenant.lastActivityAt ? f.relative(tenant.lastActivityAt) : t('platform.never')}
           </DetailRow>
@@ -151,7 +153,9 @@ function OverviewTab({ tenant }: { tenant: PlatformTenantDetail }) {
           <ul className="grid gap-1.5 text-sm">
             {tenant.recentAudit.map((a) => (
               <li key={a.id} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-muted-foreground w-36 shrink-0 text-xs">{f.dateTime(a.createdAt)}</span>
+                <span className="text-muted-foreground w-36 shrink-0 text-xs">
+                  {f.dateTime(a.createdAt)}
+                </span>
                 <code className="text-xs">{a.action}</code>
                 <span className="text-muted-foreground text-xs">
                   {a.actor?.name ?? t(`platform.audit.actorType.${a.actorType}`)}
@@ -195,7 +199,10 @@ function LimitsSection({ tenant }: { tenant: PlatformTenantDetail }) {
     }),
     [tenant.limits],
   );
-  const form = useForm<LimitsForm>({ resolver: zodResolver(limitsFormSchema), defaultValues: defaults() });
+  const form = useForm<LimitsForm>({
+    resolver: zodResolver(limitsFormSchema),
+    defaultValues: defaults(),
+  });
   React.useEffect(() => form.reset(defaults()), [defaults, form]);
   const { errors } = form.formState;
   const toNumber = (v: string) => (v === '' ? null : Number(v));
@@ -284,9 +291,10 @@ function FeaturesSection({ tenant }: { tenant: PlatformTenantDetail }) {
   const { can } = usePlatformAuth();
   const manage = can('tenants.manage');
   const save = useTenantMutation<{ enabled: boolean | null; reason: string }>(tenant.id, 'PUT');
-  const [pending, setPending] = React.useState<{ feature: TenantFeature; choice: OverrideChoice } | null>(
-    null,
-  );
+  const [pending, setPending] = React.useState<{
+    feature: TenantFeature;
+    choice: OverrideChoice;
+  } | null>(null);
   const overrides = new Map(tenant.featureOverrides.map((o) => [o.feature, o]));
   return (
     <Section title={t('platform.features.title')} description={t('platform.features.description')}>
@@ -300,7 +308,9 @@ function FeaturesSection({ tenant }: { tenant: PlatformTenantDetail }) {
                 <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                   {t(`billing.features.${feature}.name`)}
                   <Badge variant={tenant.features[feature] ? 'success' : 'secondary'}>
-                    {tenant.features[feature] ? t('platform.features.on') : t('platform.features.off')}
+                    {tenant.features[feature]
+                      ? t('platform.features.on')
+                      : t('platform.features.off')}
                   </Badge>
                 </div>
                 <div className="text-muted-foreground text-xs">
@@ -387,7 +397,9 @@ export function AuditChanges({ changes }: { changes: unknown }) {
   if (changes === null || changes === undefined) return null;
   return (
     <details className="text-xs">
-      <summary className="text-muted-foreground cursor-pointer">{t('platform.audit.details')}</summary>
+      <summary className="text-muted-foreground cursor-pointer">
+        {t('platform.audit.details')}
+      </summary>
       <pre className="bg-muted mt-1 max-h-60 max-w-md overflow-auto rounded p-2 text-[11px]">
         {JSON.stringify(changes, null, 2)}
       </pre>
@@ -500,7 +512,11 @@ function AuditTab({ tenantId }: { tenantId: string }) {
         />
       </div>
       {query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} className="bg-card rounded-xl border" />
+        <ErrorState
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          className="bg-card rounded-xl border"
+        />
       ) : (
         <DataTable
           columns={columns}
@@ -560,14 +576,20 @@ function SupportTab({ tenantId }: { tenantId: string }) {
         id: 'activity',
         header: t('support.fields.lastActivity'),
         cell: ({ row }) => (
-          <span className="text-muted-foreground text-xs">{f.relative(row.original.lastMessageAt)}</span>
+          <span className="text-muted-foreground text-xs">
+            {f.relative(row.original.lastMessageAt)}
+          </span>
         ),
       },
     ],
     [t, f],
   );
   return query.isError ? (
-    <ErrorState error={query.error} onRetry={() => void query.refetch()} className="bg-card rounded-xl border" />
+    <ErrorState
+      error={query.error}
+      onRetry={() => void query.refetch()}
+      className="bg-card rounded-xl border"
+    />
   ) : (
     <DataTable
       columns={columns}
@@ -672,7 +694,11 @@ export function TenantDetailPage() {
         }
       />
     ) : (
-      <ErrorState error={query.error} onRetry={() => void query.refetch()} className="bg-card rounded-xl border" />
+      <ErrorState
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        className="bg-card rounded-xl border"
+      />
     );
   }
   const tenant = query.data;
@@ -723,7 +749,9 @@ export function TenantDetailPage() {
           <TabsTrigger value="subscription">{t('platform.tenant.tabs.subscription')}</TabsTrigger>
           <TabsTrigger value="limits">{t('platform.tenant.tabs.limits')}</TabsTrigger>
           <TabsTrigger value="usage">{t('platform.tenant.tabs.usage')}</TabsTrigger>
-          {can('audit.view') && <TabsTrigger value="audit">{t('platform.tenant.tabs.audit')}</TabsTrigger>}
+          {can('audit.view') && (
+            <TabsTrigger value="audit">{t('platform.tenant.tabs.audit')}</TabsTrigger>
+          )}
           {can('support.view') && (
             <TabsTrigger value="support">{t('platform.tenant.tabs.support')}</TabsTrigger>
           )}

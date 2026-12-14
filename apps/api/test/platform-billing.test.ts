@@ -352,7 +352,7 @@ describe('subscription payments', () => {
 
 describe('revenue', () => {
   it('sums non-voided payments per month, plan and currency without converting', async () => {
-    const { session } = await operatorSession('BILLING');
+    const { operator, session } = await operatorSession('BILLING');
     const curA = testCurrency();
     let curB = testCurrency();
     while (curB === curA) curB = testCurrency();
@@ -427,6 +427,14 @@ describe('revenue', () => {
       api().get(`${PLATFORM}/revenue/export`).query({ from: month, to: month, kind: 'monthly' }),
     );
     expect(monthly.text).toContain(`"${month}","${curA}","100.30","2"`);
+    // Bulk exports are privileged reads: each one is in the platform audit log.
+    const exports = await prisma.auditLog.findMany({
+      where: { actorPlatformUserId: operator.id, action: 'platform.revenue.exported' },
+    });
+    expect(exports.map((e) => (e.changes as { kind: string }).kind).sort()).toEqual([
+      'monthly',
+      'payments',
+    ]);
 
     const bad = await session.auth(api().get(`${PLATFORM}/revenue`).query({ from: '2026-13' }));
     expect(bad.status).toBe(422);

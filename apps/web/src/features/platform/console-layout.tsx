@@ -54,7 +54,12 @@ interface ConsoleNavItem {
 }
 
 export const CONSOLE_NAV: ConsoleNavItem[] = [
-  { to: '/platform', labelKey: 'platform.nav.overview', icon: BarChart3Icon, anyOf: ['tenants.view'] },
+  {
+    to: '/platform',
+    labelKey: 'platform.nav.overview',
+    icon: BarChart3Icon,
+    anyOf: ['tenants.view'],
+  },
   {
     to: '/platform/tenants',
     labelKey: 'platform.nav.tenants',
@@ -114,7 +119,10 @@ function ConsoleNav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   const { canAny } = usePlatformAuth();
   return (
-    <nav aria-label={t('platform.nav.label')} className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
+    <nav
+      aria-label={t('platform.nav.label')}
+      className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3"
+    >
       {CONSOLE_NAV.filter((i) => !i.anyOf || canAny(i.anyOf)).map((item) => (
         <NavLink
           key={item.to}
@@ -131,7 +139,10 @@ function ConsoleNav({ onNavigate }: { onNavigate?: () => void }) {
           {({ isActive }) => (
             <>
               <item.icon
-                className={cn('size-[18px] shrink-0', isActive ? 'text-amber-400' : 'text-slate-400')}
+                className={cn(
+                  'size-[18px] shrink-0',
+                  isActive ? 'text-amber-400' : 'text-slate-400',
+                )}
               />
               <span className="truncate">{t(item.labelKey)}</span>
             </>
@@ -259,7 +270,10 @@ export function ConsoleLayout() {
         <ConsoleNav />
       </aside>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-72 max-w-[85vw] border-0 bg-slate-950 p-0 sm:max-w-72">
+        <SheetContent
+          side="left"
+          className="w-72 max-w-[85vw] border-0 bg-slate-950 p-0 sm:max-w-72"
+        >
           <SheetTitle className="sr-only">{t('platform.nav.label')}</SheetTitle>
           <SheetDescription className="sr-only">{t('platform.nav.label')}</SheetDescription>
           <Brand />

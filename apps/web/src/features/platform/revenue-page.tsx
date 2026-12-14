@@ -8,7 +8,14 @@ import { EmptyState, ErrorState } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useDayFormatters } from '@/features/reports/chart-theme';
 import { useFormatters } from '@/hooks/use-formatters';
 import { platformApi, platformDownload } from '@/lib/platform-api';
@@ -79,7 +86,12 @@ export function RevenuePage() {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="rev-from">{t('platform.revenue.from')}</Label>
-          <Input id="rev-from" type="month" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <Input
+            id="rev-from"
+            type="month"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="rev-to">{t('platform.revenue.to')}</Label>
@@ -115,7 +127,11 @@ export function RevenuePage() {
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {report!.totals.length === 0 ? (
-              <Stat label={t('platform.revenue.collected')} value={f.number(0)} hint={t('platform.revenue.noPayments')} />
+              <Stat
+                label={t('platform.revenue.collected')}
+                value={f.number(0)}
+                hint={t('platform.revenue.noPayments')}
+              />
             ) : (
               report!.totals.map((r) => (
                 <Stat
@@ -198,7 +214,9 @@ export function RevenuePage() {
                   {report!.byPlan.map((r) => (
                     <TableRow key={`${r.plan.id}-${r.currency}`}>
                       <TableCell>{r.plan.name}</TableCell>
-                      <TableCell className="tabular text-right">{f.money(r.total, r.currency)}</TableCell>
+                      <TableCell className="tabular text-right">
+                        {f.money(r.total, r.currency)}
+                      </TableCell>
                       <TableCell className="tabular text-right">{f.number(r.count)}</TableCell>
                     </TableRow>
                   ))}

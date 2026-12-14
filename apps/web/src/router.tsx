@@ -110,6 +110,17 @@ const ReportsPage = React.lazy(() =>
   import('@/features/reports/reports-page').then((m) => ({ default: m.ReportsPage })),
 );
 
+const SupportPage = React.lazy(() =>
+  import('@/features/support/support-page').then((m) => ({ default: m.SupportPage })),
+);
+const SupportTicketPage = React.lazy(() =>
+  import('@/features/support/support-page').then((m) => ({ default: m.SupportTicketPage })),
+);
+// The platform console (LinenFlow operators): its own bundle, session and query cache.
+const PlatformApp = React.lazy(() =>
+  import('@/features/platform/platform-app').then((m) => ({ default: m.PlatformApp })),
+);
+
 const crumb = (key: string): RouteHandle => ({ crumb: key });
 
 export const router = createBrowserRouter([
@@ -131,6 +142,8 @@ export const router = createBrowserRouter([
       },
       // Reachable signed in or not: the link in the email must work in any browser state.
       { path: '/reset-password', element: <ResetPasswordPage /> },
+      // Operators sign in separately; a workspace session gives no access to the console.
+      { path: '/platform/*', element: <PlatformApp /> },
       portalRoutes,
       {
         element: <RequireAuth />,
@@ -359,6 +372,18 @@ export const router = createBrowserRouter([
               ...inventoryRoutes,
               ...peopleRoutes,
               ...serviceDeskRoutes,
+              {
+                path: 'support',
+                handle: crumb('nav.support'),
+                children: [
+                  { index: true, element: <SupportPage /> },
+                  {
+                    path: ':id',
+                    element: <SupportTicketPage />,
+                    handle: crumb('support.detailCrumb'),
+                  },
+                ],
+              },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

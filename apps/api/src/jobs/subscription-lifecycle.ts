@@ -193,7 +193,8 @@ export async function runSubscriptionLifecycle(
             s.status === 'TRIALING' ? 'Your free trial has ended' : 'Your subscription has expired',
           body: 'The workspace is now read-only. Renew your subscription to continue working.',
         },
-        { date: dayKey(end) },
+        // `context: trial` picks the "free trial has ended" wording in the app.
+        { date: dayKey(end), ...(s.status === 'TRIALING' ? { context: 'trial' } : {}) },
       )
     )
       summary.notified += 1;

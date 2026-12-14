@@ -28,7 +28,14 @@ import { ChartFrame, SrDataTable } from '@/features/reports/charts';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useFormatters } from '@/hooks/use-formatters';
 import { platformApi } from '@/lib/platform-api';
-import { AccessBadge, PageSkeleton, Section, Stat, TenantStatusBadge, formatBytes } from './platform-ui';
+import {
+  AccessBadge,
+  PageSkeleton,
+  Section,
+  Stat,
+  TenantStatusBadge,
+  formatBytes,
+} from './platform-ui';
 
 function MonthlyBars({
   title,
@@ -161,7 +168,9 @@ function UsageTable() {
         header: t('platform.tenants.lastActivity'),
         cell: ({ row }) => (
           <span className="text-muted-foreground text-xs">
-            {row.original.lastActivityAt ? f.relative(row.original.lastActivityAt) : t('platform.never')}
+            {row.original.lastActivityAt
+              ? f.relative(row.original.lastActivityAt)
+              : t('platform.never')}
           </span>
         ),
       },
@@ -214,7 +223,10 @@ export function OverviewPage() {
 
   return (
     <>
-      <PageHeader title={t('platform.overview.title')} description={t('platform.overview.description')} />
+      <PageHeader
+        title={t('platform.overview.title')}
+        description={t('platform.overview.description')}
+      />
       {query.isPending ? (
         <PageSkeleton />
       ) : query.isError ? (
@@ -233,7 +245,9 @@ export function OverviewPage() {
             />
             <Stat
               label={t('platform.overview.paying')}
-              value={f.number(query.data.tenants.byAccess.active + query.data.tenants.byAccess.grace)}
+              value={f.number(
+                query.data.tenants.byAccess.active + query.data.tenants.byAccess.grace,
+              )}
               hint={t('platform.overview.payingHint', {
                 grace: f.number(query.data.tenants.byAccess.grace),
               })}

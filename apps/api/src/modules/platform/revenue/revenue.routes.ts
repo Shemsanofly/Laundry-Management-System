@@ -12,7 +12,8 @@ import { validationError } from '../../../lib/errors.js';
 import { dec, money } from '../../../lib/money.js';
 import { PlatformRouter } from '../../../lib/platform-router.js';
 import { prisma } from '../../../lib/prisma.js';
-import { monthStart, sqlTimestamp } from '../common.js';
+import { requestMeta } from '../../../lib/request-meta.js';
+import { monthStart, operatorAudit, sqlTimestamp } from '../common.js';
 
 function range(q: { from?: string; to?: string }, now = new Date()) {
   const from = q.from ? new Date(`${q.from}-01T00:00:00.000Z`) : monthStart(now, 11);
@@ -120,7 +121,11 @@ export const platformRevenueRouter = new PlatformRouter('/revenue', 'Revenue')
     summary: 'Download revenue as CSV: the payments (default) or the monthly totals',
     permission: 'revenue.view',
     query: revenueQuerySchema.extend({ kind: z.enum(['payments', 'monthly']).default('payments') }),
-    handler: async ({ res, query }) => {
+    handler: async ({ req, res, operator, query }) => {
+      // A bulk export of every workspace's payments: recorded like any privileged read.
+      await operatorAudit(prisma, operator, requestMeta(req), 'platform.revenue.exported', {
+        changes: { kind: query.kind, from: query.from ?? null, to: query.to ?? null },
+      });
       if (query.kind === 'monthly') {
         const report = await revenueReport(query);
         sendCsv(
