@@ -6,3 +6,4 @@ apps/api/prisma/migrations
 playwright-report
 test-results
 docs/openapi.json
+docs/platform-openapi.json

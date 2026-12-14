@@ -3,10 +3,11 @@
 LinenFlow is a multi-tenant B2B laundry management platform for commercial laundries in
 Zanzibar and mainland Tanzania that serve hotels, hospitals and other businesses.
 
-> **Status: Phases 1–4 built** (foundation, commercial MVP, operational intelligence and customer
-> experience). SaaS commercialisation (Phase 5) is next (see the
+> **Status: Phases 1–5 built** (foundation, commercial MVP, operational intelligence, customer
+> experience and SaaS commercialisation; see the
 > [roadmap](docs/ARCHITECTURE.md#8-implementation-roadmap)). LinenFlow is **not production-ready**:
-> see [Known limitations](#known-limitations) and the
+> the independent security review, staging load test and provider verification are still open.
+> See [Known limitations](#known-limitations) and the
 > [pre-production checklist](docs/SECURITY.md#pre-production-checklist).
 
 ## Stack
@@ -91,6 +92,11 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 | `zanzibar-linen` | `portal@shangani-heritage.test`, a customer-portal account (sign in at the same page; it opens the portal)                                  |
 | `pemba-laundry`  | `owner@pemba-laundry.test`, a second tenant that makes isolation visible                                                                    |
 
+The seed also creates a platform operator for the console at `/platform`:
+`platform@linenflow.test` (super admin, same password). Two-step verification is mandatory, so the
+first sign-in asks you to scan a QR code with an authenticator app. `zanzibar-linen` gets an
+active subscription with recorded payments and a support request; `pemba-laundry` is on a trial.
+
 ## Commands
 
 | Command                                       | What it does                                                                        |
@@ -110,10 +116,16 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 
 - [Architecture](docs/ARCHITECTURE.md): system design, data model, multi-tenancy, RBAC, roadmap
 - [Security](docs/SECURITY.md): controls in place and the pre-production checklist
-- [Deployment](docs/DEPLOYMENT.md): Docker Compose, TLS proxy, workspace CLI, upgrades
+- [Deployment](docs/DEPLOYMENT.md): Docker Compose, TLS proxy, workspace and operator CLIs,
+  scaling, load-test results
+- [Runbooks](docs/RUNBOOKS.md): deploy, roll back, outages, jobs, operators, payments, secrets,
+  incidents
+- [Customer messaging](docs/MESSAGING.md): SMS (Africa's Talking) and WhatsApp Cloud API
+- [Payment collection](docs/PAYMENTS.md): the mobile-money adapter framework
+- [Load testing](apps/api/load/README.md)
 - [Backup and restore](docs/BACKUP_RESTORE.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
-- [OpenAPI spec](docs/openapi.json)
+- OpenAPI: [workspace API](docs/openapi.json) and [platform API](docs/platform-openapi.json)
 
 ## Known limitations
 
@@ -125,7 +137,10 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   employees, shifts, attendance and costing reports) and customer experience (Phase 4: customer
   portal, collection requests, complaints, bag labels and scanning, delivery signatures and
   photos, real-time notifications and reminders, offline capture for drivers and operators, and
-  full Kiswahili). Credit notes, quotations and recurring invoices are not built.
+  full Kiswahili) and SaaS commercialisation (Phase 5: platform console for operators, plans,
+  subscriptions and limits, workspace billing page, support requests, customer SMS and WhatsApp,
+  the mobile-money collection framework, multi-instance support, runbooks). Credit notes,
+  quotations and recurring invoices are not built.
 - Costs are only as good as what is recorded. Energy and water for a batch are estimated from
   machine ratings unless the machine's own meter is read; labour is costed for the period only
   (from salary expenses or attendance × hourly cost), not per batch; overheads are shared by
@@ -143,16 +158,31 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   and inspections that handled the order.
 - Employee pickers list at most 100 employees; search narrows the list. CSV export file names
   use the UTC date.
-- Payments are recorded by staff after the money arrives; nothing is collected or verified with a
-  bank or mobile-money provider. Invoices use a single VAT rate from the workspace settings and
-  are not EFD receipts.
-- Dashboard and report figures come from live queries; there are no materialised aggregates
-  yet, so very large workspaces may need indexes or caching tuned after a load test.
-- No integrations: email works only when SMTP is configured; SMS, WhatsApp and payment providers
-  (M-Pesa, Airtel Money, card) are not implemented and show as unavailable. No TRA/EFD
-  integration, and LinenFlow makes no regulatory compliance claims.
-- The platform admin console is planned for Phase 5. Plans are assigned with the CLI; there is
-  no billing.
+- Payments are recorded by staff after the money arrives. The mobile-money collection framework
+  is built and tested with a test adapter only: **no M-Pesa, Airtel Money or Mixx by Yas adapter
+  exists**, so mobile-money requests stay hidden until a verified adapter is added and configured
+  ([PAYMENTS.md](docs/PAYMENTS.md)). Invoices use a single VAT rate from the workspace settings
+  and are not EFD receipts.
+- Dashboard and report figures come from live queries, with no materialised aggregates. The
+  development load test (20 000 orders per workspace) found them fast enough. One API instance
+  served about 75–80 requests/s, limited by its own CPU, on shared hardware. Writes, many
+  live-update connections and several instances were not measured; repeat the test on staging
+  ([results](docs/DEPLOYMENT.md#capacity-and-load-test-results)).
+- Integrations are off until configured. Email needs SMTP. The SMS (Africa's Talking) and
+  WhatsApp Cloud API adapters are built but **were never run against the real providers**:
+  their requests were checked against stubs and the providers' SDK or docs. WhatsApp templates
+  must be approved in Meta Business Manager first. Whether the consent records meet any
+  regulation has not been assessed. There is no TRA/EFD integration, and LinenFlow makes no
+  regulatory compliance claims.
+- Subscriptions are billed outside LinenFlow. An operator records each payment in the console
+  (bank transfer, mobile money, cash); nothing charges a card or wallet automatically, and no
+  invoices are issued for subscriptions. Plan changes reach open sessions through a live update,
+  or on the next request.
+- The platform console has had no visual or accessibility review beyond the end-to-end test of
+  sign-in, two-step setup and a workspace limit change; its other pages are covered by API tests
+  and typechecking. Operator management actions take no written reason. Operators reading
+  aggregate revenue or usage figures is not audited (reading a workspace's detail, audit log,
+  payments or support request is).
 - Portal accounts are created by staff, who set the first password and pass it on; no invitation
   or notification email is sent to portal users. Portal users get in-app and browser
   notifications only while the app is open; there is no web push or SMS.
@@ -167,8 +197,10 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
   launchers expect PNG icons.
 - Tracking is by order and bag. Individual items are counted, not tagged, so there is no per-item
   (RFID or per-piece barcode) history.
-- Rate limits use an in-process store and Socket.IO has no Redis adapter, so the API runs as a
-  single replica for now.
+- Several API instances need `RATE_LIMIT_STORE=postgres`, `REALTIME_ADAPTER=postgres`, sticky
+  sessions and shared file storage ([scaling notes](docs/DEPLOYMENT.md#scaling-notes)). This
+  setup is tested with two Socket.IO servers in one process, not with several deployed
+  instances.
 - File storage is the local `uploads` volume.
 - Kiswahili translations were written without review by a native speaker.
 - The web Docker image builds in CI but has not been run end to end; the API image has.
@@ -186,4 +218,6 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 - The run list returns at most 300 runs per query (filter by date or status) and has no paging.
 - The overdue flag on invoice lists compares due dates with the UTC date, so it can change up to
   three hours apart from local midnight in East Africa.
-- No external security review, penetration test or load test has been done.
+- Phase 5 had two internal security reviews, and every finding was fixed and tested
+  ([SECURITY.md](docs/SECURITY.md#internal-security-review-phase-5)). **No independent security
+  review or penetration test has been done**, and the load test ran on development hardware only.
