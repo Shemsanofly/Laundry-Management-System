@@ -11,6 +11,7 @@
   "include": [
     "src",
     "test",
+    "load",
     "prisma/seed.ts",
     "prisma/seed-operations.ts",
     "prisma/seed-production.ts",

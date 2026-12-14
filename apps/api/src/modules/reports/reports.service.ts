@@ -54,7 +54,7 @@ export async function dashboard(auth: AuthContext) {
   const can = (p: Parameters<typeof auth.permissions.has>[0]) => auth.permissions.has(p);
 
   const ordersSection = can('orders.view')
-    ? await (async () => {
+    ? (async () => {
         const scope = orderScope(auth);
         const open = { ...scope, status: { in: [...OPEN_STATUSES] } };
         const [openCount, dueToday, overdue, onHold, createdToday, byStatus, recent] =
@@ -97,7 +97,7 @@ export async function dashboard(auth: AuthContext) {
     : null;
 
   const logisticsSection = can('logistics.view')
-    ? await (async () => {
+    ? (async () => {
         const runScope = auth.allBranches ? {} : { branchId: { in: auth.branchIds } };
         const todayDate = parseDateOnly(today);
         const [stops, inProgress] = await Promise.all([
@@ -121,42 +121,66 @@ export async function dashboard(auth: AuthContext) {
     : null;
 
   const qualitySection = can('linen_tracking.view')
-    ? {
-        openDiscrepancies: await auth.db.discrepancy.count({
-          where: { status: 'OPEN', order: orderScope(auth) },
-        }),
-      }
+    ? auth.db.discrepancy
+        .count({ where: { status: 'OPEN', order: orderScope(auth) } })
+        .then((openDiscrepancies) => ({ openDiscrepancies }))
     : null;
 
   const financeSection = can('invoices.view')
-    ? await (async () => {
+    ? (async () => {
         const scope = invoiceScope(auth);
         const thisMonth = parseDateOnly(monthStart(today));
         const sixMonthsAgo = parseDateOnly(shiftMonths(monthStart(today), -5));
-        const [issued, open, payments] = await Promise.all([
-          auth.db.invoice.findMany({
+        const todayDate = parseDateOnly(today);
+        const outstandingWhere = { ...scope, status: { in: ['ISSUED', 'PARTIALLY_PAID'] } };
+        // Aggregated in the database (per day and currency, or per currency), so the cost does
+        // not grow with the number of invoices.
+        const [issuedByDay, open, overdueSums, payments] = await Promise.all([
+          auth.db.invoice.groupBy({
+            by: ['issueDate', 'currency'],
             where: {
               ...scope,
               status: { notIn: ['DRAFT', 'VOID'] },
               issueDate: { gte: sixMonthsAgo },
             },
-            select: { issueDate: true, currency: true, total: true },
+            _sum: { total: true },
           }),
-          auth.db.invoice.findMany({
-            where: { ...scope, status: { in: ['ISSUED', 'PARTIALLY_PAID'] } },
-            select: { currency: true, total: true, amountPaid: true, dueDate: true },
+          auth.db.invoice.groupBy({
+            by: ['currency'],
+            where: outstandingWhere as Prisma.InvoiceWhereInput,
+            _sum: { total: true, amountPaid: true },
+          }),
+          auth.db.invoice.groupBy({
+            by: ['currency'],
+            where: {
+              ...(outstandingWhere as Prisma.InvoiceWhereInput),
+              dueDate: { lt: todayDate },
+            },
+            _sum: { total: true, amountPaid: true },
           }),
           can('payments.view')
-            ? auth.db.payment.findMany({
+            ? auth.db.payment.groupBy({
+                by: ['currency'],
                 where: {
                   status: 'RECORDED',
                   receivedAt: { gte: zonedMidnight(monthStart(today), tz) },
                 },
-                select: { currency: true, amount: true },
+                _sum: { amount: true },
               })
             : Promise.resolve([]),
         ]);
-        const todayDate = parseDateOnly(today);
+        const issued = issuedByDay.map((g) => ({
+          issueDate: g.issueDate!,
+          currency: g.currency,
+          total: g._sum.total ?? ZERO,
+        }));
+        const balance = (g: {
+          currency: string;
+          _sum: { total: Prisma.Decimal | null; amountPaid: Prisma.Decimal | null };
+        }) => ({
+          currency: g.currency,
+          amount: dec(g._sum.total ?? ZERO).minus(g._sum.amountPaid ?? ZERO),
+        });
         const months = Array.from({ length: 6 }, (_, i) =>
           shiftMonths(monthStart(today), i - 5).slice(0, 7),
         );
@@ -168,7 +192,7 @@ export async function dashboard(auth: AuthContext) {
             amount: money(
               issued
                 .filter(
-                  (i) => i.currency === currency && i.issueDate!.toISOString().startsWith(month),
+                  (i) => i.currency === currency && i.issueDate.toISOString().startsWith(month),
                 )
                 .reduce((s, i) => s.plus(i.total), ZERO),
             ),
@@ -177,33 +201,36 @@ export async function dashboard(auth: AuthContext) {
         return {
           invoicedThisMonth: byCurrency(
             issued
-              .filter((i) => i.issueDate! >= thisMonth)
+              .filter((i) => i.issueDate >= thisMonth)
               .map((i) => ({ currency: i.currency, amount: i.total })),
           ),
           collectedThisMonth: byCurrency(
-            payments.map((p) => ({ currency: p.currency, amount: p.amount })),
+            payments.map((p) => ({ currency: p.currency, amount: p._sum.amount ?? ZERO })),
           ),
-          outstanding: byCurrency(
-            open.map((i) => ({ currency: i.currency, amount: dec(i.total).minus(i.amountPaid) })),
-          ),
-          overdue: byCurrency(
-            open
-              .filter((i) => i.dueDate && i.dueDate < todayDate)
-              .map((i) => ({ currency: i.currency, amount: dec(i.total).minus(i.amountPaid) })),
-          ),
+          outstanding: byCurrency(open.map(balance)),
+          overdue: byCurrency(overdueSums.map(balance)),
           revenueByMonth,
         };
       })()
     : null;
 
-  const throughput = can('orders.view') ? await dailyThroughput(auth, tz, today, 14) : null;
+  const throughputSection = can('orders.view') ? dailyThroughput(auth, tz, today, 14) : null;
+
+  // The sections are independent: run their queries concurrently.
+  const [orders, logistics, quality, finance, throughput] = await Promise.all([
+    ordersSection,
+    logisticsSection,
+    qualitySection,
+    financeSection,
+    throughputSection,
+  ]);
 
   return {
     generatedAt: now.toISOString(),
-    orders: ordersSection,
-    logistics: logisticsSection,
-    quality: qualitySection,
-    finance: financeSection,
+    orders,
+    logistics,
+    quality,
+    finance,
     throughput,
   };
 }
@@ -267,47 +294,35 @@ const ref = { select: { id: true, code: true, name: true } } as const;
 
 export async function salesReport(auth: AuthContext, p: Period) {
   checkPeriod(p);
-  const invoices = await auth.db.invoice.findMany({
+  // Aggregated in the database: one row per customer and currency, whatever the volume.
+  const sums = await auth.db.invoice.groupBy({
+    by: ['customerId', 'currency'],
     where: {
       ...invoiceScope(auth),
       status: { notIn: ['DRAFT', 'VOID'] },
       issueDate: { gte: parseDateOnly(p.from), lte: parseDateOnly(p.to) },
     },
-    include: { customer: ref },
+    _count: { _all: true },
+    _sum: { total: true, amountPaid: true },
   });
-  const groups = new Map<
-    string,
-    {
-      customer: { id: string; code: string; name: string };
-      currency: string;
-      count: number;
-      invoiced: Prisma.Decimal;
-      paid: Prisma.Decimal;
-    }
-  >();
-  for (const i of invoices) {
-    const key = `${i.customerId}:${i.currency}`;
-    const g = groups.get(key) ?? {
-      customer: i.customer,
-      currency: i.currency,
-      count: 0,
-      invoiced: ZERO,
-      paid: ZERO,
-    };
-    g.count += 1;
-    g.invoiced = g.invoiced.plus(i.total);
-    g.paid = g.paid.plus(i.amountPaid);
-    groups.set(key, g);
-  }
-  const rows = [...groups.values()]
+  const customers = await customerRefs(
+    auth,
+    sums.map((g) => g.customerId),
+  );
+  const rows = sums
+    .map((g) => {
+      const invoiced = dec(g._sum.total ?? ZERO);
+      const paid = dec(g._sum.amountPaid ?? ZERO);
+      return { g, invoiced, paid };
+    })
     .sort((a, b) => b.invoiced.comparedTo(a.invoiced))
-    .map((g) => ({
-      customer: g.customer,
+    .map(({ g, invoiced, paid }) => ({
+      customer: customers.get(g.customerId)!,
       currency: g.currency,
-      invoiceCount: g.count,
-      invoiced: money(g.invoiced),
-      paid: money(g.paid),
-      outstanding: money(g.invoiced.minus(g.paid)),
+      invoiceCount: g._count._all,
+      invoiced: money(invoiced),
+      paid: money(paid),
+      outstanding: money(invoiced.minus(paid)),
     }));
   const totals = [...new Set(rows.map((r) => r.currency))].sort().map((currency) => {
     const of = rows.filter((r) => r.currency === currency);
@@ -318,6 +333,14 @@ export async function salesReport(auth: AuthContext, p: Period) {
   return { from: p.from, to: p.to, rows, totals };
 }
 
+async function customerRefs(auth: AuthContext, ids: string[]) {
+  const list = await auth.db.customer.findMany({
+    where: { id: { in: [...new Set(ids)] } },
+    ...ref,
+  });
+  return new Map(list.map((c) => [c.id, c]));
+}
+
 export async function agingReport(auth: AuthContext, asOf: string) {
   const asOfDate = parseDateOnly(asOf);
   const invoices = await auth.db.invoice.findMany({
@@ -326,8 +349,12 @@ export async function agingReport(auth: AuthContext, asOf: string) {
       status: { in: ['ISSUED', 'PARTIALLY_PAID'] },
       issueDate: { lte: asOfDate },
     },
-    include: { customer: ref },
+    select: { customerId: true, currency: true, dueDate: true, total: true, amountPaid: true },
   });
+  const customers = await customerRefs(
+    auth,
+    invoices.map((i) => i.customerId),
+  );
   type Bucket = 'current' | 'days1to30' | 'days31to60' | 'days61to90' | 'over90';
   const groups = new Map<
     string,
@@ -354,7 +381,7 @@ export async function agingReport(auth: AuthContext, asOf: string) {
               : 'over90';
     const key = `${i.customerId}:${i.currency}`;
     const g = groups.get(key) ?? {
-      customer: i.customer,
+      customer: customers.get(i.customerId)!,
       currency: i.currency,
       current: ZERO,
       days1to30: ZERO,

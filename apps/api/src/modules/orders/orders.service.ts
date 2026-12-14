@@ -368,10 +368,13 @@ export async function boardOrders(auth: AuthContext, branchId?: string) {
     ...(branchId ? { branchId } : {}),
     status: { in: [...OPEN_STATUSES] },
   };
-  const [rows, total] = await Promise.all([
+  // Items are loaded in one `orderId IN (…)` query: Prisma's nested include would send hundreds
+  // of composite (tenantId, orderId) pairs, which is slow to plan on a full board.
+  const { items: _items, ...withoutItems } = orderSummaryInclude;
+  const [orders, total] = await Promise.all([
     auth.db.laundryOrder.findMany({
       where,
-      include: orderSummaryInclude,
+      include: withoutItems,
       orderBy: [
         { priority: 'desc' },
         { dueAt: { sort: 'asc', nulls: 'last' } },
@@ -381,6 +384,17 @@ export async function boardOrders(auth: AuthContext, branchId?: string) {
     }),
     auth.db.laundryOrder.count({ where }),
   ]);
+  const items = await auth.db.orderItem.findMany({
+    where: { orderId: { in: orders.map((o) => o.id) } },
+    select: { orderId: true, qtyExpected: true, qtyCollected: true, qtyReceived: true },
+  });
+  const byOrder = new Map<string, OrderSummaryRow['items']>();
+  for (const { orderId, ...qty } of items) {
+    const list = byOrder.get(orderId) ?? [];
+    list.push(qty);
+    byOrder.set(orderId, list);
+  }
+  const rows: OrderSummaryRow[] = orders.map((o) => ({ ...o, items: byOrder.get(o.id) ?? [] }));
   return { data: rows.map(toOrderSummary), truncated: total > rows.length };
 }
 
