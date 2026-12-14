@@ -207,7 +207,54 @@ balancer:
 
 ## Capacity and load-test results
 
-CAPACITY_PLACEHOLDER
+Measured during development with `apps/api/load` (procedure in
+[apps/api/load/README.md](../apps/api/load/README.md)). The setup:
+
+- **Data:** 10 workspaces with 20 000 orders, 300 customers and 30 000 audit rows each (200 000
+  orders in all).
+- **Server:** one API process in production mode on PostgreSQL 16, with rate limits off.
+- **Machine:** a shared 4-core development container. The load generator ran on the same machine,
+  and other work was running there too, so treat these figures as a floor, not a ceiling.
+- **Traffic:** a weighted mix of the heaviest read requests (list pages, searches, the order board,
+  the dashboard, reports and the audit log).
+
+| Concurrent users | Duration | Requests/s | p50    | p95    | p99    | Errors |
+| ---------------- | -------- | ---------- | ------ | ------ | ------ | ------ |
+| 5                | 30 s     | 61         | 66 ms  | 177 ms | 247 ms | 0      |
+| 20               | 45 s     | 77         | 240 ms | 485 ms | 810 ms | 0      |
+
+What the runs showed:
+
+- **One instance tops out at about 75–80 requests/s on this hardware.** The limit is the Node
+  process's CPU (JSON, validation and Prisma work), not the database. At 5 users the API process
+  already used about 70% of a core, and from 5 to 20 users latency grew with the queue while
+  throughput barely moved. Past this rate, add instances (see [Scaling notes](#scaling-notes))
+  rather than database capacity.
+- **Database queries stay fast at this volume.**
+  - An order search that matches nothing scans a workspace's 20 000 orders in about 6.5 ms.
+  - The dashboard's throughput count takes about 6.5 ms.
+  - Trigram or extra date indexes are not needed yet. Consider them for search beyond about
+    200 000 orders per workspace.
+- **Phase 5 tuning:**
+  - Aggregation moved into the database for the sales report and the dashboard's finance
+    figures, and the dashboard sections now run in parallel.
+  - The order board loads its items in one query.
+  - Single-request times dropped as follows:
+
+    | Endpoint                | Before | After |
+    | ----------------------- | ------ | ----- |
+    | Sales report (one year) | 218 ms | 20 ms |
+    | Dashboard               | 160 ms | 85 ms |
+    | Order board             | 80 ms  | 55 ms |
+
+    The figures in the reports did not change; `test/report-figures.test.ts` checks them.
+- **Not measured:**
+  - write-heavy traffic, such as many orders created at once;
+  - Socket.IO with many connected clients;
+  - more than one API instance;
+  - the production hardware.
+
+  Repeat the load test on staging before launch.
 
 ## Verification status
 

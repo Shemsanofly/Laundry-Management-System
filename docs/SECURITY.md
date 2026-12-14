@@ -1,6 +1,6 @@
 # Security
 
-This document lists the security controls built so far (Phases 1–4) and what still has to happen before
+This document lists the security controls built so far (Phases 1–5) and what still has to happen before
 LinenFlow handles real customer data. Report vulnerabilities privately to the maintainers; do not
 open public issues for them.
 
@@ -140,6 +140,80 @@ open public issues for them.
   integrated and nothing in the app moves money. PDFs state that they are not fiscal (EFD)
   receipts.
 
+### Platform console (operators)
+
+- Operators are a separate account type (`PlatformUser`) with their own API
+  (`/api/platform/v1`), JWT audience, cookies (`lf_prt` and `lf_pcsrf`) and roles. Workspace
+  tokens are rejected by the platform API and operator tokens by the workspace API, and tests
+  cover both directions.
+- **Sign-in:** a password plus a mandatory authenticator code.
+  - Setup happens on the first sign-in, with a fresh secret each time.
+  - The challenge token is bound to the password version, and codes cannot be replayed.
+  - The same lockout and rate limits apply as for workspace users (20 attempts per 15 minutes
+    per address).
+  - A locked account answers like an unknown one unless the password is right.
+- **Sessions:** short access tokens (`PLATFORM_ACCESS_TOKEN_TTL_SECONDS`, 5 minutes) and an
+  absolute lifetime (`PLATFORM_SESSION_HOURS`). Idle sessions expire after
+  `PLATFORM_IDLE_MINUTES`. Refresh tokens are rotated, and reuse revokes the session.
+- **Network:** an optional allow list of client addresses or CIDR ranges (`PLATFORM_ALLOWED_IPS`)
+  is checked before anything else on the platform API.
+- **Roles:** `SUPER_ADMIN`, `SUPPORT` and `BILLING`. Permissions come from
+  `PLATFORM_ROLE_PERMISSIONS` in the shared package and are checked on the server for every route.
+- **Audit:** every operator action, sign-in and failure is written to the platform audit log
+  (`tenantId` null), with the operator, address, user agent and request ID.
+- **Break-glass access** is the command-line tool (`dist/scripts/operator.js`). It reads
+  passwords from stdin and is audited as `SYSTEM` (via `cli`).
+
+### Plans and subscription enforcement
+
+- Features and limits are computed on the server for every request from the plan, the
+  workspace's overrides and the subscription state. The web app only hides what the server
+  already refuses.
+  - A route that needs a feature answers 402 `FEATURE_NOT_IN_PLAN`.
+  - When the subscription has lapsed past its grace period, writes answer 402
+    `SUBSCRIPTION_INACTIVE`. Sign-in, sign-out, password and notification routes stay open.
+  - Customer-portal accounts are refused at sign-in and on every request when the plan has no
+    portal.
+
+### Payment collection and customer messaging
+
+- **No live providers.** No mobile-money provider adapter is registered, and SMS and WhatsApp send
+  only when their credentials are configured, the plan includes the channel, the platform flag
+  is on and the workspace has turned it on. Nothing is simulated: without a provider, a request
+  can never be marked paid.
+- **Provider callbacks:**
+  - The raw body's signature is checked by the provider's adapter. Unknown or unconfigured
+    providers answer 404, and invalid signatures 401.
+  - Forged callbacks are logged (hash and size), not stored.
+  - Each event is processed once, under row locks. The workspace always comes from the stored
+    request, never from the callback.
+  - The amount and currency must match exactly.
+  - A success for a closed request, a mismatch, or a payment key already in use is never recorded
+    automatically. It raises a critical alert for staff to check.
+  - Manual payments cannot use the reserved `mm-` idempotency keys.
+- **Stored data:** callback copies have phone numbers masked and names and credentials removed.
+  The message log shows masked numbers, and message texts are removed after 90 days.
+
+### Internal security review (Phase 5)
+
+The new Phase 5 code was reviewed internally, by a separate read-only review and by targeted
+tests. This is not the independent review in the checklist below. Fixed as a result:
+
+| Finding                                                                                                                       | Severity | Fix                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| Staff could record a manual payment under a mobile-money request's payment key, so the confirmed payment was silently dropped | Medium   | `mm-` keys reserved; a key clash raises a `KEY_CONFLICT` review alert (tested)     |
+| Every forged callback was stored, so unsigned requests could fill the events table                                            | Low      | Forged callbacks are logged, not stored (tested)                                   |
+| Phone numbers sent as plain numbers or as Name/Value pairs were stored in clear                                               | Low      | Redaction covers both shapes (tested)                                              |
+| The lockout answer (423) revealed which emails had operator or workspace accounts                                             | Low      | A locked account answers like an unknown one unless the password is right (tested) |
+
+Known residual risks:
+
+- **Lockout as denial of service.** Anyone who knows a user's or operator's email can lock that
+  account for `LOGIN_LOCKOUT_MINUTES`. The per-address login limits slow this down. For the
+  console, restrict access with `PLATFORM_ALLOWED_IPS`.
+- **Provider callbacks share the global rate limit.** At the proxy, restrict the webhook path to
+  the provider's published addresses once a provider is integrated.
+
 ### Logging and audit
 
 - pino structured logs redact authorization headers, cookies, CSRF tokens, passwords, hashes and
@@ -165,12 +239,19 @@ Do not put real customer data on LinenFlow until each item is done and signed of
 - [ ] Unique, generated secrets in a secret manager. `ENCRYPTION_KEY` is backed up separately
       from database backups.
 - [ ] `SWAGGER_ENABLED=false` on public deployments, unless it is behind authentication
-- [ ] Shared rate-limit store (Redis) if more than one API instance runs; the default store is
-      per process
+- [ ] `RATE_LIMIT_STORE=postgres` and `REALTIME_ADAPTER=postgres` if more than one API instance
+      runs (the defaults are per process; see [DEPLOYMENT.md](./DEPLOYMENT.md#scaling-notes))
+- [ ] `PLATFORM_ALLOWED_IPS` set to the operators' office or VPN addresses, and the first
+      super-admin created with the CLI
 - [ ] Database user with least privilege (the compose file already uses a non-root user) and
       encrypted backups tested by restore ([BACKUP_RESTORE.md](./BACKUP_RESTORE.md))
 - [ ] Log shipping and alerting (e.g. on `auth.refresh_token_reuse` and `auth.account_locked`)
-- [ ] Load test of login, refresh, list, board and report endpoints at the expected peak
+- [ ] Load test on staging hardware at the expected peak. Development runs are in
+      [DEPLOYMENT.md](./DEPLOYMENT.md#capacity-and-load-test-results); they did not cover writes
+      or many live-update connections.
+- [ ] Each payment or messaging provider adapter verified against the provider's sandbox and
+      documentation before it is enabled ([PAYMENTS.md](./PAYMENTS.md), [MESSAGING.md](./MESSAGING.md))
 - [ ] Data-protection review for Tanzania's Personal Data Protection Act (2022) and the client
       contracts. LinenFlow does not claim compliance on its own.
-- [ ] Incident response runbook and contact list
+- [ ] Incident response: the runbooks exist ([RUNBOOKS.md](./RUNBOOKS.md)); the contact list and
+      on-call rota must be filled in and rehearsed
