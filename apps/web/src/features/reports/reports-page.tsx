@@ -13,6 +13,7 @@ import { DownloadIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { FeatureLocked } from '@/components/common/feature-locked';
 import { PageHeader } from '@/components/common/page-header';
 import { ErrorState } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBranches } from '@/features/admin-queries';
 import { useAuth, useSession } from '@/features/auth/auth-context';
+import { useFeature } from '@/features/auth/use-subscription';
 import { opsKeys, todayInZone } from '@/features/ops/queries';
 import { api, download } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
@@ -99,6 +101,9 @@ export function ReportsPage() {
   const asOf = asOfParam && DATE_RE.test(asOfParam) ? asOfParam : today;
   const [exporting, setExporting] = React.useState(false);
   const costing = COSTING[report];
+  // Costing reports belong to the advancedReports plan feature (the API enforces it).
+  const advanced = useFeature('advancedReports');
+  const locked = !!costing && !advanced;
   const branchParam = params.get('branchId') ?? '';
   const pageParam = Math.max(1, Number(params.get('page')) || 1);
   const branchQuery: Record<string, string> = branchParam ? { branchId: branchParam } : {};
@@ -144,6 +149,7 @@ export function ReportsPage() {
         description={t('reports.description')}
         actions={
           can('reports.export') &&
+          !locked &&
           (!costing || costing.exportPath) && (
             <Button
               variant="outline"
@@ -164,12 +170,16 @@ export function ReportsPage() {
             <TabsTrigger value="aging">{t('reports.tabs.aging')}</TabsTrigger>
             <TabsTrigger value="production">{t('reports.tabs.production')}</TabsTrigger>
             <TabsTrigger value="linen-loss">{t('reports.tabs.loss')}</TabsTrigger>
-            <TabsTrigger value="cost-per-kg">{t('reports.tabs.costPerKg')}</TabsTrigger>
-            <TabsTrigger value="batch-costs">{t('reports.tabs.batchCosts')}</TabsTrigger>
-            <TabsTrigger value="profitability">{t('reports.tabs.profitability')}</TabsTrigger>
+            {advanced && (
+              <>
+                <TabsTrigger value="cost-per-kg">{t('reports.tabs.costPerKg')}</TabsTrigger>
+                <TabsTrigger value="batch-costs">{t('reports.tabs.batchCosts')}</TabsTrigger>
+                <TabsTrigger value="profitability">{t('reports.tabs.profitability')}</TabsTrigger>
+              </>
+            )}
           </TabsList>
 
-          {report === 'aging' ? (
+          {locked ? null : report === 'aging' ? (
             <div className="grid gap-1.5">
               <Label htmlFor="report-asof">{t('reports.asOf')}</Label>
               <Input
@@ -232,7 +242,9 @@ export function ReportsPage() {
           )}
         </div>
 
-        {report !== 'aging' && !periodValid && (
+        {locked && <FeatureLocked feature="advancedReports" />}
+
+        {report !== 'aging' && !locked && !periodValid && (
           <p role="alert" className="text-destructive mb-4 text-sm">
             {t('reports.invalidPeriod')}
           </p>
@@ -266,38 +278,42 @@ export function ReportsPage() {
             {(data) => <LossReport data={data} />}
           </ReportQuery>
         </TabsContent>
-        <TabsContent value="cost-per-kg">
-          <ReportQuery<CostPerKgDto>
-            report="cost-per-kg"
-            query={{ from, to, ...branchQuery }}
-            enabled={periodValid}
-          >
-            {(data) => <CostPerKgReport data={data} />}
-          </ReportQuery>
-        </TabsContent>
-        <TabsContent value="batch-costs">
-          <ReportQuery<BatchCostListDto>
-            report="batch-costs"
-            query={{ from, to, ...branchQuery, page: String(pageParam), pageSize: '25' }}
-            enabled={periodValid}
-          >
-            {(data) => (
-              <BatchCostsReport
-                data={data}
-                onPageChange={(page) => update({ page: String(page) })}
-              />
-            )}
-          </ReportQuery>
-        </TabsContent>
-        <TabsContent value="profitability">
-          <ReportQuery<CustomerProfitabilityDto>
-            report="profitability"
-            query={{ from, to, ...branchQuery }}
-            enabled={periodValid}
-          >
-            {(data) => <ProfitabilityReport data={data} />}
-          </ReportQuery>
-        </TabsContent>
+        {advanced && (
+          <>
+            <TabsContent value="cost-per-kg">
+              <ReportQuery<CostPerKgDto>
+                report="cost-per-kg"
+                query={{ from, to, ...branchQuery }}
+                enabled={periodValid}
+              >
+                {(data) => <CostPerKgReport data={data} />}
+              </ReportQuery>
+            </TabsContent>
+            <TabsContent value="batch-costs">
+              <ReportQuery<BatchCostListDto>
+                report="batch-costs"
+                query={{ from, to, ...branchQuery, page: String(pageParam), pageSize: '25' }}
+                enabled={periodValid}
+              >
+                {(data) => (
+                  <BatchCostsReport
+                    data={data}
+                    onPageChange={(page) => update({ page: String(page) })}
+                  />
+                )}
+              </ReportQuery>
+            </TabsContent>
+            <TabsContent value="profitability">
+              <ReportQuery<CustomerProfitabilityDto>
+                report="profitability"
+                query={{ from, to, ...branchQuery }}
+                enabled={periodValid}
+              >
+                {(data) => <ProfitabilityReport data={data} />}
+              </ReportQuery>
+            </TabsContent>
+          </>
+        )}
       </Tabs>
     </motion.div>
   );

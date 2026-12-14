@@ -18,6 +18,7 @@ import { DataTable } from '@/components/common/data-table';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
 import { UserStatusBadge } from '@/components/common/status-badge';
+import { WriteAction } from '@/components/common/write-action';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -213,9 +214,11 @@ export function UsersPage() {
         description={t('users.description')}
         actions={
           can('users.create') && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <PlusIcon /> {t('users.add')}
-            </Button>
+            <WriteAction>
+              <Button onClick={() => setCreateOpen(true)}>
+                <PlusIcon /> {t('users.add')}
+              </Button>
+            </WriteAction>
           )
         }
       />

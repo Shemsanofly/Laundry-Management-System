@@ -30,6 +30,7 @@ import { api } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
 import type { SearchHit } from '@/lib/types';
 import { visibleNav } from './nav';
+import { useNavConditions } from './use-nav-conditions';
 
 const HIT_ICONS: Record<string, typeof UserIcon> = {
   user: UserRoundIcon,
@@ -47,6 +48,7 @@ export function CommandPalette({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { canAny, logout } = useAuth();
+  const navConditions = useNavConditions();
   const { setTheme } = useTheme();
   const changeLanguage = useChangeLanguage();
   const [query, setQuery] = React.useState('');
@@ -69,7 +71,7 @@ export function CommandPalette({
   };
   const matches = (label: string) =>
     !query || label.toLowerCase().includes(query.trim().toLowerCase());
-  const pages = visibleNav(canAny)
+  const pages = visibleNav(canAny, navConditions)
     .flatMap((g) => g.items)
     .filter((i) => matches(t(i.labelKey)));
   const actions = [

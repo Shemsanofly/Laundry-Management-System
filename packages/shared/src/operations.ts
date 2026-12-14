@@ -171,16 +171,29 @@ export const locationInputSchema = z.object({
 export type LocationInput = z.input<typeof locationInputSchema>;
 export const locationUpdateSchema = locationInputSchema.partial();
 
-export const contactInputSchema = z.object({
+const contactFields = {
   name: z.string().trim().min(2).max(120),
   jobTitle: optionalText(80),
   email: emailSchema.nullable().optional(),
   phone: tzPhoneSchema.nullable().optional(),
+  isPrimary: z.boolean(),
+  receivesInvoices: z.boolean(),
+  /** The contact agreed to receive service messages by SMS / WhatsApp (recorded by staff). */
+  smsOptIn: z.boolean(),
+  whatsappOptIn: z.boolean(),
+  /** Language of messages to this contact; null = the workspace's language. */
+  locale: z.enum(['en', 'sw']).nullable().optional(),
+};
+export const contactInputSchema = z.object({
+  ...contactFields,
   isPrimary: z.boolean().default(false),
   receivesInvoices: z.boolean().default(false),
+  smsOptIn: z.boolean().default(false),
+  whatsappOptIn: z.boolean().default(false),
 });
 export type ContactInput = z.input<typeof contactInputSchema>;
-export const contactUpdateSchema = contactInputSchema.partial();
+/** Partial update without defaults, so a field that is not sent is left unchanged. */
+export const contactUpdateSchema = z.object(contactFields).partial();
 
 export const CONTRACT_STATUSES = ['DRAFT', 'ACTIVE', 'EXPIRED', 'TERMINATED'] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];

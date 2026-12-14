@@ -34,6 +34,7 @@ import type { AuthContext } from '../../middleware/authenticate.js';
 import { realtime } from '../../realtime/realtime.js';
 import { notifyUsers } from '../notifications/notification.service.js';
 import { publishPortalOrderChange } from '../portal/portal-events.js';
+import { enqueueOrderStatusMessage } from '../messaging/messaging.service.js';
 import { toBagDto } from '../scanning/bags.dto.js';
 import { stopProofs, type StopProof } from '../scanning/proof.js';
 import { resolvePriceList } from '../pricing/pricing.service.js';
@@ -507,6 +508,8 @@ export async function publishOrderEffects(auth: AuthContext, effects: Effects) {
     status: effects.status,
   });
   await publishPortalOrderChange(auth.tenantId, effects.orderId, effects.status);
+  // SMS / WhatsApp to the customer's opted-in contacts (queued; never fails the change).
+  await enqueueOrderStatusMessage(auth.tenantId, effects.orderId, effects.status);
   if (effects.discrepancies > 0) {
     const recipients = await usersWithPermission(
       auth.tenantId,

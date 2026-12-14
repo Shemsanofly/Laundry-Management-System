@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, MailIcon, MapPinIcon, PhoneIcon, SearchXIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { FeatureLocked } from '@/components/common/feature-locked';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/features/auth/auth-context';
+import { useFeature } from '@/features/auth/use-subscription';
 import { opsKeys } from '@/features/ops/queries';
 import { useFormatters } from '@/hooks/use-formatters';
 import { ApiError, api } from '@/lib/api';
@@ -54,6 +56,7 @@ export function CustomerDetailPage() {
   const { t } = useTranslation();
   const f = useFormatters();
   const { can, canAny } = useAuth();
+  const portalInPlan = useFeature('customerPortal');
   const [params, setParams] = useSearchParams();
   const customer = useQuery({
     queryKey: opsKeys.customer(id),
@@ -253,7 +256,11 @@ export function CustomerDetailPage() {
         )}
         {visible.portal && (
           <TabsContent value="portal">
-            <CustomerPortalTab customer={c} />
+            {portalInPlan ? (
+              <CustomerPortalTab customer={c} />
+            ) : (
+              <FeatureLocked feature="customerPortal" />
+            )}
           </TabsContent>
         )}
       </Tabs>

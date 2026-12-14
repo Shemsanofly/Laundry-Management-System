@@ -47,7 +47,8 @@
     "scan": "Scan",
     "sync": "Sync center",
     "collectionRequests": "Collection requests",
-    "complaints": "Complaints"
+    "complaints": "Complaints",
+    "paymentRequests": "Mobile-money requests"
   },
   "common": {
     "back": "Back",
@@ -105,7 +106,10 @@
     "REQUEST_VERSION_CONFLICT": "Someone else changed this request. Reload it and try again.",
     "DELIVERY_ALREADY_CONFIRMED": "This delivery has already been confirmed.",
     "ORDER_NOT_DELIVERED": "This order has not been delivered yet.",
-    "CUSTOMER_INACTIVE": "This customer is inactive."
+    "CUSTOMER_INACTIVE": "This customer is inactive.",
+    "FEATURE_NOT_IN_PLAN": "Your plan doesn't include this feature. Compare plans on the Billing page or ask your administrator.",
+    "SUBSCRIPTION_INACTIVE": "This workspace is read-only because its subscription is not active, so changes can't be saved. An administrator can renew it from the Billing page.",
+    "PORTAL_NOT_AVAILABLE": "The customer portal isn't available for this laundry right now. Contact the laundry directly."
   },
   "table": {
     "bulkActions": "Bulk actions",
@@ -182,7 +186,8 @@
       "ACCOUNT_LOCKED": "Too many failed attempts. Your account is temporarily locked — try again in a few minutes or ask an administrator to unlock it.",
       "ACCOUNT_DISABLED": "This account has been disabled. Contact your administrator.",
       "TENANT_SUSPENDED": "This workspace is suspended. Contact LinenFlow support.",
-      "RATE_LIMITED": "Too many requests. Please wait a moment and try again."
+      "RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
+      "PORTAL_NOT_AVAILABLE": "The customer portal isn't available for this laundry right now. Contact the laundry directly."
     },
     "twoFactor": {
       "title": "Two-step verification",
@@ -515,7 +520,8 @@
       "vehicle": "Vehicles",
       "invoice": "Invoices",
       "payment": "Payments",
-      "report": "Report exports"
+      "report": "Report exports",
+      "payment_request": "Mobile-money requests"
     },
     "entities": {
       "user": "User",
@@ -538,7 +544,8 @@
       "report": "Report",
       "delivery_run": "Run",
       "customer_location": "Customer location",
-      "customer_contact": "Customer contact"
+      "customer_contact": "Customer contact",
+      "payment_request": "Mobile-money request"
     },
     "actor": {
       "USER": "User",
@@ -635,7 +642,13 @@
       "service_updated": "Updated a service",
       "vehicle_created": "Added a vehicle",
       "vehicle_deleted": "Deleted a vehicle",
-      "vehicle_updated": "Updated a vehicle"
+      "vehicle_updated": "Updated a vehicle",
+      "payment_request_created": "Sent a mobile-money request",
+      "payment_request_cancelled": "Cancelled a mobile-money request",
+      "payment_request_failed": "Mobile-money request failed",
+      "payment_request_succeeded": "Mobile-money payment confirmed",
+      "payment_request_expired": "Mobile-money request expired",
+      "payment_request_review": "Mobile-money payment needs review"
     }
   },
   "settings": {
@@ -645,7 +658,8 @@
     "tabs": {
       "workspace": "Business profile",
       "business": "Preferences",
-      "plan": "Plan & usage"
+      "plan": "Plan & usage",
+      "billing": "Plan & billing"
     },
     "logo": {
       "title": "Logo",
@@ -3397,6 +3411,24 @@
         "title": "Order {{orderNumber}} delivered",
         "body": "Your linen was delivered. Please check the counts and confirm the delivery."
       }
+    },
+    "payment_request": {
+      "succeeded": {
+        "title": "Mobile-money payment received for {{invoice}}",
+        "body": "{{currency}} {{amount}} via {{provider}}, receipt {{receipt}}."
+      },
+      "failed": {
+        "title": "Mobile-money request for {{invoice}} failed",
+        "body": "{{currency}} {{amount}} via {{provider}} was not paid."
+      },
+      "expired": {
+        "title": "Mobile-money request for {{invoice}} expired",
+        "body": "The customer did not approve {{currency}} {{amount}} via {{provider}} in time."
+      },
+      "review": {
+        "title": "Check a mobile-money payment for {{invoice}}",
+        "body": "{{provider}} reported a payment of {{currency}} {{amount}} that needs checking ({{reason}}). Compare it with the wallet statement."
+      }
     }
   },
   "messages": {
@@ -3860,7 +3892,28 @@
     "not_delivered_on_run_runnumber": "Not delivered on run {{runNumber}}",
     "passed_quality_inspection": "Passed quality inspection",
     "quality_inspection_approved": "Quality inspection approved",
-    "removed_from_run_runnumber": "Removed from run {{runNumber}}"
+    "removed_from_run_runnumber": "Removed from run {{runNumber}}",
+    "the_customer_portal_is_not_available_for_this_laundry_contac_tap4n2": "The customer portal is not available for this laundry. Contact the laundry directly.",
+    "your_plan_does_not_include_this_feature_upgrade_your_plan_to_1qipqtq": "Your plan does not include this feature. Upgrade your plan to use it.",
+    "your_subscription_is_not_active_so_this_workspace_is_read_on_1iujjas": "Your subscription is not active, so this workspace is read-only. Renew it on the Billing page.",
+    "your_workspace_has_no_subscription": "Your workspace has no subscription",
+    "your_plan_plan_allows_up_to_max_branches_upgrade_your_plan_t_10hurcd": "Your {{plan}} plan allows up to {{max}} branches. Upgrade your plan to add more.",
+    "your_plan_plan_allows_up_to_max_users_upgrade_your_plan_to_a_1mssja1": "Your {{plan}} plan allows up to {{max}} users. Upgrade your plan to add more.",
+    "at_most_available_can_be_requested_while_other_requests_are_5ja8m2": "At most {{available}} can be requested while other requests are open",
+    "at_most_available_is_outstanding_on_this_invoice": "At most {{available}} is outstanding on this invoice",
+    "choose_a_payment_provider": "Choose a payment provider",
+    "enter_a_tanzanian_mobile_number": "Enter a Tanzanian mobile number",
+    "invalid_callback_signature": "Invalid callback signature",
+    "mobile_money_payment_collection_is_switched_off_for_now": "Mobile-money payment collection is switched off for now",
+    "only_a_pending_request_can_be_cancelled": "Only a pending request can be cancelled",
+    "only_an_issued_invoice_with_a_balance_can_be_paid_by_mobile_a0dg5h": "Only an issued invoice with a balance can be paid by mobile money",
+    "payment_provider_not_found": "Payment provider not found",
+    "payment_request_not_found": "Payment request not found",
+    "select_an_invoice": "Select an invoice",
+    "the_callback_could_not_be_read": "The callback could not be read",
+    "this_payment_provider_is_not_available": "This payment provider is not available",
+    "this_provider_does_not_collect_from_the_chosen_wallet": "This provider does not collect from the chosen wallet",
+    "this_provider_does_not_collect_payments_in_currency": "This provider does not collect payments in {{currency}}"
   },
   "validation": {
     "zod": {
@@ -4439,6 +4492,204 @@
       "invoices": "Invoices issued",
       "invoiced": "Amount invoiced",
       "paid": "Payments received"
+    }
+  },
+  "billing": {
+    "openBilling": "Open Billing",
+    "contact": "Contact LinenFlow about billing",
+    "contactHint": "Plan changes, renewals and payments are arranged with the LinenFlow team. LinenFlow records each payment when it arrives; there is no online card payment.",
+    "perMonth": "{{price}} per month",
+    "noSubscription": "No subscription",
+    "periodRange": "{{from}} – {{to}}",
+    "status": {
+      "TRIALING": "Free trial",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Payment overdue",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "access": {
+      "trial": "Free trial: it ends on {{date}}.",
+      "trialNoEnd": "Free trial.",
+      "active": "Paid until {{date}}.",
+      "activeNoEnd": "Your subscription is active.",
+      "grace": "Payment overdue. Everything keeps working until {{date}}; after that the workspace becomes read-only until a payment is recorded.",
+      "graceNoDate": "Payment overdue. Everything keeps working for now; contact LinenFlow to arrange the payment.",
+      "inactive": {
+        "trialEnded": "Read-only since {{date}}, when the free trial ended.",
+        "graceEnded": "Read-only since {{date}}, when the grace period after the last paid period ended.",
+        "cancelled": "Read-only: the subscription was cancelled.",
+        "expired": "Read-only: the subscription has expired.",
+        "none": "Read-only: this workspace has no subscription.",
+        "noDate": "Read-only: the subscription is not active."
+      }
+    },
+    "readOnly": {
+      "explain": "Everyone can still sign in, view and export data, manage their own account and contact LinenFlow, but nothing can be created or changed until the subscription is renewed.",
+      "actionDisabled": "The workspace is read-only until the subscription is renewed."
+    },
+    "facts": {
+      "trialEnds": "Trial ends",
+      "currentPeriod": "Current paid period",
+      "readOnlyFrom": "Read-only from (if unpaid)"
+    },
+    "usage": {
+      "title": "Usage",
+      "description": "Active users and branches against your limits.",
+      "users": "Users",
+      "branches": "Branches",
+      "atLimit": "You have reached a limit. Contact LinenFlow to raise it or change your plan."
+    },
+    "included": {
+      "title": "Features",
+      "description": "What this workspace can use.",
+      "included": "included",
+      "notIncluded": "not included"
+    },
+    "features": {
+      "customerPortal": {
+        "name": "Customer portal",
+        "description": "Your customers sign in to follow orders, deliveries, invoices and requests."
+      },
+      "advancedReports": {
+        "name": "Costing and profitability reports",
+        "description": "Cost per kg, batch costs and customer profitability."
+      },
+      "smsMessages": {
+        "name": "SMS messages",
+        "description": "Text customers about collections, deliveries and invoices."
+      },
+      "whatsappMessages": {
+        "name": "WhatsApp messages",
+        "description": "Message customers through the official WhatsApp Business API."
+      },
+      "mobileMoneyPayments": {
+        "name": "Mobile money payments",
+        "description": "Ask customers to pay invoices by mobile money."
+      }
+    },
+    "payments": {
+      "title": "Payment history",
+      "description": "Subscription payments LinenFlow has recorded for this workspace.",
+      "empty": "No payments recorded yet",
+      "emptyDescription": "Payments appear here once LinenFlow records them.",
+      "paidAt": "Paid on",
+      "amount": "Amount",
+      "method": "Method",
+      "reference": "Reference",
+      "period": "Period",
+      "plan": "Plan",
+      "status": "Status",
+      "paid": "Paid",
+      "voided": "Voided"
+    },
+    "method": {
+      "BANK_TRANSFER": "Bank transfer",
+      "MOBILE_MONEY": "Mobile money",
+      "CARD": "Card",
+      "CASH": "Cash",
+      "OTHER": "Other"
+    },
+    "plans": {
+      "title": "Plans",
+      "description": "Compare plans. To change plan, contact LinenFlow.",
+      "current": "Current plan",
+      "users_one": "Up to {{count}} user",
+      "users_other": "Up to {{count}} users",
+      "branches_one": "Up to {{count}} branch",
+      "branches_other": "Up to {{count}} branches",
+      "empty": "No plans are on offer right now."
+    },
+    "banner": {
+      "trialEnding_one": "Your free trial ends on {{date}} ({{count}} day left).",
+      "trialEnding_other": "Your free trial ends on {{date}} ({{count}} days left).",
+      "grace": "Payment overdue. This workspace becomes read-only on {{date}} unless a payment is recorded.",
+      "graceNoDate": "Payment overdue. Contact LinenFlow to arrange the payment and keep full access.",
+      "inactive": "This workspace is read-only because its subscription is not active. You can still view and export data.",
+      "viewPlans": "View plans",
+      "askAdmin": "Ask your administrator to arrange the subscription.",
+      "dismiss": "Dismiss"
+    },
+    "locked": {
+      "title": "{{feature}} is included in higher plans",
+      "upgrade": "Compare plans on the Billing page and contact LinenFlow to change your plan.",
+      "askAdmin": "Ask your administrator about changing the plan.",
+      "comparePlans": "Compare plans"
+    }
+  },
+  "paymentRequestStatus": {
+    "PENDING": "Pending",
+    "SUBMITTED": "Waiting for customer",
+    "SUCCEEDED": "Paid",
+    "FAILED": "Failed",
+    "EXPIRED": "Expired",
+    "CANCELLED": "Cancelled"
+  },
+  "mobileWallet": {
+    "MPESA": "M-Pesa",
+    "AIRTEL_MONEY": "Airtel Money",
+    "MIXX": "Mixx by Yas"
+  },
+  "paymentRequests": {
+    "title": "Mobile-money requests",
+    "description": "Payment requests sent to customers' phones and what became of them.",
+    "unavailableNotice": "New mobile-money requests cannot be sent at the moment. Earlier requests stay listed here.",
+    "searchPlaceholder": "Invoice, reference or customer",
+    "anyStatus": "Any status",
+    "noMatches": "No requests match these filters",
+    "empty": "No mobile-money requests yet",
+    "emptyDescription": "Open an issued invoice to ask the customer to pay it from their phone.",
+    "fields": {
+      "createdAt": "Requested",
+      "invoice": "Invoice",
+      "customer": "Customer",
+      "provider": "Provider",
+      "wallet": "Wallet",
+      "msisdn": "Customer's mobile number",
+      "amount": "Amount",
+      "status": "Status",
+      "receipt": "Receipt"
+    },
+    "invoiceTitle": "Mobile money",
+    "request": "Request payment",
+    "invoiceEmpty": "No mobile-money requests for this invoice",
+    "invoiceEmptyDescription": "Send a payment prompt to the customer's phone.",
+    "requestTitle": "Request mobile-money payment for {{number}}",
+    "requestDescription": "The customer receives a prompt on their phone and approves it with their PIN.",
+    "notice": "The payment is recorded on this invoice only when the provider confirms it. Nothing is recorded if the customer declines or does not answer.",
+    "msisdnHint": "A Tanzanian mobile number registered for mobile money.",
+    "send": "Send request",
+    "noProviderForCurrency": "No mobile-money provider here collects payments in {{currency}}.",
+    "waiting": "Waiting for the customer to approve on {{phone}}…",
+    "expiresAt": "The request expires at {{time}}.",
+    "closeAndWait": "Close and keep waiting",
+    "close": "Close",
+    "result": {
+      "PENDING": "The request has not reached the provider yet.",
+      "SUBMITTED": "Waiting for the customer.",
+      "SUCCEEDED": "Paid. Receipt {{receipt}} was recorded on the invoice.",
+      "FAILED": "The payment was not made.",
+      "EXPIRED": "The customer did not approve in time.",
+      "CANCELLED": "The request was cancelled."
+    },
+    "cancel": "Cancel request",
+    "cancelTitle": "Cancel this request?",
+    "cancelDescription": "The request is closed in LinenFlow only. The provider is not told, so a prompt already on the customer's phone may still be approved; such a payment is not recorded automatically and you will be asked to check it.",
+    "cancelled": "Request cancelled",
+    "failure": {
+      "INITIATE_NO_ANSWER": "The provider did not answer. Wait for the outcome before asking again.",
+      "AMOUNT_MISMATCH": "The provider confirmed a different amount or currency. Check the wallet statement; nothing was recorded.",
+      "PROVIDER_FAILED": "The provider reported that the payment failed.",
+      "REJECTED": "The provider refused the request.",
+      "provider": "Provider reason: {{code}}"
+    }
+  },
+  "integrations": {
+    "names": {
+      "mobileMoney": "Mobile-money payment requests"
+    },
+    "categories": {
+      "payments": "Payments"
     }
   }
 }

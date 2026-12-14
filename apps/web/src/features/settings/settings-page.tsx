@@ -9,18 +9,21 @@ import { adminKeys } from '@/features/admin-queries';
 import { api } from '@/lib/api';
 import type { TenantDto } from '@/lib/types';
 import { BusinessSettingsForm } from './business-settings-form';
-import { PlanUsage } from './plan-usage';
+import { BillingPanel } from './billing-panel';
+import { NotificationChannelsCard } from './plan-usage';
+import { IntegrationsTab } from './integrations-tab';
+import { MessagingSettings } from './messaging-settings';
 import { WorkspaceProfileForm } from './workspace-profile-form';
 
-const TABS = ['workspace', 'business', 'plan'] as const;
+const TABS = ['workspace', 'business', 'billing', 'messaging', 'integrations'] as const;
 type Tab = (typeof TABS)[number];
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.includes(params.get('tab') as Tab)
-    ? (params.get('tab') as Tab)
-    : 'workspace';
+  // `plan` was the old name of the billing tab; keep links to it working.
+  const requested = params.get('tab') === 'plan' ? 'billing' : params.get('tab');
+  const tab: Tab = TABS.includes(requested as Tab) ? (requested as Tab) : 'workspace';
   const tenant = useQuery({ queryKey: adminKeys.tenant, queryFn: () => api<TenantDto>('/tenant') });
 
   return (
@@ -50,8 +53,17 @@ export function SettingsPage() {
             <TabsContent value="business">
               <BusinessSettingsForm tenant={tenant.data} />
             </TabsContent>
-            <TabsContent value="plan">
-              <PlanUsage />
+            <TabsContent value="billing">
+              <div className="grid gap-5">
+                <BillingPanel />
+                <NotificationChannelsCard />
+              </div>
+            </TabsContent>
+            <TabsContent value="messaging">
+              <MessagingSettings />
+            </TabsContent>
+            <TabsContent value="integrations">
+              <IntegrationsTab />
             </TabsContent>
           </>
         )}

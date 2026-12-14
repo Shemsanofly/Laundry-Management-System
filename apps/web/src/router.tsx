@@ -36,6 +36,9 @@ const RolesPage = React.lazy(() =>
 const SettingsPage = React.lazy(() =>
   import('@/features/settings/settings-page').then((m) => ({ default: m.SettingsPage })),
 );
+const MessageLogPage = React.lazy(() =>
+  import('@/features/settings/message-log-page').then((m) => ({ default: m.MessageLogPage })),
+);
 const UsersPage = React.lazy(() =>
   import('@/features/users/users-page').then((m) => ({ default: m.UsersPage })),
 );
@@ -97,6 +100,11 @@ const InvoiceDetailPage = React.lazy(() =>
 );
 const PaymentsPage = React.lazy(() =>
   import('@/features/finance/payments-page').then((m) => ({ default: m.PaymentsPage })),
+);
+const PaymentRequestsPage = React.lazy(() =>
+  import('@/features/payment-collection/payment-requests-page').then((m) => ({
+    default: m.PaymentRequestsPage,
+  })),
 );
 const ReportsPage = React.lazy(() =>
   import('@/features/reports/reports-page').then((m) => ({ default: m.ReportsPage })),
@@ -272,6 +280,15 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'payment-requests',
+                handle: crumb('nav.paymentRequests'),
+                element: (
+                  <RequirePermission anyOf={['payments.view']}>
+                    <PaymentRequestsPage />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'reports',
                 handle: crumb('nav.reports'),
                 element: (
@@ -326,6 +343,15 @@ export const router = createBrowserRouter([
                 element: (
                   <RequirePermission anyOf={['settings.view']}>
                     <SettingsPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'settings/messages',
+                handle: crumb('messaging.log.title'),
+                element: (
+                  <RequirePermission anyOf={['settings.view']}>
+                    <MessageLogPage />
                   </RequirePermission>
                 ),
               },

@@ -9,6 +9,7 @@ import * as React from 'react';
 import {
   api,
   authPost,
+  onApiError,
   onSessionChange,
   refreshSession,
   setSession,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
 import i18n, { setLanguage } from '@/i18n';
+import { isBillingErrorCode } from './subscription';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
 
@@ -34,6 +36,13 @@ interface AuthContextValue {
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
 export const LAST_WORKSPACE_KEY = 'lf.workspace';
+/** Why the app signed someone out, shown once on the sign-in page (e.g. PORTAL_NOT_AVAILABLE). */
+export const SIGN_OUT_REASON_KEY = 'lf.signOutReason';
+
+/** Plan, features and subscription status are re-read at most this often on window focus. */
+const SESSION_FOCUS_REFRESH_MS = 60_000;
+/** …and at most this often after the API reports a plan or subscription problem. */
+const SESSION_ERROR_REFRESH_MS = 5_000;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<{ status: Status; session: MeResponse | null }>({
@@ -51,6 +60,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         queryClient.clear();
       }
     });
+    const offPortal = onApiError((error) => {
+      if (error.code !== 'PORTAL_NOT_AVAILABLE') return;
+      // The laundry's plan no longer includes the portal: end this portal session and say why
+      // on the sign-in page.
+      sessionStorage.setItem(SIGN_OUT_REASON_KEY, error.code);
+      setSession(null);
+    });
     // Silent sign-in from the HttpOnly refresh cookie.
     void refreshSession().then((res) => {
       if (!res)
@@ -58,8 +74,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => {
       off();
+      offPortal();
     };
   }, []);
+
+  // Keep plan, features and subscription status current without signing out: re-read the
+  // session when the window regains focus, and when the API answers with a plan or subscription
+  // error (an operator may have changed the plan, or the subscription may have lapsed).
+  const authenticated = state.status === 'authenticated';
+  React.useEffect(() => {
+    if (!authenticated) return;
+    // The session was just loaded: skip focus reloads for a while, but let an error reload now.
+    let lastLoad = Date.now() - SESSION_ERROR_REFRESH_MS;
+    let inFlight = false;
+    const reload = (minGap: number) => {
+      if (inFlight || Date.now() - lastLoad < minGap) return;
+      inFlight = true;
+      lastLoad = Date.now();
+      api<MeResponse>('/auth/me')
+        .then(updateSessionProfile)
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') reload(SESSION_FOCUS_REFRESH_MS);
+    };
+    const offError = onApiError((error) => {
+      if (isBillingErrorCode(error.code)) reload(SESSION_ERROR_REFRESH_MS);
+    });
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      offError();
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [authenticated]);
 
   const value = React.useMemo<AuthContextValue>(() => {
     const permissions = new Set(state.session?.user.permissions ?? []);

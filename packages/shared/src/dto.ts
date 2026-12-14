@@ -104,6 +104,10 @@ export const contactDto = z.object({
   phone: z.string().nullable(),
   isPrimary: z.boolean(),
   receivesInvoices: z.boolean(),
+  smsOptIn: z.boolean(),
+  whatsappOptIn: z.boolean(),
+  consentRecordedAt: z.string().nullable(),
+  locale: z.string().nullable(),
 });
 export type ContactDto = z.infer<typeof contactDto>;
 

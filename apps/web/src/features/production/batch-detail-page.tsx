@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/features/auth/auth-context';
+import { useFeature } from '@/features/auth/use-subscription';
 import { PrintPdfButton } from '@/features/scanning/print-button';
 import { OrderStatusBadge } from '@/features/ops/badges';
 import { BasisBadge } from '@/features/reports/costing-views';
@@ -84,6 +85,7 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
   const { t } = useTranslation();
   const f = useFormatters();
   const { can } = useAuth();
+  const costingInPlan = useFeature('advancedReports');
   const duration = useDuration();
   const now = useNow();
   const [panel, setPanel] = React.useState<Panel>(null);
@@ -312,7 +314,7 @@ function BatchDetail({ batch: b }: { batch: BatchDetailDto }) {
                     : t('production.batch.notRead')}
                 </Fact>
               </dl>
-              {can('reports.view') && b.status === 'COMPLETED' && (
+              {can('reports.view') && costingInPlan && b.status === 'COMPLETED' && (
                 <Button asChild variant="link" className="mt-3 h-auto px-0">
                   <Link to="/reports?report=batch-costs">
                     <ReceiptIcon /> {t('production.batch.viewCosts')}

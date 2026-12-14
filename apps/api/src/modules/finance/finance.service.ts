@@ -29,6 +29,7 @@ import {
   publishOrderEffects,
 } from '../orders/orders.service.js';
 import { portalChanged, publishPortalInvoice } from '../portal/portal-events.js';
+import { enqueueInvoiceMessage } from '../messaging/messaging.service.js';
 
 const ref = { select: { id: true, code: true, name: true } } as const;
 const OPEN: InvoiceStatus[] = ['ISSUED', 'PARTIALLY_PAID'];
@@ -370,6 +371,7 @@ export async function issueInvoice(
   });
   for (const e of effects) await publishOrderEffects(auth, e);
   await publishPortalInvoice(auth.tenantId, id, 'issued');
+  await enqueueInvoiceMessage(auth.tenantId, id, 'invoice.issued');
   return getInvoice(auth, id);
 }
 
@@ -505,13 +507,13 @@ function nextStatus(total: Prisma.Decimal, paid: Prisma.Decimal): InvoiceStatus 
 
 async function allocate(
   tx: TenantTx,
-  auth: AuthContext,
+  tenantId: string,
   payment: { id: string; customerId: string; currency: string; amount: Prisma.Decimal.Value },
   allocations: { invoiceId: string; amount: string }[],
 ) {
   const ids = allocations.map((a) => a.invoiceId);
   if (new Set(ids).size !== ids.length) throw badRequest('An invoice appears twice');
-  await lockInvoices(tx, auth.tenantId, ids);
+  await lockInvoices(tx, tenantId, ids);
   const invoices = await tx.invoice.findMany({ where: { id: { in: ids } } });
   const already = await tx.paymentAllocation.aggregate({
     where: { paymentId: payment.id },
@@ -548,7 +550,7 @@ async function allocate(
     } else {
       await tx.paymentAllocation.create({
         data: {
-          tenantId: auth.tenantId,
+          tenantId,
           paymentId: payment.id,
           invoiceId: inv.id,
           amount: a.amount,
@@ -561,6 +563,46 @@ async function allocate(
       data: { amountPaid: paid, status: nextStatus(dec(inv.total), paid) },
     });
   }
+}
+
+export interface PaymentWrite {
+  customerId: string;
+  amount: string;
+  currency: string;
+  method: PaymentRow['method'];
+  reference: string | null;
+  receivedAt: Date;
+  notes: string | null;
+  idempotencyKey: string;
+  /** Null when the system records it (a confirmed mobile-money payment). */
+  recordedById: string | null;
+  allocations: { invoiceId: string; amount: string }[];
+}
+
+/**
+ * Records a payment with a new receipt number and applies it to invoices (locking them), inside
+ * the caller's transaction. The caller writes the audit entry. Used by manual payments and by
+ * confirmed mobile-money payments, so both update balances and statuses the same way.
+ */
+export async function writePayment(tx: TenantTx, tenantId: string, input: PaymentWrite) {
+  const receiptNumber = await nextDocumentNumber(tx, tenantId, 'receipt', 'RCT');
+  const p = await tx.payment.create({
+    data: {
+      tenantId,
+      receiptNumber,
+      customerId: input.customerId,
+      amount: input.amount,
+      currency: input.currency,
+      method: input.method,
+      reference: input.reference,
+      receivedAt: input.receivedAt,
+      notes: input.notes,
+      idempotencyKey: input.idempotencyKey,
+      recordedById: input.recordedById,
+    },
+  });
+  if (input.allocations.length) await allocate(tx, tenantId, p, input.allocations);
+  return p;
 }
 
 export async function recordPayment(
@@ -589,25 +631,20 @@ export async function recordPayment(
   if (!customer) throw badRequest('Customer not found');
   try {
     const payment = await auth.db.$transaction(async (tx) => {
-      const receiptNumber = await nextDocumentNumber(tx, auth.tenantId, 'receipt', 'RCT');
-      const p = await tx.payment.create({
-        data: {
-          tenantId: auth.tenantId,
-          receiptNumber,
-          customerId: customer.id,
-          amount: input.amount,
-          currency: customer.currency,
-          method: input.method,
-          reference: input.reference ?? null,
-          receivedAt: new Date(input.receivedAt),
-          notes: input.notes ?? null,
-          idempotencyKey: input.idempotencyKey,
-          recordedById: auth.userId,
-        },
+      const p = await writePayment(tx, auth.tenantId, {
+        customerId: customer.id,
+        amount: input.amount,
+        currency: customer.currency,
+        method: input.method,
+        reference: input.reference ?? null,
+        receivedAt: new Date(input.receivedAt),
+        notes: input.notes ?? null,
+        idempotencyKey: input.idempotencyKey,
+        recordedById: auth.userId,
+        allocations: input.allocations,
       });
-      if (input.allocations.length) await allocate(tx, auth, p, input.allocations);
       await auditByUser(tx, auth, meta, 'payment.recorded', 'payment', p.id, {
-        receiptNumber,
+        receiptNumber: p.receiptNumber,
         amount: money(p.amount),
         method: p.method,
         allocations: input.allocations.length,
@@ -634,7 +671,7 @@ export async function allocatePayment(
   if (!p) throw notFound('Payment');
   if (p.status !== 'RECORDED') throw conflict('This payment is void', 'PAYMENT_VOID');
   await auth.db.$transaction(async (tx) => {
-    await allocate(tx, auth, p, allocations);
+    await allocate(tx, auth.tenantId, p, allocations);
     await auditByUser(tx, auth, meta, 'payment.allocated', 'payment', id, {
       allocations: allocations.map((a) => ({ invoiceId: a.invoiceId, amount: a.amount })),
     });

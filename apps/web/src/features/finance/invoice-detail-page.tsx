@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth, useSession } from '@/features/auth/auth-context';
+import { InvoiceMobileMoney } from '@/features/payment-collection/components';
 import { InvoiceStatusBadge, OrderStatusBadge } from '@/features/ops/badges';
 import { invalidateOperations, opsKeys, todayInZone } from '@/features/ops/queries';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -366,6 +367,18 @@ export function InvoiceDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {!isDraft && inv.status !== 'VOID' && (
+            <InvoiceMobileMoney
+              invoice={{
+                id: inv.id,
+                invoiceNumber: inv.invoiceNumber,
+                currency: inv.currency,
+                balance: inv.balance,
+              }}
+              isOpen={isOpen}
+            />
+          )}
 
           <NotesCard invoice={inv} editable={isDraft && can('invoices.edit')} onSaved={refresh} />
 

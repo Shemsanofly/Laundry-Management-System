@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router';
 import { DataTable } from '@/components/common/data-table';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
+import { WriteAction } from '@/components/common/write-action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -155,9 +156,11 @@ export function CustomersPage() {
               </Button>
             )}
             {can('customers.create') && (
-              <Button onClick={() => setCreateOpen(true)}>
-                <PlusIcon /> {t('customers.add')}
-              </Button>
+              <WriteAction>
+                <Button onClick={() => setCreateOpen(true)}>
+                  <PlusIcon /> {t('customers.add')}
+                </Button>
+              </WriteAction>
             )}
           </>
         }
@@ -242,9 +245,11 @@ export function CustomersPage() {
                 description={t('customers.emptyDescription')}
                 action={
                   can('customers.create') ? (
-                    <Button size="sm" onClick={() => setCreateOpen(true)}>
-                      <PlusIcon /> {t('customers.add')}
-                    </Button>
+                    <WriteAction>
+                      <Button size="sm" onClick={() => setCreateOpen(true)}>
+                        <PlusIcon /> {t('customers.add')}
+                      </Button>
+                    </WriteAction>
                   ) : undefined
                 }
               />

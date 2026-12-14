@@ -55,6 +55,15 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-LinenFlow <no-reply@linenflow.local>}
+      # Customer SMS (Africa's Talking) and WhatsApp (Cloud API): disabled while empty.
+      AT_USERNAME: ${AT_USERNAME:-}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
+      AT_ENVIRONMENT: ${AT_ENVIRONMENT:-sandbox}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v21.0}
+      WHATSAPP_TEMPLATES: ${WHATSAPP_TEMPLATES:-}
     volumes:
       - uploads:/app/uploads
 

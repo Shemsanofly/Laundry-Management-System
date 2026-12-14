@@ -139,6 +139,82 @@ Sensitive actions (auth events, user/role/permission changes, settings, financia
 reconciliation adjustments, deletions, platform-admin actions) write an `AuditLog` row in the same
 transaction as the change, with actor, IP, user agent, request id and a redacted before/after diff.
 
+### 4.6 Plans, features and subscription access
+
+A workspace's **current subscription** is its newest `Subscription` row; older rows are history.
+`loadEntitlements` / `computeEntitlements` (`apps/api/src/lib/entitlements.ts`) derive from it and
+the tenant row:
+
+- **Features**: the plan's `features` JSON for the five keys in `TENANT_FEATURES`
+  (`customerPortal`, `advancedReports`, `smsMessages`, `whatsappMessages`,
+  `mobileMoneyPayments`; unknown keys are ignored), then a `TenantFeatureOverride` row per
+  feature, if an operator set one, wins (`featureSet`).
+- **Limits**: `Tenant.maxUsersOverride` / `maxBranchesOverride`, else the plan's `maxUsers` /
+  `maxBranches`. `assertWithinLimit` (`lib/plan-limits.ts`) answers **402 PLAN_LIMIT_REACHED**
+  when adding a user (staff or portal account; disabled and deleted users do not count) or a
+  branch would exceed it, and also when the workspace has no subscription.
+- **Access**: `subscriptionAccess` in `packages/shared/src/platform.ts`:
+
+  | Status                                     | Rule                                                                  | Access     |
+  | ------------------------------------------ | --------------------------------------------------------------------- | ---------- |
+  | `TRIALING`                                 | `trialEndsAt` empty or in the future                                  | `trial`    |
+  | `TRIALING`                                 | `trialEndsAt` passed                                                  | `inactive` |
+  | `ACTIVE`                                   | `currentPeriodEnd` empty or in the future                             | `active`   |
+  | `PAST_DUE`                                 | `currentPeriodEnd` empty or in the future                             | `grace`    |
+  | `ACTIVE` / `PAST_DUE`                      | `currentPeriodEnd` passed less than `SUBSCRIPTION_GRACE_DAYS` (7) ago | `grace`    |
+  | `ACTIVE` / `PAST_DUE`                      | `currentPeriodEnd` passed 7 days ago or more                          | `inactive` |
+  | `CANCELLED`, `EXPIRED`, or no subscription | —                                                                     | `inactive` |
+
+`authenticate` (`middleware/authenticate.ts`) recomputes entitlements on every request, so a plan
+change, override or lapse applies to existing sessions immediately, and puts `features` and
+`subscriptionAccess` on `req.auth`. The workspace `ApiRouter` then enforces, in this order after
+audience and permissions:
+
+1. **Features**: a route with `feature: '<key>'` answers **402 FEATURE_NOT_IN_PLAN** when the
+   workspace lacks it. Current uses: the costing reports (`/costing/*`, `advancedReports`), portal
+   account management on a customer (`/customers/:id/portal-users`, `customerPortal`) and
+   mobile-money payment requests (`mobileMoneyPayments`). SMS and WhatsApp sending check
+   `smsMessages` / `whatsappMessages` in the messaging service.
+2. **Read-only mode**: while access is `inactive`, every non-GET route answers
+   **402 SUBSCRIPTION_INACTIVE** unless it sets `allowWhenInactive`. Writable while inactive:
+   the public auth routes (sign-up, sign-in, 2FA, refresh, sign-out, password reset), the
+   signed-in user's own account (`PATCH /auth/me`, password change, revoking own sessions, 2FA
+   setup/enable/disable), marking notifications read, and the Support area (`/support/*`). All GET routes keep working,
+   so people can still read and export data and open the Billing page.
+
+**Customer portal.** Portal (CUSTOMER-audience) accounts need `customerPortal`: sign-in, 2FA and
+refresh answer **403 PORTAL_NOT_AVAILABLE** without it (`assertAudienceAllowed` in
+`auth.service.ts`), and so does every request made with an existing portal token
+(`authenticate`). Staff are not affected.
+
+**Sessions and Billing.** `/auth/me`, sign-in and refresh return `tenant.subscription` (plan,
+status, trial end, period end, `access`) and `tenant.features`. `GET /tenant/billing`
+(`settings.view`, staff only) adds effective limits and usage, the workspace's own
+`SubscriptionPayment` history (voided payments listed as voided with their reason; never the
+operator who recorded them or internal notes) and the public active plans for comparison. There
+is no self-service checkout: LinenFlow operators record payments and change plans in the platform
+console; the Billing tab links to `/support?new=billing`.
+
+**Web app.** The UI only avoids dead ends; the API is the control. `useFeature(feature)` and
+`useSubscriptionAccess()` (`apps/web/src/features/auth/use-subscription.ts`) read the session.
+The back-office shell shows a banner (`components/layout/subscription-banner.tsx`): trial ending
+within 7 days (info, dismissible for the browser session), grace (warning, with the read-only
+date) and inactive (destructive); it links to Billing for staff with `settings.view` and tells
+everyone else to ask their administrator. The portal layout never shows it. Costing report tabs
+and the batch "View costs" link are hidden without `advancedReports` (a direct link shows an
+"included in higher plans" panel), and a customer's Portal tab shows that panel without
+`customerPortal`. Primary create buttons on the customers, orders, users and branches pages are
+disabled while read-only (`components/common/write-action.tsx`). Plan and subscription errors are
+translated (`errors.<CODE>`), error toasts offer "Open Billing", and the auth context re-reads
+`/auth/me` after such an error and on window focus (at most once a minute), so a plan change shows
+without signing out. A portal session that gets PORTAL_NOT_AVAILABLE is signed out and the sign-in
+page says why.
+
+Tests: `entitlements.test.ts` (features, overrides, limits, read-only and grace rules),
+`billing.test.ts` (Billing view: permissions, portal accounts, operator tokens, cross-tenant
+payment history, voided payments, availability while inactive) and the web unit tests
+`features/auth/subscription.test.ts` and `use-subscription.test.tsx`.
+
 ## 5. Entity–relationship design
 
 Conventions:

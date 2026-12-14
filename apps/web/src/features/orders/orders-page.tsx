@@ -22,6 +22,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DataTable } from '@/components/common/data-table';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
+import { WriteAction } from '@/components/common/write-action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +37,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBranches } from '@/features/admin-queries';
 import { useAuth, useSession } from '@/features/auth/auth-context';
+import { useWriteAccess } from '@/features/auth/use-subscription';
 import { OrderStatusBadge, PriorityBadge } from '@/features/ops/badges';
 import { opsKeys } from '@/features/ops/queries';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -54,6 +56,7 @@ export function OrdersPage() {
   const f = useFormatters();
   const navigate = useNavigate();
   const { can } = useAuth();
+  const { readOnly } = useWriteAccess();
   const { tenant } = useSession();
   const tz = tenant.settings.timezone;
   const [params, setParams] = useSearchParams();
@@ -329,13 +332,20 @@ export function OrdersPage() {
                 <DownloadIcon /> {t('orders.export')}
               </Button>
             )}
-            {can('orders.create') && (
-              <Button asChild>
-                <Link to="/orders/new">
-                  <PlusIcon /> {t('orders.new')}
-                </Link>
-              </Button>
-            )}
+            {can('orders.create') &&
+              (readOnly ? (
+                <WriteAction>
+                  <Button>
+                    <PlusIcon /> {t('orders.new')}
+                  </Button>
+                </WriteAction>
+              ) : (
+                <Button asChild>
+                  <Link to="/orders/new">
+                    <PlusIcon /> {t('orders.new')}
+                  </Link>
+                </Button>
+              ))}
           </>
         }
       />

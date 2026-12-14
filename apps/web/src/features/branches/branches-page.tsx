@@ -14,6 +14,7 @@ import { DataTable } from '@/components/common/data-table';
 import { Field } from '@/components/common/form-field';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
+import { WriteAction } from '@/components/common/write-action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -111,9 +112,11 @@ export function BranchesPage() {
         description={t('branches.description')}
         actions={
           can('branches.create') && (
-            <Button onClick={() => setOpen(NEW)}>
-              <PlusIcon /> {t('branches.add')}
-            </Button>
+            <WriteAction>
+              <Button onClick={() => setOpen(NEW)}>
+                <PlusIcon /> {t('branches.add')}
+              </Button>
+            </WriteAction>
           )
         }
       />

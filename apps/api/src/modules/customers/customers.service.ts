@@ -46,7 +46,24 @@ function toContactDto(c: CustomerContact) {
     phone: c.phone,
     isPrimary: c.isPrimary,
     receivesInvoices: c.receivesInvoices,
+    smsOptIn: c.smsOptIn,
+    whatsappOptIn: c.whatsappOptIn,
+    consentRecordedAt: c.consentRecordedAt?.toISOString() ?? null,
+    locale: c.locale,
   };
+}
+
+/** Message consent changes between `before` and `after` (empty when none). */
+function consentChanges(
+  before: { smsOptIn: boolean; whatsappOptIn: boolean },
+  after: { smsOptIn?: boolean; whatsappOptIn?: boolean },
+) {
+  const out: Record<string, { from: boolean; to: boolean }> = {};
+  for (const key of ['smsOptIn', 'whatsappOptIn'] as const) {
+    const to = after[key];
+    if (to !== undefined && to !== before[key]) out[key] = { from: before[key], to };
+  }
+  return out;
 }
 
 function summary(c: Customer, openOrders: number, outstanding: Prisma.Decimal) {
@@ -437,6 +454,10 @@ export async function createContact(
         phone: input.phone ?? null,
         isPrimary: input.isPrimary,
         receivesInvoices: input.receivesInvoices,
+        smsOptIn: input.smsOptIn,
+        whatsappOptIn: input.whatsappOptIn,
+        locale: input.locale ?? null,
+        consentRecordedAt: input.smsOptIn || input.whatsappOptIn ? new Date() : null,
       },
     });
     if (created.isPrimary) await clearPrimaryContact(tx, customerId, created.id);
@@ -444,6 +465,21 @@ export async function createContact(
       contactId: created.id,
       name: created.name,
     });
+    const consent = consentChanges({ smsOptIn: false, whatsappOptIn: false }, input);
+    if (Object.keys(consent).length) {
+      await auditByUser(
+        tx,
+        auth,
+        meta,
+        'customer.contact_consent_changed',
+        'customer',
+        customerId,
+        {
+          contactId: created.id,
+          ...consent,
+        },
+      );
+    }
     return created;
   });
   return toContactDto(c);
@@ -459,8 +495,26 @@ export async function updateContact(
   const before = await auth.db.customerContact.findFirst({ where: { id, customerId } });
   if (!before) throw notFound('Contact');
   const c = await auth.db.$transaction(async (tx) => {
-    const updated = await tx.customerContact.update({ where: { id }, data: input });
+    const consent = consentChanges(before, input);
+    const updated = await tx.customerContact.update({
+      where: { id },
+      data: { ...input, ...(Object.keys(consent).length ? { consentRecordedAt: new Date() } : {}) },
+    });
     if (updated.isPrimary) await clearPrimaryContact(tx, customerId, id);
+    if (Object.keys(consent).length) {
+      await auditByUser(
+        tx,
+        auth,
+        meta,
+        'customer.contact_consent_changed',
+        'customer',
+        customerId,
+        {
+          contactId: id,
+          ...consent,
+        },
+      );
+    }
     await auditByUser(tx, auth, meta, 'customer.contact_updated', 'customer', customerId, {
       contactId: id,
       ...diff(before, input as Partial<CustomerContact>, [
@@ -470,6 +524,7 @@ export async function updateContact(
         'phone',
         'isPrimary',
         'receivesInvoices',
+        'locale',
       ]),
     });
     return updated;

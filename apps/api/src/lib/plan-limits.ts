@@ -32,9 +32,14 @@ export async function assertWithinLimit(
   if (!ent.plan) throw limitReached('Your workspace has no subscription');
   const used = await usage(tenantId);
   const max = kind === 'users' ? ent.limits.maxUsers : ent.limits.maxBranches;
-  if (used[kind] >= max) {
+  if (used[kind] < max) return;
+  // One sentence per kind so that the web app can translate the whole message.
+  const plan = ent.plan.name;
+  if (kind === 'users')
     throw limitReached(
-      `Your ${ent.plan.name} plan allows up to ${max} ${kind}. Upgrade your plan to add more.`,
+      `Your ${plan} plan allows up to ${max} users. Upgrade your plan to add more.`,
     );
-  }
+  throw limitReached(
+    `Your ${plan} plan allows up to ${max} branches. Upgrade your plan to add more.`,
+  );
 }

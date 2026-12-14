@@ -24,6 +24,8 @@ export const AUDIT_ACTION_FILTERS = [
   'vehicle.',
   'invoice.',
   'payment.',
+  'messaging.',
+  'payment_request.',
   'report.',
   'audit_log.',
 ] as const;

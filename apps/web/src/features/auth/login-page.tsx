@@ -12,13 +12,19 @@ import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import { AuthLayout } from './auth-layout';
-import { LAST_WORKSPACE_KEY, useAuth } from './auth-context';
+import { LAST_WORKSPACE_KEY, SIGN_OUT_REASON_KEY, useAuth } from './auth-context';
 
 export function LoginPage() {
   const { t } = useTranslation();
   const { login } = useAuth();
   const [challenge, setChallenge] = React.useState<string | null>(null);
-  const [formError, setFormError] = React.useState<string | null>(null);
+  // Shown once when the app signed this person out, e.g. the laundry's plan dropped the portal.
+  const [formError, setFormError] = React.useState<string | null>(() =>
+    sessionStorage.getItem(SIGN_OUT_REASON_KEY) === 'PORTAL_NOT_AVAILABLE'
+      ? t('auth.errors.PORTAL_NOT_AVAILABLE')
+      : null,
+  );
+  React.useEffect(() => sessionStorage.removeItem(SIGN_OUT_REASON_KEY), []);
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -43,6 +49,7 @@ export function LoginPage() {
           'ACCOUNT_DISABLED',
           'TENANT_SUSPENDED',
           'RATE_LIMITED',
+          'PORTAL_NOT_AVAILABLE',
         ].includes(err.code)
       ) {
         setFormError(t(`auth.errors.${err.code}`));

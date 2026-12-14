@@ -63,6 +63,30 @@ const schema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     MAIL_FROM: z.string().default('LinenFlow <no-reply@linenflow.local>'),
+
+    /**
+     * Customer SMS through Africa's Talking. Disabled unless AT_USERNAME and AT_API_KEY are set.
+     * In the sandbox the username is `sandbox`.
+     */
+    AT_USERNAME: z.string().trim().max(100).optional(),
+    AT_API_KEY: z.string().trim().max(200).optional(),
+    /** Registered alphanumeric sender ID or short code; empty = the provider's default. */
+    AT_SENDER_ID: z.string().trim().max(20).optional(),
+    AT_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
+
+    /**
+     * Customer WhatsApp messages through the official WhatsApp Business Cloud API (Meta Graph
+     * API). Disabled unless WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN are set.
+     */
+    WHATSAPP_PHONE_NUMBER_ID: z.string().trim().max(40).optional(),
+    WHATSAPP_ACCESS_TOKEN: z.string().trim().max(1000).optional(),
+    WHATSAPP_API_VERSION: z
+      .string()
+      .trim()
+      .regex(/^v\d+\.\d+$/, 'WHATSAPP_API_VERSION looks like v21.0')
+      .default('v21.0'),
+    /** JSON object: event → approved template name, e.g. {"order.ready":"my_order_ready"}. */
+    WHATSAPP_TEMPLATES: z.string().max(4000).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

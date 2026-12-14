@@ -20,6 +20,7 @@ import { notificationsRouter } from './modules/notifications/notifications.route
 import { rolesRouter } from './modules/roles/roles.routes.js';
 import { searchRouter } from './modules/search/search.routes.js';
 import { tenantRouter } from './modules/tenant/tenant.routes.js';
+import { billingRouter } from './modules/billing/billing.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { linenCategoriesRouter, servicesRouter } from './modules/catalog/catalog.routes.js';
 import { contractsRouter, customersRouter } from './modules/customers/customers.routes.js';
@@ -56,7 +57,10 @@ import {
   scanRouter,
 } from './modules/scanning/scanning.routes.js';
 import { portalRouter } from './modules/portal/portal.routes.js';
+import { supportRouter } from './modules/support/support.routes.js';
 import { complaintsRouter } from './modules/complaints/complaints.routes.js';
+import { integrationsRouter, messagingRouter } from './modules/messaging/messaging.routes.js';
+import { paymentCollectionRouter } from './modules/payment-collection/payment-collection.routes.js';
 import { collectionRequestsRouter } from './modules/collection-requests/requests.routes.js';
 import { customerPortalUsersRouter } from './modules/customers/portal-users.routes.js';
 import { generateOpenApiDocument } from './openapi/registry.js';
@@ -72,6 +76,7 @@ const modules: ApiRouter[] = [
   healthRouter,
   authRouter,
   tenantRouter,
+  billingRouter,
   usersRouter,
   rolesRouter,
   branchesRouter,
@@ -114,7 +119,11 @@ const modules: ApiRouter[] = [
   customerPortalUsersRouter,
   collectionRequestsRouter,
   complaintsRouter,
+  messagingRouter,
+  integrationsRouter,
+  paymentCollectionRouter,
   portalRouter,
+  supportRouter,
 ];
 
 export function createApp(): Express {
@@ -183,6 +192,11 @@ export function createApp(): Express {
   // Completing a stop may carry a signature and up to 3 photos (decoded sizes are checked by
   // the route); every other JSON body stays under 1 MB.
   app.use('/api/v1/runs/:runId/stops/:stopId/complete', express.json({ limit: '5mb' }));
+  // Payment-provider callbacks keep their raw bytes: the signature is checked over them.
+  app.use(
+    '/api/v1/payment-collection/webhooks',
+    express.raw({ type: () => true, limit: '64kb' }),
+  );
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(cookieParser());

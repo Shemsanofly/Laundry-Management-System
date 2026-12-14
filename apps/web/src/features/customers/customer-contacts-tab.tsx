@@ -8,7 +8,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ContactIcon, MailIcon, PencilIcon, PhoneIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import * as React from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/common/confirm-dialog';
@@ -26,8 +26,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/features/auth/auth-context';
 import { opsKeys } from '@/features/ops/queries';
+import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import { ToggleRow } from './form-bits';
@@ -40,6 +48,9 @@ const emptyContact: ContactInput = {
   phone: null,
   isPrimary: false,
   receivesInvoices: false,
+  smsOptIn: false,
+  whatsappOptIn: false,
+  locale: null,
 };
 
 function toForm(c: ContactDto): ContactInput {
@@ -50,8 +61,13 @@ function toForm(c: ContactDto): ContactInput {
     phone: c.phone,
     isPrimary: c.isPrimary,
     receivesInvoices: c.receivesInvoices,
+    smsOptIn: c.smsOptIn,
+    whatsappOptIn: c.whatsappOptIn,
+    locale: c.locale === 'en' || c.locale === 'sw' ? c.locale : null,
   };
 }
+
+const DEFAULT_LOCALE = 'workspace';
 
 export function CustomerContactsTab({ customer }: { customer: CustomerDto }) {
   const { t } = useTranslation();
@@ -110,6 +126,12 @@ export function CustomerContactsTab({ customer }: { customer: CustomerDto }) {
                       )}
                       {c.receivesInvoices && (
                         <Badge variant="info">{t('customers.contacts.invoices')}</Badge>
+                      )}
+                      {c.smsOptIn && (
+                        <Badge variant="outline">{t('customers.contacts.smsBadge')}</Badge>
+                      )}
+                      {c.whatsappOptIn && (
+                        <Badge variant="outline">{t('customers.contacts.whatsappBadge')}</Badge>
                       )}
                     </p>
                     {c.jobTitle && <p className="text-muted-foreground text-sm">{c.jobTitle}</p>}
@@ -180,6 +202,7 @@ function ContactDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const f = useFormatters();
   const qc = useQueryClient();
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactInputSchema),
@@ -264,6 +287,60 @@ function ContactDialog({
             hint={t('customers.contacts.receivesInvoicesHint')}
             className="sm:col-span-2"
           />
+          <fieldset className="grid gap-3 sm:col-span-2">
+            <legend className="mb-1 text-sm font-medium">
+              {t('customers.contacts.messages.title')}
+            </legend>
+            <p className="text-muted-foreground text-xs">
+              {t('customers.contacts.messages.consentWording')}
+            </p>
+            <ToggleRow
+              control={form.control}
+              name="smsOptIn"
+              label={t('customers.contacts.fields.smsOptIn')}
+              hint={t('customers.contacts.messages.smsHint')}
+            />
+            <ToggleRow
+              control={form.control}
+              name="whatsappOptIn"
+              label={t('customers.contacts.fields.whatsappOptIn')}
+              hint={t('customers.contacts.messages.whatsappHint')}
+            />
+            <Field
+              label={t('customers.contacts.fields.locale')}
+              htmlFor="ct-locale"
+              error={errors.locale?.message}
+            >
+              <Controller
+                control={form.control}
+                name="locale"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? DEFAULT_LOCALE}
+                    onValueChange={(v) => field.onChange(v === DEFAULT_LOCALE ? null : v)}
+                  >
+                    <SelectTrigger id="ct-locale">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={DEFAULT_LOCALE}>
+                        {t('customers.contacts.messages.workspaceLanguage')}
+                      </SelectItem>
+                      <SelectItem value="en">{t('messaging.languages.en')}</SelectItem>
+                      <SelectItem value="sw">{t('messaging.languages.sw')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+            {contact && contact !== 'new' && contact.consentRecordedAt && (
+              <p className="text-muted-foreground text-xs">
+                {t('customers.contacts.messages.recordedAt', {
+                  date: f.dateTime(contact.consentRecordedAt),
+                })}
+              </p>
+            )}
+          </fieldset>
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

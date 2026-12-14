@@ -14,6 +14,7 @@ import { CommandPalette } from './command-palette';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
 import { ShortcutsDialog } from './shortcuts-dialog';
+import { SubscriptionBanner } from './subscription-banner';
 import { Sidebar, SidebarBrand, SidebarNav } from './sidebar';
 import { useRealtime } from './use-realtime';
 import { UserMenu } from './user-menu';
@@ -125,6 +126,7 @@ export function AppShell() {
           <NotificationBell />
           <UserMenu />
         </header>
+        <SubscriptionBanner />
         <main
           id="main"
           ref={mainRef}

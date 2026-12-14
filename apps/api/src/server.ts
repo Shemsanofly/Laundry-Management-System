@@ -2,7 +2,10 @@ import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { startMaintenanceReminders } from './jobs/maintenance-reminders.js';
+import { startPaymentRequestJob } from './jobs/payment-requests.js';
 import { startReminders } from './jobs/reminders.js';
+import { startSubscriptionLifecycle } from './jobs/subscription-lifecycle.js';
+import { startOutboundMessages } from './modules/messaging/outbound.job.js';
 import { logger } from './lib/logger.js';
 import { syncPermissionCatalog } from './lib/permission-sync.js';
 import { prisma } from './lib/prisma.js';
@@ -20,6 +23,9 @@ async function main() {
   initRealtime(server);
   const stopMaintenanceReminders = startMaintenanceReminders();
   const stopReminders = startReminders();
+  const stopSubscriptionLifecycle = startSubscriptionLifecycle();
+  const stopOutboundMessages = startOutboundMessages();
+  const stopPaymentRequestJob = startPaymentRequestJob();
 
   server.listen(env.PORT, env.HOST, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'LinenFlow API listening');
@@ -33,6 +39,9 @@ async function main() {
     markShuttingDown();
     stopMaintenanceReminders();
     stopReminders();
+    stopSubscriptionLifecycle();
+    stopOutboundMessages();
+    stopPaymentRequestJob();
     const force = setTimeout(() => {
       logger.error('forced shutdown after timeout');
       process.exit(1);

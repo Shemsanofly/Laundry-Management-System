@@ -20,6 +20,7 @@ import {
   MessageSquareWarningIcon,
   PackageCheckIcon,
   ShoppingCartIcon,
+  SmartphoneIcon,
   TimerIcon,
   WalletIcon,
   WashingMachineIcon,
@@ -38,8 +39,14 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shown when the user holds any of these permissions (none = everyone). */
   anyOf?: PermissionKey[];
+  /** Shown only while this workspace condition holds (see useNavConditions). */
+  when?: NavCondition;
   shortcut?: string;
 }
+
+/** Runtime conditions a menu item can depend on, beyond permissions. */
+export type NavCondition = 'paymentCollection';
+export type NavConditions = Partial<Record<NavCondition, boolean>>;
 
 export interface NavGroup {
   labelKey: string;
@@ -178,6 +185,13 @@ export const NAV: NavGroup[] = [
         shortcut: 'G P',
       },
       {
+        to: '/payment-requests',
+        labelKey: 'nav.paymentRequests',
+        icon: SmartphoneIcon,
+        anyOf: ['payments.view'],
+        when: 'paymentCollection',
+      },
+      {
         to: '/expenses',
         labelKey: 'nav.expenses',
         icon: WalletIcon,
@@ -265,9 +279,14 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-export function visibleNav(canAny: (p: PermissionKey[]) => boolean): NavGroup[] {
+export function visibleNav(
+  canAny: (p: PermissionKey[]) => boolean,
+  conditions: NavConditions = {},
+): NavGroup[] {
   return NAV.map((g) => ({
     ...g,
-    items: g.items.filter((i) => !i.anyOf || canAny(i.anyOf)),
+    items: g.items.filter(
+      (i) => (!i.anyOf || canAny(i.anyOf)) && (!i.when || conditions[i.when] === true),
+    ),
   })).filter((g) => g.items.length);
 }

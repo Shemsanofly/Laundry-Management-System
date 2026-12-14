@@ -22,11 +22,32 @@ export class ApiError extends Error {
 }
 
 type SessionListener = (session: MeResponse | null) => void;
+type ApiErrorListener = (error: ApiError) => void;
 
 let accessToken: string | null = null;
 let accessExpiresAt = 0;
 let refreshing: Promise<AuthTokenResponse | null> | null = null;
 const listeners = new Set<SessionListener>();
+const errorListeners = new Set<ApiErrorListener>();
+let currentSession: MeResponse | null = null;
+
+/** The signed-in session outside React (e.g. to decide what an error toast may link to). */
+export function getSessionSnapshot(): MeResponse | null {
+  return currentSession;
+}
+
+/**
+ * Called with every error response of an authenticated request (and of a failed refresh), e.g. so
+ * that the session is reloaded when the API reports a plan or subscription change.
+ */
+export function onApiError(listener: ApiErrorListener): () => void {
+  errorListeners.add(listener);
+  return () => errorListeners.delete(listener);
+}
+
+function emitApiError(error: ApiError) {
+  errorListeners.forEach((l) => l(error));
+}
 
 export function onSessionChange(listener: SessionListener): () => void {
   listeners.add(listener);
@@ -42,11 +63,13 @@ export function setSession(res: AuthTokenResponse | null) {
   accessToken = res?.accessToken ?? null;
   accessExpiresAt = res ? new Date(res.accessTokenExpiresAt).getTime() : 0;
   const me = res ? { user: res.user, tenant: res.tenant } : null;
+  currentSession = me;
   listeners.forEach((l) => l(me));
 }
 
 /** Updates the profile part of the session without touching tokens (e.g. after /auth/me). */
 export function updateSessionProfile(me: MeResponse) {
+  currentSession = me;
   listeners.forEach((l) => l(me));
 }
 
@@ -71,6 +94,7 @@ async function doRefresh(): Promise<AuthTokenResponse | null> {
       headers: { 'X-CSRF-Token': readCookie('lf_csrf') ?? '' },
     });
     if (!res.ok) {
+      if (res.status === 403) emitApiError(await toApiError(res.clone()));
       if (res.status !== 0 && res.status < 500) setSession(null);
       return null;
     }
@@ -186,7 +210,11 @@ export async function api<T>(
       setSession(null);
     throw error;
   }
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    const error = await toApiError(res);
+    emitApiError(error);
+    throw error;
+  }
   if (options.raw) return res as unknown as T;
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

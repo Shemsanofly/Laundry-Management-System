@@ -14,3 +14,7 @@ export * from './notifications.js';
 export * from './scanning.js';
 export * from './portal.js';
 export * from './platform.js';
+export * from './billing.js';
+export * from './payment-collection.js';
+export * from './messaging.js';
+export * from './platform-console.js';

@@ -23,6 +23,7 @@ import { scheduleJob } from '../lib/jobs.js';
 import { logger } from '../lib/logger.js';
 import { isUniqueViolation, prisma } from '../lib/prisma.js';
 import { usersWithPermission } from '../lib/recipients.js';
+import { enqueueInvoiceMessage } from '../modules/messaging/messaging.service.js';
 import { notifyUsers } from '../modules/notifications/notification.service.js';
 
 const DEFAULT_TIMEZONE = 'Africa/Dar_es_Salaam';
@@ -205,6 +206,8 @@ async function overdueInvoices(tenantId: string, tz: string, now: Date): Promise
     const days = daysBetween(due, today);
     // One reminder per 7-day period of being overdue.
     const dueKey = `${due}:${Math.floor((days - 1) / INVOICE_REPEAT_DAYS)}`;
+    // SMS / WhatsApp to the customer's billing contacts, once per overdue period (deduplicated).
+    await enqueueInvoiceMessage(tenantId, inv.id, 'invoice.overdue', dueKey);
     const portal = await portalUsersWithPermission(tenantId, inv.customerId, 'portal_billing.view');
     if (!staff.length && !portal.length) continue;
     if (!(await claim(tenantId, 'invoice.overdue', inv.id, dueKey))) continue;

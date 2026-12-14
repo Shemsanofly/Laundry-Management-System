@@ -47,7 +47,8 @@
     "scan": "Changanua",
     "sync": "Kituo cha usawazishaji",
     "collectionRequests": "Maombi ya ukusanyaji",
-    "complaints": "Malalamiko"
+    "complaints": "Malalamiko",
+    "paymentRequests": "Maombi ya pesa kwa simu"
   },
   "common": {
     "back": "Rudi",
@@ -105,7 +106,10 @@
     "REQUEST_VERSION_CONFLICT": "Mtu mwingine amebadilisha ombi hili. Pakia upya kisha ujaribu tena.",
     "DELIVERY_ALREADY_CONFIRMED": "Usambazaji huu umeshathibitishwa.",
     "ORDER_NOT_DELIVERED": "Oda hii bado haijasambazwa.",
-    "CUSTOMER_INACTIVE": "Mteja huyu hayuko hai."
+    "CUSTOMER_INACTIVE": "Mteja huyu hayuko hai.",
+    "FEATURE_NOT_IN_PLAN": "Mpango wako haujumuishi huduma hii. Linganisha mipango kwenye ukurasa wa Malipo au muulize msimamizi wako.",
+    "SUBSCRIPTION_INACTIVE": "Eneo hili la kazi ni la kusoma tu kwa sababu usajili wake hautumiki, kwa hiyo mabadiliko hayawezi kuhifadhiwa. Msimamizi anaweza kuuhuisha kwenye ukurasa wa Malipo.",
+    "PORTAL_NOT_AVAILABLE": "Tovuti ya wateja haipatikani kwa dobi hii kwa sasa. Wasiliana na dobi moja kwa moja."
   },
   "table": {
     "bulkActions": "Vitendo vya pamoja",
@@ -182,7 +186,8 @@
       "ACCOUNT_LOCKED": "Majaribio mengi yameshindwa. Akaunti yako imefungwa kwa muda — jaribu tena baada ya dakika chache au mwombe msimamizi aifungue.",
       "ACCOUNT_DISABLED": "Akaunti hii imezimwa. Wasiliana na msimamizi wako.",
       "TENANT_SUSPENDED": "Eneo hili la kazi limesimamishwa. Wasiliana na huduma kwa wateja ya LinenFlow.",
-      "RATE_LIMITED": "Maombi mengi mno. Subiri kidogo kisha ujaribu tena."
+      "RATE_LIMITED": "Maombi mengi mno. Subiri kidogo kisha ujaribu tena.",
+      "PORTAL_NOT_AVAILABLE": "Tovuti ya wateja haipatikani kwa dobi hii kwa sasa. Wasiliana na dobi moja kwa moja."
     },
     "twoFactor": {
       "title": "Uthibitisho wa hatua mbili",
@@ -515,7 +520,8 @@
       "vehicle": "Magari",
       "invoice": "Ankara",
       "payment": "Malipo",
-      "report": "Upakuaji wa ripoti"
+      "report": "Upakuaji wa ripoti",
+      "payment_request": "Maombi ya pesa kwa simu"
     },
     "entities": {
       "user": "Mtumiaji",
@@ -538,7 +544,8 @@
       "report": "Ripoti",
       "delivery_run": "Safari",
       "customer_location": "Eneo la mteja",
-      "customer_contact": "Mtu wa mawasiliano"
+      "customer_contact": "Mtu wa mawasiliano",
+      "payment_request": "Ombi la pesa kwa simu"
     },
     "actor": {
       "USER": "Mtumiaji",
@@ -635,7 +642,13 @@
       "service_updated": "Amesasisha huduma",
       "vehicle_created": "Ameongeza gari",
       "vehicle_deleted": "Amefuta gari",
-      "vehicle_updated": "Amesasisha gari"
+      "vehicle_updated": "Amesasisha gari",
+      "payment_request_created": "Alituma ombi la pesa kwa simu",
+      "payment_request_cancelled": "Alighairi ombi la pesa kwa simu",
+      "payment_request_failed": "Ombi la pesa kwa simu limeshindwa",
+      "payment_request_succeeded": "Malipo ya pesa kwa simu yamethibitishwa",
+      "payment_request_expired": "Ombi la pesa kwa simu limeisha muda",
+      "payment_request_review": "Malipo ya pesa kwa simu yanahitaji kukaguliwa"
     }
   },
   "settings": {
@@ -645,7 +658,8 @@
     "tabs": {
       "workspace": "Wasifu wa biashara",
       "business": "Mapendeleo",
-      "plan": "Kifurushi na matumizi"
+      "plan": "Kifurushi na matumizi",
+      "billing": "Mpango na malipo"
     },
     "logo": {
       "title": "Nembo",
@@ -3397,6 +3411,24 @@
         "title": "Oda {{orderNumber}} imesambazwa",
         "body": "Nguo zako zimesambazwa. Tafadhali kagua hesabu na uthibitishe usambazaji."
       }
+    },
+    "payment_request": {
+      "succeeded": {
+        "title": "Malipo ya pesa kwa simu yamepokelewa kwa {{invoice}}",
+        "body": "{{currency}} {{amount}} kupitia {{provider}}, risiti {{receipt}}."
+      },
+      "failed": {
+        "title": "Ombi la pesa kwa simu kwa {{invoice}} limeshindwa",
+        "body": "{{currency}} {{amount}} kupitia {{provider}} hazikulipwa."
+      },
+      "expired": {
+        "title": "Ombi la pesa kwa simu kwa {{invoice}} limeisha muda",
+        "body": "Mteja hakukubali {{currency}} {{amount}} kupitia {{provider}} kwa wakati."
+      },
+      "review": {
+        "title": "Kagua malipo ya pesa kwa simu kwa {{invoice}}",
+        "body": "{{provider}} imeripoti malipo ya {{currency}} {{amount}} yanayohitaji kukaguliwa ({{reason}}). Linganisha na taarifa ya pochi."
+      }
     }
   },
   "messages": {
@@ -3860,7 +3892,28 @@
     "not_delivered_on_run_runnumber": "Haikusambazwa kwenye safari {{runNumber}}",
     "passed_quality_inspection": "Imepita ukaguzi wa ubora",
     "quality_inspection_approved": "Ukaguzi wa ubora umeidhinishwa",
-    "removed_from_run_runnumber": "Imeondolewa kwenye safari {{runNumber}}"
+    "removed_from_run_runnumber": "Imeondolewa kwenye safari {{runNumber}}",
+    "the_customer_portal_is_not_available_for_this_laundry_contac_tap4n2": "Tovuti ya wateja haipatikani kwa dobi hii. Wasiliana na dobi moja kwa moja.",
+    "your_plan_does_not_include_this_feature_upgrade_your_plan_to_1qipqtq": "Mpango wako haujumuishi huduma hii. Pandisha mpango wako ili kuitumia.",
+    "your_subscription_is_not_active_so_this_workspace_is_read_on_1iujjas": "Usajili wako hautumiki, kwa hiyo eneo hili la kazi ni la kusoma tu. Uhuishe kwenye ukurasa wa Malipo.",
+    "your_workspace_has_no_subscription": "Eneo lako la kazi halina usajili",
+    "your_plan_plan_allows_up_to_max_branches_upgrade_your_plan_t_10hurcd": "Mpango wako wa {{plan}} unaruhusu hadi matawi {{max}}. Pandisha mpango wako ili kuongeza zaidi.",
+    "your_plan_plan_allows_up_to_max_users_upgrade_your_plan_to_a_1mssja1": "Mpango wako wa {{plan}} unaruhusu hadi watumiaji {{max}}. Pandisha mpango wako ili kuongeza zaidi.",
+    "at_most_available_can_be_requested_while_other_requests_are_5ja8m2": "Kiasi kisichozidi {{available}} kinaweza kuombwa wakati maombi mengine bado yako wazi",
+    "at_most_available_is_outstanding_on_this_invoice": "Deni lililobaki kwenye ankara hii ni {{available}} tu",
+    "choose_a_payment_provider": "Chagua mtoa huduma wa malipo",
+    "enter_a_tanzanian_mobile_number": "Weka namba ya simu ya mkononi ya Tanzania",
+    "invalid_callback_signature": "Saini ya taarifa ya mtoa huduma si sahihi",
+    "mobile_money_payment_collection_is_switched_off_for_now": "Ukusanyaji wa malipo kwa pesa kwa simu umezimwa kwa sasa",
+    "only_a_pending_request_can_be_cancelled": "Ombi linalosubiri pekee ndilo linaloweza kughairiwa",
+    "only_an_issued_invoice_with_a_balance_can_be_paid_by_mobile_a0dg5h": "Ankara iliyotolewa yenye deni pekee ndiyo inayoweza kulipwa kwa pesa kwa simu",
+    "payment_provider_not_found": "Mtoa huduma wa malipo hakupatikana",
+    "payment_request_not_found": "Ombi la malipo halikupatikana",
+    "select_an_invoice": "Chagua ankara",
+    "the_callback_could_not_be_read": "Taarifa ya mtoa huduma haikuweza kusomwa",
+    "this_payment_provider_is_not_available": "Mtoa huduma huyu wa malipo hapatikani",
+    "this_provider_does_not_collect_from_the_chosen_wallet": "Mtoa huduma huyu hapokei malipo kutoka pochi uliyochagua",
+    "this_provider_does_not_collect_payments_in_currency": "Mtoa huduma huyu hapokei malipo kwa {{currency}}"
   },
   "validation": {
     "zod": {
@@ -4439,6 +4492,204 @@
       "invoices": "Ankara zilizotolewa",
       "invoiced": "Kiasi kilichotozwa",
       "paid": "Malipo yaliyopokelewa"
+    }
+  },
+  "billing": {
+    "openBilling": "Fungua Malipo",
+    "contact": "Wasiliana na LinenFlow kuhusu malipo",
+    "contactHint": "Kubadilisha mpango, kuhuisha usajili na malipo hupangwa na timu ya LinenFlow. LinenFlow hurekodi kila malipo yanapopokelewa; hakuna malipo ya kadi mtandaoni.",
+    "perMonth": "{{price}} kwa mwezi",
+    "noSubscription": "Hakuna usajili",
+    "periodRange": "{{from}} – {{to}}",
+    "status": {
+      "TRIALING": "Kipindi cha majaribio",
+      "ACTIVE": "Unatumika",
+      "PAST_DUE": "Malipo yamechelewa",
+      "CANCELLED": "Umesitishwa",
+      "EXPIRED": "Umeisha muda"
+    },
+    "access": {
+      "trial": "Kipindi cha majaribio bila malipo: kinaisha tarehe {{date}}.",
+      "trialNoEnd": "Kipindi cha majaribio bila malipo.",
+      "active": "Imelipiwa hadi tarehe {{date}}.",
+      "activeNoEnd": "Usajili wako unatumika.",
+      "grace": "Malipo yamechelewa. Kila kitu kitaendelea kufanya kazi hadi tarehe {{date}}; baada ya hapo eneo la kazi litakuwa la kusoma tu hadi malipo yarekodiwe.",
+      "graceNoDate": "Malipo yamechelewa. Kwa sasa kila kitu kinaendelea kufanya kazi; wasiliana na LinenFlow kupanga malipo.",
+      "inactive": {
+        "trialEnded": "Ni la kusoma tu tangu tarehe {{date}}, kipindi cha majaribio kilipoisha.",
+        "graceEnded": "Ni la kusoma tu tangu tarehe {{date}}, muda wa ziada baada ya kipindi cha mwisho kilicholipiwa ulipoisha.",
+        "cancelled": "Ni la kusoma tu: usajili ulisitishwa.",
+        "expired": "Ni la kusoma tu: muda wa usajili umeisha.",
+        "none": "Ni la kusoma tu: eneo hili la kazi halina usajili.",
+        "noDate": "Ni la kusoma tu: usajili hautumiki."
+      }
+    },
+    "readOnly": {
+      "explain": "Kila mtu bado anaweza kuingia, kuona na kuhamisha data, kusimamia akaunti yake na kuwasiliana na LinenFlow, lakini hakuna kinachoweza kuongezwa wala kubadilishwa hadi usajili uhuishwe.",
+      "actionDisabled": "Eneo la kazi ni la kusoma tu hadi usajili uhuishwe."
+    },
+    "facts": {
+      "trialEnds": "Majaribio yanaisha",
+      "currentPeriod": "Kipindi kilicholipiwa sasa",
+      "readOnlyFrom": "La kusoma tu kuanzia (lisipolipiwa)"
+    },
+    "usage": {
+      "title": "Matumizi",
+      "description": "Watumiaji na matawi yanayotumika ukilinganisha na viwango vyako.",
+      "users": "Watumiaji",
+      "branches": "Matawi",
+      "atLimit": "Umefikia kiwango. Wasiliana na LinenFlow kukiongeza au kubadilisha mpango wako."
+    },
+    "included": {
+      "title": "Huduma",
+      "description": "Kile ambacho eneo hili la kazi linaweza kutumia.",
+      "included": "imejumuishwa",
+      "notIncluded": "haijajumuishwa"
+    },
+    "features": {
+      "customerPortal": {
+        "name": "Tovuti ya wateja",
+        "description": "Wateja wako huingia kufuatilia oda, usafirishaji, ankara na maombi yao."
+      },
+      "advancedReports": {
+        "name": "Ripoti za gharama na faida",
+        "description": "Gharama kwa kilo, gharama za kila mzunguko na faida kwa kila mteja."
+      },
+      "smsMessages": {
+        "name": "Ujumbe mfupi (SMS)",
+        "description": "Tuma ujumbe mfupi kwa wateja kuhusu ukusanyaji, usafirishaji na ankara."
+      },
+      "whatsappMessages": {
+        "name": "Ujumbe wa WhatsApp",
+        "description": "Tuma ujumbe kwa wateja kupitia WhatsApp Business API rasmi."
+      },
+      "mobileMoneyPayments": {
+        "name": "Malipo kwa pesa za simu",
+        "description": "Omba wateja walipe ankara kwa pesa za simu."
+      }
+    },
+    "payments": {
+      "title": "Historia ya malipo",
+      "description": "Malipo ya usajili ambayo LinenFlow imerekodi kwa eneo hili la kazi.",
+      "empty": "Bado hakuna malipo yaliyorekodiwa",
+      "emptyDescription": "Malipo yataonekana hapa LinenFlow ikishayarekodi.",
+      "paidAt": "Tarehe ya malipo",
+      "amount": "Kiasi",
+      "method": "Njia",
+      "reference": "Kumbukumbu",
+      "period": "Kipindi",
+      "plan": "Mpango",
+      "status": "Hali",
+      "paid": "Yamelipwa",
+      "voided": "Yamebatilishwa"
+    },
+    "method": {
+      "BANK_TRANSFER": "Uhamisho wa benki",
+      "MOBILE_MONEY": "Pesa za simu",
+      "CARD": "Kadi",
+      "CASH": "Taslimu",
+      "OTHER": "Nyingine"
+    },
+    "plans": {
+      "title": "Mipango",
+      "description": "Linganisha mipango. Ili kubadilisha mpango, wasiliana na LinenFlow.",
+      "current": "Mpango wa sasa",
+      "users_one": "Hadi mtumiaji {{count}}",
+      "users_other": "Hadi watumiaji {{count}}",
+      "branches_one": "Hadi tawi {{count}}",
+      "branches_other": "Hadi matawi {{count}}",
+      "empty": "Hakuna mipango inayotolewa kwa sasa."
+    },
+    "banner": {
+      "trialEnding_one": "Kipindi chako cha majaribio kinaisha tarehe {{date}} (imebaki siku {{count}}).",
+      "trialEnding_other": "Kipindi chako cha majaribio kinaisha tarehe {{date}} (zimebaki siku {{count}}).",
+      "grace": "Malipo yamechelewa. Eneo hili la kazi litakuwa la kusoma tu tarehe {{date}} malipo yasiporekodiwa.",
+      "graceNoDate": "Malipo yamechelewa. Wasiliana na LinenFlow kupanga malipo ili kuendelea kutumia huduma zote.",
+      "inactive": "Eneo hili la kazi ni la kusoma tu kwa sababu usajili wake hautumiki. Bado unaweza kuona na kuhamisha data.",
+      "viewPlans": "Angalia mipango",
+      "askAdmin": "Mwombe msimamizi wako apange usajili.",
+      "dismiss": "Funga"
+    },
+    "locked": {
+      "title": "{{feature}} inapatikana kwenye mipango ya juu zaidi",
+      "upgrade": "Linganisha mipango kwenye ukurasa wa Malipo na uwasiliane na LinenFlow kubadilisha mpango wako.",
+      "askAdmin": "Muulize msimamizi wako kuhusu kubadilisha mpango.",
+      "comparePlans": "Linganisha mipango"
+    }
+  },
+  "paymentRequestStatus": {
+    "PENDING": "Inasubiri",
+    "SUBMITTED": "Inamsubiri mteja",
+    "SUCCEEDED": "Imelipwa",
+    "FAILED": "Imeshindwa",
+    "EXPIRED": "Muda umeisha",
+    "CANCELLED": "Imeghairiwa"
+  },
+  "mobileWallet": {
+    "MPESA": "M-Pesa",
+    "AIRTEL_MONEY": "Airtel Money",
+    "MIXX": "Mixx by Yas"
+  },
+  "paymentRequests": {
+    "title": "Maombi ya pesa kwa simu",
+    "description": "Maombi ya malipo yaliyotumwa kwenye simu za wateja na matokeo yake.",
+    "unavailableNotice": "Kwa sasa haiwezekani kutuma maombi mapya ya pesa kwa simu. Maombi ya awali yanaendelea kuonekana hapa.",
+    "searchPlaceholder": "Ankara, kumbukumbu au mteja",
+    "anyStatus": "Hali yoyote",
+    "noMatches": "Hakuna maombi yanayolingana na vichujio hivi",
+    "empty": "Bado hakuna maombi ya pesa kwa simu",
+    "emptyDescription": "Fungua ankara iliyotolewa ili kumwomba mteja ailipe kwa simu yake.",
+    "fields": {
+      "createdAt": "Iliombwa",
+      "invoice": "Ankara",
+      "customer": "Mteja",
+      "provider": "Mtoa huduma",
+      "wallet": "Pochi",
+      "msisdn": "Namba ya simu ya mteja",
+      "amount": "Kiasi",
+      "status": "Hali",
+      "receipt": "Risiti"
+    },
+    "invoiceTitle": "Pesa kwa simu",
+    "request": "Omba malipo",
+    "invoiceEmpty": "Hakuna maombi ya pesa kwa simu kwa ankara hii",
+    "invoiceEmptyDescription": "Tuma ombi la malipo kwenye simu ya mteja.",
+    "requestTitle": "Omba malipo ya pesa kwa simu kwa {{number}}",
+    "requestDescription": "Mteja atapokea ombi kwenye simu yake na kulikubali kwa PIN yake.",
+    "notice": "Malipo yanarekodiwa kwenye ankara hii pale tu mtoa huduma anapoyathibitisha. Hakuna kinachorekodiwa mteja akikataa au asipojibu.",
+    "msisdnHint": "Namba ya simu ya Tanzania iliyosajiliwa kwa pesa kwa simu.",
+    "send": "Tuma ombi",
+    "noProviderForCurrency": "Hakuna mtoa huduma wa pesa kwa simu hapa anayepokea malipo kwa {{currency}}.",
+    "waiting": "Tunasubiri mteja akubali kwenye {{phone}}…",
+    "expiresAt": "Ombi litaisha muda wake: {{time}}.",
+    "closeAndWait": "Funga na uendelee kusubiri",
+    "close": "Funga",
+    "result": {
+      "PENDING": "Ombi bado halijamfikia mtoa huduma.",
+      "SUBMITTED": "Tunamsubiri mteja.",
+      "SUCCEEDED": "Imelipwa. Risiti {{receipt}} imerekodiwa kwenye ankara.",
+      "FAILED": "Malipo hayakufanyika.",
+      "EXPIRED": "Mteja hakukubali kwa wakati.",
+      "CANCELLED": "Ombi limeghairiwa."
+    },
+    "cancel": "Ghairi ombi",
+    "cancelTitle": "Ughairi ombi hili?",
+    "cancelDescription": "Ombi linafungwa ndani ya LinenFlow pekee. Mtoa huduma haarifiwi, kwa hiyo ombi ambalo tayari liko kwenye simu ya mteja bado linaweza kukubaliwa; malipo hayo hayatarekodiwa yenyewe na utaombwa kuyakagua.",
+    "cancelled": "Ombi limeghairiwa",
+    "failure": {
+      "INITIATE_NO_ANSWER": "Mtoa huduma hakujibu. Subiri matokeo kabla ya kuomba tena.",
+      "AMOUNT_MISMATCH": "Mtoa huduma alithibitisha kiasi au sarafu tofauti. Kagua taarifa ya pochi; hakuna kilichorekodiwa.",
+      "PROVIDER_FAILED": "Mtoa huduma ameripoti kuwa malipo yameshindwa.",
+      "REJECTED": "Mtoa huduma amekataa ombi.",
+      "provider": "Sababu ya mtoa huduma: {{code}}"
+    }
+  },
+  "integrations": {
+    "names": {
+      "mobileMoney": "Maombi ya malipo kwa pesa kwa simu"
+    },
+    "categories": {
+      "payments": "Malipo"
     }
   }
 }

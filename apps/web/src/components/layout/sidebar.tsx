@@ -6,6 +6,7 @@ import { Hint } from '@/components/ui/tooltip';
 import { useAuth } from '@/features/auth/auth-context';
 import { cn } from '@/lib/utils';
 import { visibleNav } from './nav';
+import { useNavConditions } from './use-nav-conditions';
 
 export function SidebarNav({
   collapsed,
@@ -16,12 +17,13 @@ export function SidebarNav({
 }) {
   const { t } = useTranslation();
   const { canAny } = useAuth();
+  const navConditions = useNavConditions();
   return (
     <nav
       aria-label={t('nav.main')}
       className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4"
     >
-      {visibleNav(canAny).map((group) => (
+      {visibleNav(canAny, navConditions).map((group) => (
         <div key={group.labelKey}>
           {!collapsed && (
             <p className="text-sidebar-muted mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider">

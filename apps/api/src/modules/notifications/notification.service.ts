@@ -1,6 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import type { NotificationParams } from '@linenflow/shared';
 import { emailSender } from '../../integrations/email/email.js';
+import type { ChannelAdapter } from '../../integrations/messaging/channel.js';
+import { channelAdapter } from '../../integrations/messaging/registry.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { realtime } from '../../realtime/realtime.js';
@@ -43,9 +45,21 @@ export function notificationChannels(): NotificationChannel[] {
       enabled: email.enabled,
       ...(email.enabled ? {} : { disabledReason: 'SMTP is not configured' }),
     },
-    { name: 'sms', enabled: false, disabledReason: 'No SMS provider configured' },
-    { name: 'whatsapp', enabled: false, disabledReason: 'WhatsApp Business API is not configured' },
+    adapterChannel('sms', channelAdapter('SMS')),
+    adapterChannel('whatsapp', channelAdapter('WHATSAPP')),
   ];
+}
+
+/** SMS / WhatsApp: enabled only when the server has the provider's credentials. */
+function adapterChannel(name: 'sms' | 'whatsapp', adapter: ChannelAdapter): NotificationChannel {
+  return adapter.configured
+    ? { name, enabled: true }
+    : {
+        name,
+        enabled: false,
+        disabledReason:
+          name === 'sms' ? 'No SMS provider configured' : 'WhatsApp Business API is not configured',
+      };
 }
 
 /**
