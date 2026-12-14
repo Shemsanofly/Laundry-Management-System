@@ -93,9 +93,9 @@ function invoiceWhere(auth: AuthContext, q: Omit<InvoiceListQuery, 'page' | 'pag
     ...(q.search
       ? {
           OR: [
-            { invoiceNumber: { contains: q.search } },
-            { customer: { name: { contains: q.search } } },
-            { customer: { code: { contains: q.search } } },
+            { invoiceNumber: { contains: q.search, mode: 'insensitive' } },
+            { customer: { name: { contains: q.search, mode: 'insensitive' } } },
+            { customer: { code: { contains: q.search, mode: 'insensitive' } } },
           ],
         }
       : {}),
@@ -456,9 +456,9 @@ export async function listPayments(
     ...(q.search
       ? {
           OR: [
-            { receiptNumber: { contains: q.search } },
-            { reference: { contains: q.search } },
-            { customer: { name: { contains: q.search } } },
+            { receiptNumber: { contains: q.search, mode: 'insensitive' } },
+            { reference: { contains: q.search, mode: 'insensitive' } },
+            { customer: { name: { contains: q.search, mode: 'insensitive' } } },
           ],
         }
       : {}),
@@ -495,7 +495,7 @@ export async function getPayment(auth: AuthContext, id: string) {
 /** Locks invoice rows for the rest of the transaction so concurrent payments cannot overpay. */
 async function lockInvoices(tx: TenantTx, tenantId: string, ids: string[]) {
   if (!ids.length) return;
-  await tx.$queryRaw`SELECT id FROM Invoice WHERE tenantId = ${tenantId} AND id IN (${Prisma.join(ids)}) FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Invoice" WHERE "tenantId" = ${tenantId} AND id IN (${Prisma.join(ids)}) FOR UPDATE`;
 }
 
 function nextStatus(total: Prisma.Decimal, paid: Prisma.Decimal): InvoiceStatus {

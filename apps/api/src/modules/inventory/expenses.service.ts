@@ -108,9 +108,9 @@ function expenseWhere(auth: AuthContext, q: ExpenseFilters): Prisma.ExpenseWhere
       q.search
         ? {
             OR: [
-              { expenseNumber: { contains: q.search } },
-              { description: { contains: q.search } },
-              { reference: { contains: q.search } },
+              { expenseNumber: { contains: q.search, mode: 'insensitive' } },
+              { description: { contains: q.search, mode: 'insensitive' } },
+              { reference: { contains: q.search, mode: 'insensitive' } },
             ],
           }
         : {},
@@ -261,7 +261,7 @@ export async function createExpense(
 }
 
 async function lockExpense(tx: TenantTx, auth: AuthContext, id: string, version: number) {
-  await tx.$queryRaw`SELECT id FROM Expense WHERE tenantId = ${auth.tenantId} AND id = ${id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Expense" WHERE "tenantId" = ${auth.tenantId} AND id = ${id} FOR UPDATE`;
   const e = await loadExpense(auth, id, tx);
   if (e.version !== version) staleVersion('expense');
   return e;

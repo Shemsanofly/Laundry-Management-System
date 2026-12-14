@@ -242,10 +242,10 @@ export async function listEmployees(auth: AuthContext, q: EmployeeListQuery) {
       q.search
         ? {
             OR: [
-              { name: { contains: q.search } },
-              { employeeNumber: { contains: q.search } },
-              { jobTitle: { contains: q.search } },
-              { phone: { contains: q.search } },
+              { name: { contains: q.search, mode: 'insensitive' } },
+              { employeeNumber: { contains: q.search, mode: 'insensitive' } },
+              { jobTitle: { contains: q.search, mode: 'insensitive' } },
+              { phone: { contains: q.search, mode: 'insensitive' } },
             ],
           }
         : {},

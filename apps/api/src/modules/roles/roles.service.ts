@@ -70,12 +70,28 @@ export async function getRole(auth: AuthContext, id: string) {
   return toRoleDto(await loadRole(auth, id));
 }
 
+/**
+ * Role names are unique per workspace regardless of letter case. The unique index compares exact
+ * text, so this check catches "Driver" against "driver"; the index still guards concurrent writes.
+ */
+async function assertNameFree(auth: AuthContext, name: string, exceptId?: string) {
+  const other = await auth.db.role.findFirst({
+    where: {
+      name: { equals: name, mode: 'insensitive' },
+      ...(exceptId ? { id: { not: exceptId } } : {}),
+    },
+    select: { id: true },
+  });
+  if (other) throw conflict('A role with this name already exists', 'ROLE_NAME_TAKEN');
+}
+
 export async function createRole(
   auth: AuthContext,
   input: z.output<typeof roleCreateSchema>,
   meta: RequestMeta,
 ) {
   const permissions = validatePermissions(auth, input.audience, input.permissions);
+  await assertNameFree(auth, input.name);
   try {
     const role = await auth.db.$transaction(async (tx) => {
       const created = await tx.role.create({
@@ -129,6 +145,7 @@ export async function updateRole(
     const foreign = removing.filter((p) => !auth.permissions.has(p as never));
     if (foreign.length) throw forbidden('You cannot remove permissions you do not hold');
   }
+  if (input.name !== undefined) await assertNameFree(auth, input.name, id);
 
   try {
     const updated = await auth.db.$transaction(async (tx) => {

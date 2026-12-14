@@ -4,7 +4,7 @@ LinenFlow's state lives in two places:
 
 | Data                                    | Where (docker-compose.prod.yml)       | Back up with                   |
 | --------------------------------------- | ------------------------------------- | ------------------------------ |
-| Database (all business data)            | `mysql-data` volume                   | `mysqldump` (below)            |
+| Database (all business data)            | `postgres-data` volume                | `pg_dump` (below)              |
 | Uploaded files (logos, later documents) | `uploads` volume                      | volume archive (below)         |
 | `ENCRYPTION_KEY` and other secrets      | your secret store / `.env.production` | stored separately and securely |
 
@@ -20,10 +20,11 @@ copy the results off the host (another region or provider) and encrypt them at r
 ### Database (consistent, online)
 
 ```bash
-mkdir -p backups && docker compose -f docker-compose.prod.yml --env-file .env.production exec -T mysql sh -c 'exec mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers --set-gtid-purged=OFF linenflow' | gzip > "backups/linenflow-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+mkdir -p backups && docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_dump -U postgres --format=custom linenflow > "backups/linenflow-$(date -u +%Y%m%dT%H%M%SZ).dump"
 ```
 
-`--single-transaction` gives a consistent snapshot of InnoDB tables without locking writes.
+`pg_dump` reads a consistent snapshot without blocking writes. The custom format is compressed and
+lets `pg_restore` restore single tables if ever needed.
 
 ### Uploaded files
 
@@ -49,7 +50,7 @@ docker run --rm -v linenflow_uploads:/data:ro -v "$PWD/backups":/backup alpine t
 2. Restore the database. This replaces the current data:
 
    ```bash
-   gunzip -c backups/linenflow-YYYYMMDDTHHMMSSZ.sql.gz | docker compose -f docker-compose.prod.yml --env-file .env.production exec -T mysql sh -c 'exec mysql -u root -p"$MYSQL_ROOT_PASSWORD" linenflow'
+   docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_restore -U postgres --clean --if-exists --no-owner --role=linenflow -d linenflow < backups/linenflow-YYYYMMDDTHHMMSSZ.dump
    ```
 
 3. Restore uploaded files:
@@ -69,7 +70,6 @@ docker run --rm -v linenflow_uploads:/data:ro -v "$PWD/backups":/backup alpine t
 
 ## Point-in-time recovery
 
-Nightly dumps can lose up to a day of work. For a smaller recovery point, enable MySQL binary
-logging (`--log-bin`, `--binlog-expire-logs-seconds`) and archive the binlogs. Then replay them
-with `mysqlbinlog` on top of the last dump, or use a managed MySQL service with point-in-time
-recovery.
+Nightly dumps can lose up to a day of work. For a smaller recovery point, archive PostgreSQL's
+write-ahead log (`archive_mode`, `archive_command`, or a tool such as pgBackRest or WAL-G) on top of
+regular base backups, or use a managed PostgreSQL service with point-in-time recovery.

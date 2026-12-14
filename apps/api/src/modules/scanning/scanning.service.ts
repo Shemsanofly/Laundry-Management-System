@@ -122,7 +122,7 @@ export async function addBags(
   const order = await loadOrderForEdit(auth, orderId);
   await auth.db.$transaction(async (tx) => {
     // Lock the order row so two people adding bags at once get distinct sequences.
-    await tx.$queryRaw`SELECT id FROM LaundryOrder WHERE id = ${order.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "LaundryOrder" WHERE id = ${order.id} FOR UPDATE`;
     const last = await tx.orderBag.findFirst({
       where: { orderId },
       orderBy: { sequence: 'desc' },

@@ -15,7 +15,7 @@ Zanzibar and mainland Tanzania that serve hotels, hospitals and other businesses
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web      | React 19, TypeScript (strict), Vite, Tailwind CSS 4, shadcn/ui, Framer Motion, TanStack Query and Table, React Router, React Hook Form + Zod, i18next |
 | API      | Node.js 22, Express 5, TypeScript, Prisma, Zod, JWT with refresh-token rotation, Socket.IO, OpenAPI (Swagger UI), pino                                |
-| Database | MySQL 8                                                                                                                                               |
+| Database | PostgreSQL 16                                                                                                                                         |
 | Tooling  | pnpm workspaces, ESLint, Prettier, Vitest, Supertest, Playwright, Docker Compose, GitHub Actions                                                      |
 
 ## Repository layout
@@ -25,7 +25,7 @@ apps/api          REST API, Prisma schema and migrations, seed, operator scripts
 apps/web          React single-page app, Playwright end-to-end tests
 packages/shared   permission catalog, default roles, enums and Zod schemas used by both apps
 docs/             architecture, security, deployment, backup and design system
-infra/            database init scripts for local development
+infra/            PostgreSQL init scripts (development test database; production app role)
 ```
 
 ## Quick start (development)
@@ -42,7 +42,7 @@ Requires Node.js 22, pnpm 10 and Docker.
    pnpm build:shared
    ```
 
-2. Start MySQL and Mailpit (a local mail catcher at http://localhost:8025):
+2. Start PostgreSQL and Mailpit (a local mail catcher at http://localhost:8025):
 
    ```bash
    docker compose up -d
@@ -93,18 +93,18 @@ Every account uses the password `LinenFlow#2026`. Never run it against a product
 
 ## Commands
 
-| Command                                       | What it does                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------ |
-| `pnpm dev`                                    | Shared package watch, API and web dev servers                                  |
-| `pnpm build`                                  | Production builds of all packages                                              |
-| `pnpm typecheck`                              | TypeScript across the workspace                                                |
-| `pnpm lint`                                   | ESLint                                                                         |
-| `pnpm format:check`                           | Prettier check (`pnpm format` to fix)                                          |
-| `pnpm test`                                   | Unit and API integration tests (the API tests need MySQL and `linenflow_test`) |
-| `pnpm e2e`                                    | Playwright end-to-end tests against a throwaway `linenflow_e2e` database       |
-| `pnpm db:migrate`                             | Create a migration after a schema change (development)                         |
-| `pnpm db:deploy`                              | Apply migrations                                                               |
-| `pnpm --filter @linenflow/api openapi:export` | Write `docs/openapi.json`                                                      |
+| Command                                       | What it does                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `pnpm dev`                                    | Shared package watch, API and web dev servers                                       |
+| `pnpm build`                                  | Production builds of all packages                                                   |
+| `pnpm typecheck`                              | TypeScript across the workspace                                                     |
+| `pnpm lint`                                   | ESLint                                                                              |
+| `pnpm format:check`                           | Prettier check (`pnpm format` to fix)                                               |
+| `pnpm test`                                   | Unit and API integration tests (the API tests need PostgreSQL and `linenflow_test`) |
+| `pnpm e2e`                                    | Playwright end-to-end tests against a throwaway `linenflow_e2e` database            |
+| `pnpm db:migrate`                             | Create a migration after a schema change (development)                              |
+| `pnpm db:deploy`                              | Apply migrations                                                                    |
+| `pnpm --filter @linenflow/api openapi:export` | Write `docs/openapi.json`                                                           |
 
 ## Documentation
 

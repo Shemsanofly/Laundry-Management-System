@@ -122,7 +122,12 @@ export async function listMachines(auth: AuthContext, q: MachineListQuery) {
     ...(q.type ? { type: q.type } : {}),
     ...(q.status ? { status: q.status } : q.includeRetired ? {} : { status: { not: 'RETIRED' } }),
     ...(q.search
-      ? { OR: [{ code: { contains: q.search } }, { name: { contains: q.search } }] }
+      ? {
+          OR: [
+            { code: { contains: q.search, mode: 'insensitive' } },
+            { name: { contains: q.search, mode: 'insensitive' } },
+          ],
+        }
       : {}),
   };
   const rows = await auth.db.machine.findMany({

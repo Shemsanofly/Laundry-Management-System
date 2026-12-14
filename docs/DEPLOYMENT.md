@@ -1,18 +1,18 @@
 # Deployment
 
-This guide covers the Docker Compose stack in `docker-compose.prod.yml`: MySQL 8.4, the API and
+This guide covers the Docker Compose stack in `docker-compose.prod.yml`: PostgreSQL 16, the API and
 the web front end (nginx). It targets a single VM or container host. Read
 [SECURITY.md](./SECURITY.md) before you put real data on a deployment.
 
 ```
-Internet ──HTTPS──▶ TLS proxy / load balancer ──HTTP──▶ web (nginx :8080) ──▶ api (:4000) ──▶ mysql
+Internet ──HTTPS──▶ TLS proxy / load balancer ──HTTP──▶ web (nginx :8080) ──▶ api (:4000) ──▶ postgres
                     (Caddy, Traefik, cloud LB…)          SPA + /api proxy       Express           not published
 ```
 
 ## Requirements
 
 - Docker Engine 24+ with Compose v2
-- 2 vCPU, 4 GB RAM and 20 GB disk to start (MySQL and uploads grow with use)
+- 2 vCPU, 4 GB RAM and 20 GB disk to start (the database and uploads grow with use)
 - A DNS name and a TLS-terminating reverse proxy. Cookies are `Secure` in production, so the app
   does not work over plain HTTP.
 
@@ -37,7 +37,12 @@ Internet ──HTTPS──▶ TLS proxy / load balancer ──HTTP──▶ web 
    - `JWT_ACCESS_SECRET` and `FILE_SIGNING_SECRET`: `openssl rand -hex 32`.
    - `ENCRYPTION_KEY`: `openssl rand -base64 32` (exactly 32 bytes). Store a copy outside the
      host. If you lose it, users must set up two-step verification again.
-   - `MYSQL_ROOT_PASSWORD` and `MYSQL_PASSWORD`: `openssl rand -base64 24`.
+   - `POSTGRES_PASSWORD` (the database superuser, for administration) and
+     `LINENFLOW_DB_PASSWORD` (the API's own role): `openssl rand -hex 24`. Hex keeps the password
+     safe inside the connection URL. The `linenflow` role and database are created by
+     `infra/postgres/prod-init` the first time the volume starts; the role owns the database (so
+     the API can run migrations) but is not a superuser. Changing these variables later does not
+     change the passwords stored in an existing volume.
    - `APP_URL`: the public HTTPS origin, for example `https://laundry.example.com`. It is also the
      only allowed CORS origin.
 
@@ -125,15 +130,25 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 3. The web container serves `index.html` with `no-cache` and hashed assets as immutable, so users
    get the new front end on their next navigation.
 
+### Moving from the MySQL version
+
+LinenFlow used MySQL until December 2026. The switch to PostgreSQL replaced the MySQL migration
+history with a single PostgreSQL migration (`20261214090000_init`), so a MySQL installation cannot
+be upgraded in place. Earlier builds were never production-ready and held demo data only: deploy
+the PostgreSQL stack on a fresh volume and run the seed again if you need the demo data. If an
+installation does hold data worth keeping, a tool such as pgloader can copy it into a database
+created by the new migration; that path has not been tested, so rehearse it on a copy and check
+the record counts and the audit log afterwards.
+
 ## Operations
 
-| Task            | Command                                                                                                           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Logs (JSON)     | `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f api`                                |
-| Liveness        | `GET /api/v1/health/live`                                                                                         |
-| Readiness (DB)  | `GET /api/v1/health/ready`                                                                                        |
-| Restart API     | `docker compose -f docker-compose.prod.yml --env-file .env.production restart api`                                |
-| Open a DB shell | `docker compose -f docker-compose.prod.yml --env-file .env.production exec mysql mysql -u linenflow -p linenflow` |
+| Task            | Command                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Logs (JSON)     | `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f api`                               |
+| Liveness        | `GET /api/v1/health/live`                                                                                        |
+| Readiness (DB)  | `GET /api/v1/health/ready`                                                                                       |
+| Restart API     | `docker compose -f docker-compose.prod.yml --env-file .env.production restart api`                               |
+| Open a DB shell | `docker compose -f docker-compose.prod.yml --env-file .env.production exec postgres psql -U linenflow linenflow` |
 
 Logs are JSON on stdout (pino) with request IDs. Ship them to your log platform with the Docker
 logging driver of your choice; passwords, tokens and cookies are redacted before they are
@@ -153,8 +168,11 @@ Uploaded files live on the `uploads` volume. Several API replicas need shared st
 
 ## Verification status
 
-The API image was built and run end to end during development: migrations applied, the
-permission catalog synced, the health check passed, it ran as a non-root user and set Secure
-cookies. The web image builds in CI (`docker` job) but was not run end to end in the
+The API image was built and run end to end during development (on MySQL, before the switch to
+PostgreSQL): migrations applied, the permission catalog synced, the health check passed, it ran as
+a non-root user and set Secure cookies. On PostgreSQL, the migrations, the demo seed and the
+`infra/postgres/prod-init` script were run against PostgreSQL 16 with the same ICU settings as the
+compose files, and the API and end-to-end tests pass. The PostgreSQL container image itself could
+not be pulled in the development sandbox, so the compose stack has not been started with it. The web image builds in CI (`docker` job) but was not run end to end in the
 development sandbox, because the nginx base image could not be pulled there. Run the stack in a
 staging environment before the first production deployment.

@@ -133,8 +133,8 @@ export async function listOrders(auth: AuthContext, q: PortalOrderQuery) {
     ...(q.search
       ? {
           OR: [
-            { orderNumber: { contains: q.search } },
-            { customerReference: { contains: q.search } },
+            { orderNumber: { contains: q.search, mode: 'insensitive' } },
+            { customerReference: { contains: q.search, mode: 'insensitive' } },
           ],
         }
       : {}),

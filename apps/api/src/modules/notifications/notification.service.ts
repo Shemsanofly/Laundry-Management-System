@@ -56,23 +56,18 @@ export async function notifyUsers(input: NotificationInput): Promise<void> {
   const userIds = [...new Set(input.userIds)];
   if (!userIds.length) return;
   try {
-    // createManyAndReturn is not available on MySQL; recipients per event are few.
-    const created = await prisma.$transaction(
-      userIds.map((userId) =>
-        prisma.notification.create({
-          data: {
-            tenantId: input.tenantId,
-            userId,
-            type: input.type,
-            title: input.title,
-            body: input.body ?? null,
-            link: input.link ?? null,
-            severity: input.severity ?? 'info',
-            data: notificationData(input),
-          },
-        }),
-      ),
-    );
+    const created = await prisma.notification.createManyAndReturn({
+      data: userIds.map((userId) => ({
+        tenantId: input.tenantId,
+        userId,
+        type: input.type,
+        title: input.title,
+        body: input.body ?? null,
+        link: input.link ?? null,
+        severity: input.severity ?? 'info',
+        data: notificationData(input),
+      })),
+    });
     for (const n of created) realtime.toUser(n.userId, 'notification:new', toNotificationDto(n));
   } catch (err) {
     logger.error({ err, type: input.type }, 'failed to create notifications');

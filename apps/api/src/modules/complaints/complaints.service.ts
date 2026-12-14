@@ -275,9 +275,9 @@ export async function listComplaints(auth: AuthContext, q: ComplaintListQuery) {
     ...(q.search
       ? {
           OR: [
-            { complaintNumber: { contains: q.search } },
-            { subject: { contains: q.search } },
-            { customer: { name: { contains: q.search } } },
+            { complaintNumber: { contains: q.search, mode: 'insensitive' } },
+            { subject: { contains: q.search, mode: 'insensitive' } },
+            { customer: { name: { contains: q.search, mode: 'insensitive' } } },
           ],
         }
       : {}),

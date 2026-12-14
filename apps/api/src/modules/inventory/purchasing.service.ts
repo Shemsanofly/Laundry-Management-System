@@ -73,9 +73,9 @@ export async function listSuppliers(
     ...(q.search
       ? {
           OR: [
-            { name: { contains: q.search } },
-            { code: { contains: q.search } },
-            { contactName: { contains: q.search } },
+            { name: { contains: q.search, mode: 'insensitive' } },
+            { code: { contains: q.search, mode: 'insensitive' } },
+            { contactName: { contains: q.search, mode: 'insensitive' } },
           ],
         }
       : {}),
@@ -258,8 +258,8 @@ export async function listPurchaseOrders(
       q.search
         ? {
             OR: [
-              { poNumber: { contains: q.search } },
-              { supplier: { name: { contains: q.search } } },
+              { poNumber: { contains: q.search, mode: 'insensitive' } },
+              { supplier: { name: { contains: q.search, mode: 'insensitive' } } },
             ],
           }
         : {},
@@ -420,7 +420,7 @@ async function loadPo(auth: AuthContext, id: string, db: AuthContext['db'] | Ten
 
 /** Locks the purchase order row for the rest of the transaction and checks the version. */
 async function lockPo(tx: TenantTx, auth: AuthContext, id: string, version?: number) {
-  await tx.$queryRaw`SELECT id FROM PurchaseOrder WHERE tenantId = ${auth.tenantId} AND id = ${id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "PurchaseOrder" WHERE "tenantId" = ${auth.tenantId} AND id = ${id} FOR UPDATE`;
   const p = await loadPo(auth, id, tx);
   if (version !== undefined && p.version !== version) staleVersion('purchase order');
   return p;

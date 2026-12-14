@@ -2,7 +2,6 @@ import { type Prisma } from '@prisma/client';
 
 /** Minimal structural type: works with the root client and tenant-scoped transactions. */
 interface RawClient {
-  $executeRaw(query: TemplateStringsArray | Prisma.Sql, ...values: unknown[]): PromiseLike<number>;
   $queryRaw<T = unknown>(
     query: TemplateStringsArray | Prisma.Sql,
     ...values: unknown[]
@@ -22,13 +21,14 @@ export async function nextDocumentNumber(
   at: Date = new Date(),
 ): Promise<string> {
   const year = at.getUTCFullYear();
-  await tx.$executeRaw`
-    INSERT INTO NumberSequence (tenantId, \`key\`, year, nextValue, updatedAt)
-    VALUES (${tenantId}, ${key}, ${year}, 2, NOW(3))
-    ON DUPLICATE KEY UPDATE nextValue = nextValue + 1, updatedAt = NOW(3)`;
+  // One statement creates or increments the row and locks it until the transaction ends.
+  // Timestamps are stored as UTC without a time zone, like every Prisma DateTime.
   const rows = await tx.$queryRaw<{ nextValue: number }[]>`
-    SELECT nextValue FROM NumberSequence
-    WHERE tenantId = ${tenantId} AND \`key\` = ${key} AND year = ${year}`;
+    INSERT INTO "NumberSequence" ("tenantId", "key", "year", "nextValue", "updatedAt")
+    VALUES (${tenantId}, ${key}, ${year}, 2, timezone('UTC', now()))
+    ON CONFLICT ("tenantId", "key", "year")
+    DO UPDATE SET "nextValue" = "NumberSequence"."nextValue" + 1, "updatedAt" = timezone('UTC', now())
+    RETURNING "nextValue"`;
   const value = Number(rows[0]!.nextValue) - 1;
   return `${prefix}-${year}-${String(value).padStart(6, '0')}`;
 }

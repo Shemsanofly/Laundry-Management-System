@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end tests run the real API (against a dedicated, seeded MySQL database) and the Vite
+ * End-to-end tests run the real API (against a dedicated, seeded PostgreSQL database) and the Vite
  * dev server on their own ports, so they never touch the development database.
  */
 const E2E_DATABASE_URL =
-  process.env.E2E_DATABASE_URL ?? 'mysql://root:rootpass@127.0.0.1:3306/linenflow_e2e';
+  process.env.E2E_DATABASE_URL ?? 'postgresql://linenflow:linenflow@127.0.0.1:5432/linenflow_e2e';
 const API_PORT = 4010;
 const WEB_PORT = 5180;
 

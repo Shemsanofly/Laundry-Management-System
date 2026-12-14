@@ -1,4 +1,4 @@
-/** Helpers for calendar dates (`yyyy-MM-dd`) stored in MySQL DATE columns (UTC midnight). */
+/** Helpers for calendar dates (`yyyy-MM-dd`) stored in DATE columns (UTC midnight). */
 
 export function parseDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);

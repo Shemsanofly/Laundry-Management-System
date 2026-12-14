@@ -321,10 +321,10 @@ export function orderWhere(
   if (q.search)
     and.push({
       OR: [
-        { orderNumber: { contains: q.search } },
-        { customerReference: { contains: q.search } },
-        { customer: { name: { contains: q.search } } },
-        { customer: { code: { contains: q.search } } },
+        { orderNumber: { contains: q.search, mode: 'insensitive' } },
+        { customerReference: { contains: q.search, mode: 'insensitive' } },
+        { customer: { name: { contains: q.search, mode: 'insensitive' } } },
+        { customer: { code: { contains: q.search, mode: 'insensitive' } } },
       ],
     });
   const where: Prisma.LaundryOrderWhereInput = { AND: and };

@@ -28,7 +28,10 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
         ? auth.db.user.findMany({
             where: {
               deletedAt: null,
-              OR: [{ name: { contains: q } }, { email: { contains: q } }],
+              OR: [
+                { name: { contains: q, mode: 'insensitive' } },
+                { email: { contains: q, mode: 'insensitive' } },
+              ],
               ...(auth.allBranches
                 ? {}
                 : { branches: { some: { branchId: { in: auth.branchIds } } } }),
@@ -40,7 +43,11 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
       can('branches.view')
         ? auth.db.branch.findMany({
             where: {
-              OR: [{ name: { contains: q } }, { code: { contains: q } }, { city: { contains: q } }],
+              OR: [
+                { name: { contains: q, mode: 'insensitive' } },
+                { code: { contains: q, mode: 'insensitive' } },
+                { city: { contains: q, mode: 'insensitive' } },
+              ],
               ...(auth.allBranches ? {} : { id: { in: auth.branchIds } }),
             },
             select: { id: true, name: true, code: true },
@@ -49,7 +56,7 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
         : [],
       can('roles.view')
         ? auth.db.role.findMany({
-            where: { name: { contains: q } },
+            where: { name: { contains: q, mode: 'insensitive' } },
             select: { id: true, name: true, description: true },
             take: 6,
           })
@@ -58,9 +65,9 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
         ? auth.db.customer.findMany({
             where: {
               OR: [
-                { name: { contains: q } },
-                { code: { contains: q } },
-                { email: { contains: q } },
+                { name: { contains: q, mode: 'insensitive' } },
+                { code: { contains: q, mode: 'insensitive' } },
+                { email: { contains: q, mode: 'insensitive' } },
               ],
             },
             select: { id: true, name: true, code: true },
@@ -72,9 +79,9 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
             where: {
               ...branchScope,
               OR: [
-                { orderNumber: { contains: q } },
-                { customerReference: { contains: q } },
-                { customer: { name: { contains: q } } },
+                { orderNumber: { contains: q, mode: 'insensitive' } },
+                { customerReference: { contains: q, mode: 'insensitive' } },
+                { customer: { name: { contains: q, mode: 'insensitive' } } },
               ],
             },
             select: { id: true, orderNumber: true, customer: { select: { name: true } } },
@@ -86,7 +93,10 @@ export const searchRouter = new ApiRouter('/search', 'Search').route({
         ? auth.db.invoice.findMany({
             where: {
               ...branchScope,
-              OR: [{ invoiceNumber: { contains: q } }, { customer: { name: { contains: q } } }],
+              OR: [
+                { invoiceNumber: { contains: q, mode: 'insensitive' } },
+                { customer: { name: { contains: q, mode: 'insensitive' } } },
+              ],
             },
             select: { id: true, invoiceNumber: true, customer: { select: { name: true } } },
             orderBy: { createdAt: 'desc' },

@@ -107,8 +107,8 @@ export async function listRequests(auth: AuthContext, q: RequestListQuery) {
     ...(q.search
       ? {
           OR: [
-            { requestNumber: { contains: q.search } },
-            { customer: { name: { contains: q.search } } },
+            { requestNumber: { contains: q.search, mode: 'insensitive' } },
+            { customer: { name: { contains: q.search, mode: 'insensitive' } } },
           ],
         }
       : {}),

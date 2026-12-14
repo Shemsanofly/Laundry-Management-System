@@ -7,6 +7,9 @@
 //    scoped Prisma client injects the tenant filter automatically.
 //  * Money: Decimal(14, 2). Weights: Decimal(12, 3). Never Float for financial values.
 //  * DateTime values are stored in UTC; presentation uses the tenant timezone.
+//  * PostgreSQL compares text case-sensitively. Emails and slugs are lowercased and codes
+//    uppercased before they are stored; searches use `mode: 'insensitive'`; role names and
+//    contract references are checked for case-insensitive duplicates in their services.
 //  * Required references between tenant-owned rows use composite foreign keys
 //    ([tenantId, xId] → [tenantId, id]) so a row can never point at another tenant's data.
 //    Optional references use a plain foreign key; services load the target through the
@@ -18,7 +21,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

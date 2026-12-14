@@ -7,7 +7,8 @@ import { execSync } from 'node:child_process';
  */
 export default function setup() {
   const url =
-    process.env.TEST_DATABASE_URL ?? 'mysql://root:rootpass@127.0.0.1:3306/linenflow_test';
+    process.env.TEST_DATABASE_URL ??
+    'postgresql://linenflow:linenflow@127.0.0.1:5432/linenflow_test';
   execSync('npx prisma migrate deploy', {
     stdio: 'pipe',
     env: { ...process.env, DATABASE_URL: url, PRISMA_HIDE_UPDATE_MESSAGE: '1' },

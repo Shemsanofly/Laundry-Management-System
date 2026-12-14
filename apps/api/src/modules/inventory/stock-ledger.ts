@@ -66,8 +66,8 @@ export async function postStockMovement(
     create: { tenantId: auth.tenantId, itemId: p.itemId, branchId: p.branchId },
     update: {},
   });
-  await tx.$queryRaw`SELECT id FROM StockLevel
-    WHERE tenantId = ${auth.tenantId} AND itemId = ${p.itemId} AND branchId = ${p.branchId}
+  await tx.$queryRaw`SELECT id FROM "StockLevel"
+    WHERE "tenantId" = ${auth.tenantId} AND "itemId" = ${p.itemId} AND "branchId" = ${p.branchId}
     FOR UPDATE`;
   const level = await tx.stockLevel.findFirstOrThrow({
     where: { itemId: p.itemId, branchId: p.branchId },

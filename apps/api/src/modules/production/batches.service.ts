@@ -193,7 +193,7 @@ export async function listBatches(auth: AuthContext, q: BatchListQuery) {
   if (q.stage) and.push({ stage: q.stage });
   if (q.status) and.push({ status: q.status });
   if (q.machineId) and.push({ machineId: q.machineId });
-  if (q.search) and.push({ batchNumber: { contains: q.search } });
+  if (q.search) and.push({ batchNumber: { contains: q.search, mode: 'insensitive' } });
   if (q.from || q.to) {
     const range = {
       ...(q.from ? { gte: parseDateOnly(q.from) } : {}),
@@ -478,7 +478,7 @@ export async function startBatch(
 
   const effects = await auth.db.$transaction(async (tx) => {
     // Lock the machine so two batches cannot start on it at once.
-    await tx.$queryRaw`SELECT id FROM Machine WHERE id = ${b.machineId} AND tenantId = ${auth.tenantId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Machine" WHERE id = ${b.machineId} AND "tenantId" = ${auth.tenantId} FOR UPDATE`;
     const machine = await checkMachine(tx, b.machineId!, b.branchId, stage);
     const busy = await tx.productionBatch.findFirst({
       where: { machineId: machine.id, status: 'RUNNING', id: { not: id } },

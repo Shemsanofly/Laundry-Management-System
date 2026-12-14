@@ -94,7 +94,12 @@ export async function listItems(
     ...(q.includeInactive ? {} : { isActive: true }),
     ...(q.category ? { category: q.category } : {}),
     ...(q.search
-      ? { OR: [{ name: { contains: q.search } }, { sku: { contains: q.search } }] }
+      ? {
+          OR: [
+            { name: { contains: q.search, mode: 'insensitive' } },
+            { sku: { contains: q.search, mode: 'insensitive' } },
+          ],
+        }
       : {}),
   };
   const [rows, total] = await Promise.all([
@@ -289,7 +294,12 @@ export async function listStock(
       isActive: true,
       ...(q.category ? { category: q.category } : {}),
       ...(q.search
-        ? { OR: [{ name: { contains: q.search } }, { sku: { contains: q.search } }] }
+        ? {
+            OR: [
+              { name: { contains: q.search, mode: 'insensitive' } },
+              { sku: { contains: q.search, mode: 'insensitive' } },
+            ],
+          }
         : {}),
     },
   };

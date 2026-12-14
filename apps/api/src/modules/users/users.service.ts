@@ -137,9 +137,9 @@ export async function listUsers(auth: AuthContext, q: z.output<typeof listUsersQ
     ...(q.search
       ? {
           OR: [
-            { name: { contains: q.search } },
-            { email: { contains: q.search } },
-            { phone: { contains: q.search } },
+            { name: { contains: q.search, mode: 'insensitive' } },
+            { email: { contains: q.search, mode: 'insensitive' } },
+            { phone: { contains: q.search, mode: 'insensitive' } },
           ],
         }
       : {}),

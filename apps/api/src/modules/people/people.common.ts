@@ -27,7 +27,7 @@ export async function loadEmployee(db: Db, auth: AuthContext, id: string) {
 
 /** Locks the employee row for the rest of the transaction (serialises shift/attendance writes). */
 export async function lockEmployee(tx: TenantTx, auth: AuthContext, id: string) {
-  await tx.$queryRaw`SELECT id FROM Employee WHERE tenantId = ${auth.tenantId} AND id = ${id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Employee" WHERE "tenantId" = ${auth.tenantId} AND id = ${id} FOR UPDATE`;
 }
 
 export function requireActive(e: { status: string; name: string }) {

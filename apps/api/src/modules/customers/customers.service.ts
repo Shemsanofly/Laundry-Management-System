@@ -121,11 +121,11 @@ export async function listCustomers(auth: AuthContext, q: CustomerListQuery) {
     ...(q.search
       ? {
           OR: [
-            { name: { contains: q.search } },
-            { code: { contains: q.search } },
-            { email: { contains: q.search } },
-            { phone: { contains: q.search } },
-            { city: { contains: q.search } },
+            { name: { contains: q.search, mode: 'insensitive' } },
+            { code: { contains: q.search, mode: 'insensitive' } },
+            { email: { contains: q.search, mode: 'insensitive' } },
+            { phone: { contains: q.search, mode: 'insensitive' } },
+            { city: { contains: q.search, mode: 'insensitive' } },
           ],
         }
       : {}),
@@ -577,6 +577,22 @@ async function assertPriceListFor(auth: AuthContext, customer: Customer, priceLi
   }
 }
 
+/**
+ * References are unique per workspace regardless of letter case. The unique index compares exact
+ * text, so this check catches "ab-1" against "AB-1"; the index still guards concurrent writes.
+ */
+async function assertReferenceFree(auth: AuthContext, reference: string, exceptId?: string) {
+  const other = await auth.db.contract.findFirst({
+    where: {
+      reference: { equals: reference, mode: 'insensitive' },
+      ...(exceptId ? { id: { not: exceptId } } : {}),
+    },
+    select: { id: true },
+  });
+  if (other)
+    throw conflict('Another contract already uses this reference', 'CONTRACT_REFERENCE_TAKEN');
+}
+
 function referenceTaken(err: unknown): never {
   if (isUniqueViolation(err, 'reference')) {
     throw conflict('Another contract already uses this reference', 'CONTRACT_REFERENCE_TAKEN');
@@ -592,6 +608,7 @@ export async function createContract(
 ) {
   const customer = await loadCustomer(auth, customerId);
   if (input.priceListId) await assertPriceListFor(auth, customer, input.priceListId);
+  await assertReferenceFree(auth, input.reference);
   try {
     const c = await auth.db.$transaction(async (tx) => {
       const created = await tx.contract.create({
@@ -639,6 +656,7 @@ export async function updateContract(
     const customer = await loadCustomer(auth, before.customerId);
     await assertPriceListFor(auth, customer, input.priceListId);
   }
+  if (input.reference !== undefined) await assertReferenceFree(auth, input.reference, id);
   const data: Prisma.ContractUncheckedUpdateInput = {
     ...input,
     startDate: input.startDate ? parseDateOnly(input.startDate) : undefined,

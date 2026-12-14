@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 
 // Generating the document never touches the database; a placeholder URL satisfies config parsing.
-process.env.DATABASE_URL ??= 'mysql://openapi-export@127.0.0.1:3306/unused';
+process.env.DATABASE_URL ??= 'postgresql://openapi-export@127.0.0.1:5432/unused';
 
 const { createApp } = await import('../app.js');
 const { generateOpenApiDocument } = await import('./registry.js');
