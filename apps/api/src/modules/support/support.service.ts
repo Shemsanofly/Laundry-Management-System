@@ -185,7 +185,12 @@ export async function createWorkspaceTicket(
       },
     });
     await tx.supportMessage.create({
-      data: { tenantId: auth.tenantId, ticketId: t.id, authorUserId: auth.userId, body: input.message },
+      data: {
+        tenantId: auth.tenantId,
+        ticketId: t.id,
+        authorUserId: auth.userId,
+        body: input.message,
+      },
     });
     await auditByUser(tx, auth, meta, 'support.ticket_created', 'support_ticket', t.id, {
       ticketNumber,
@@ -399,7 +404,9 @@ export async function updatePlatformTicket(
       select: { id: true },
     });
     if (!assignee)
-      throw validationError([{ path: 'assignedToId', message: 'Choose an active support operator' }]);
+      throw validationError([
+        { path: 'assignedToId', message: 'Choose an active support operator' },
+      ]);
   }
   const data: Prisma.SupportTicketUncheckedUpdateManyInput = { version: { increment: 1 } };
   const changes: Record<string, unknown> = { ticketNumber: t.ticketNumber };

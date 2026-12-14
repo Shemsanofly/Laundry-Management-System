@@ -10,7 +10,6 @@ import { api } from '@/lib/api';
 import type { TenantDto } from '@/lib/types';
 import { BusinessSettingsForm } from './business-settings-form';
 import { BillingPanel } from './billing-panel';
-import { NotificationChannelsCard } from './plan-usage';
 import { IntegrationsTab } from './integrations-tab';
 import { MessagingSettings } from './messaging-settings';
 import { WorkspaceProfileForm } from './workspace-profile-form';
@@ -54,10 +53,7 @@ export function SettingsPage() {
               <BusinessSettingsForm tenant={tenant.data} />
             </TabsContent>
             <TabsContent value="billing">
-              <div className="grid gap-5">
-                <BillingPanel />
-                <NotificationChannelsCard />
-              </div>
+              <BillingPanel />
             </TabsContent>
             <TabsContent value="messaging">
               <MessagingSettings />

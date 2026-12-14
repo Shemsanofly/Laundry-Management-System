@@ -40,7 +40,7 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
 import type { Paginated } from '@/lib/types';
-import { messagingKeys } from './messaging-settings';
+import { messagingKeys } from './messaging-queries';
 
 const ALL = '__all';
 
@@ -174,9 +174,7 @@ export function MessageLogPage() {
         header: t('messaging.log.fields.recipient'),
         cell: ({ row: { original: m } }) => (
           <div className="min-w-0">
-            <div className="truncate font-medium">
-              {m.contact?.name ?? m.customer?.name ?? '—'}
-            </div>
+            <div className="truncate font-medium">{m.contact?.name ?? m.customer?.name ?? '—'}</div>
             <div className="text-muted-foreground font-mono text-xs">{m.recipient}</div>
           </div>
         ),
@@ -370,7 +368,9 @@ export function MessageLogPage() {
                     </div>
                   </dd>
                   <dt className="text-muted-foreground">{t('messaging.log.fields.language')}</dt>
-                  <dd>{t(`messaging.languages.${selected.locale}`, { defaultValue: selected.locale })}</dd>
+                  <dd>
+                    {t(`messaging.languages.${selected.locale}`, { defaultValue: selected.locale })}
+                  </dd>
                   <dt className="text-muted-foreground">{t('messaging.log.fields.attempts')}</dt>
                   <dd className="tabular">{selected.attempts}</dd>
                   {selected.sentAt && (
@@ -389,7 +389,9 @@ export function MessageLogPage() {
                   )}
                   {selected.provider && (
                     <>
-                      <dt className="text-muted-foreground">{t('messaging.log.fields.provider')}</dt>
+                      <dt className="text-muted-foreground">
+                        {t('messaging.log.fields.provider')}
+                      </dt>
                       <dd>
                         {t(`integrations.providers.${selected.provider}`, {
                           defaultValue: selected.provider,

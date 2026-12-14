@@ -521,7 +521,8 @@
       "invoice": "Ankara",
       "payment": "Malipo",
       "report": "Upakuaji wa ripoti",
-      "payment_request": "Maombi ya pesa kwa simu"
+      "payment_request": "Maombi ya pesa kwa simu",
+      "messaging": "Ujumbe kwa wateja"
     },
     "entities": {
       "user": "Mtumiaji",
@@ -545,7 +546,8 @@
       "delivery_run": "Safari",
       "customer_location": "Eneo la mteja",
       "customer_contact": "Mtu wa mawasiliano",
-      "payment_request": "Ombi la pesa kwa simu"
+      "payment_request": "Ombi la pesa kwa simu",
+      "outbound_message": "Ujumbe kwa mteja"
     },
     "actor": {
       "USER": "Mtumiaji",
@@ -648,7 +650,10 @@
       "payment_request_failed": "Ombi la pesa kwa simu limeshindwa",
       "payment_request_succeeded": "Malipo ya pesa kwa simu yamethibitishwa",
       "payment_request_expired": "Ombi la pesa kwa simu limeisha muda",
-      "payment_request_review": "Malipo ya pesa kwa simu yanahitaji kukaguliwa"
+      "payment_request_review": "Malipo ya pesa kwa simu yanahitaji kukaguliwa",
+      "messaging_settings_updated": "Alibadilisha mipangilio ya ujumbe kwa wateja",
+      "messaging_message_retried": "Alituma tena ujumbe kwa mteja ulioshindwa",
+      "customer_contact_consent_changed": "Alibadilisha ridhaa ya ujumbe ya mtu wa mawasiliano"
     }
   },
   "settings": {
@@ -659,7 +664,9 @@
       "workspace": "Wasifu wa biashara",
       "business": "Mapendeleo",
       "plan": "Kifurushi na matumizi",
-      "billing": "Mpango na malipo"
+      "billing": "Mpango na malipo",
+      "messaging": "Ujumbe",
+      "integrations": "Huduma za nje"
     },
     "logo": {
       "title": "Nembo",
@@ -1063,7 +1070,20 @@
         "email": "Barua pepe",
         "phone": "Simu",
         "isPrimary": "Mtu mkuu wa mawasiliano",
-        "receivesInvoices": "Anapokea ankara"
+        "receivesInvoices": "Anapokea ankara",
+        "smsOptIn": "Taarifa kwa SMS",
+        "whatsappOptIn": "Taarifa kwa WhatsApp",
+        "locale": "Lugha ya ujumbe"
+      },
+      "smsBadge": "SMS",
+      "whatsappBadge": "WhatsApp",
+      "messages": {
+        "title": "Taarifa za oda na ankara",
+        "consentWording": "Washa hizi tu baada ya mtu wa mawasiliano kukubali kupokea kutoka kwako taarifa za huduma kuhusu oda na ankara zake kwa njia hiyo. Anaweza kujiondoa wakati wowote.",
+        "smsHint": "Mtu wa mawasiliano amekubali kupokea taarifa kwa SMS kwenye namba hii.",
+        "whatsappHint": "Mtu wa mawasiliano amekubali kupokea taarifa kwa WhatsApp kwenye namba hii.",
+        "workspaceLanguage": "Lugha ya eneo la kazi",
+        "recordedAt": "Ridhaa ilibadilishwa mara ya mwisho {{date}}"
       }
     },
     "pricing": {
@@ -3913,7 +3933,13 @@
     "the_callback_could_not_be_read": "Taarifa ya mtoa huduma haikuweza kusomwa",
     "this_payment_provider_is_not_available": "Mtoa huduma huyu wa malipo hapatikani",
     "this_provider_does_not_collect_from_the_chosen_wallet": "Mtoa huduma huyu hapokei malipo kutoka pochi uliyochagua",
-    "this_provider_does_not_collect_payments_in_currency": "Mtoa huduma huyu hapokei malipo kwa {{currency}}"
+    "this_provider_does_not_collect_payments_in_currency": "Mtoa huduma huyu hapokei malipo kwa {{currency}}",
+    "each_event_can_be_listed_only_once": "Kila tukio linaweza kuorodheshwa mara moja tu",
+    "enter_2_to_12_digits_of_the_phone_number": "Weka tarakimu 2 hadi 12 za namba ya simu",
+    "message_not_found": "Ujumbe haukupatikana",
+    "only_failed_messages_can_be_sent_again": "Ujumbe ulioshindwa tu ndio unaoweza kutumwa tena",
+    "this_channel_is_not_set_up_on_the_platform_yet_so_it_cannot_17mct9y": "Njia hii bado haijawekwa kwenye jukwaa, kwa hiyo haiwezi kuwashwa",
+    "this_channel_is_switched_off_on_the_platform_for_now": "Njia hii imezimwa kwenye jukwaa kwa sasa"
   },
   "validation": {
     "zod": {
@@ -4611,7 +4637,7 @@
       "dismiss": "Funga"
     },
     "locked": {
-      "title": "{{feature}} inapatikana kwenye mipango ya juu zaidi",
+      "title": "{{feature}}: inapatikana kwenye mipango ya juu zaidi",
       "upgrade": "Linganisha mipango kwenye ukurasa wa Malipo na uwasiliane na LinenFlow kubadilisha mpango wako.",
       "askAdmin": "Muulize msimamizi wako kuhusu kubadilisha mpango.",
       "comparePlans": "Linganisha mipango"
@@ -4686,10 +4712,160 @@
   },
   "integrations": {
     "names": {
-      "mobileMoney": "Maombi ya malipo kwa pesa kwa simu"
+      "mobileMoney": "Maombi ya malipo kwa pesa kwa simu",
+      "email": "Barua pepe",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
     },
     "categories": {
-      "payments": "Malipo"
+      "payments": "Malipo",
+      "messaging": "Ujumbe"
+    },
+    "title": "Huduma za nje",
+    "description": "Huduma za nje ambazo jukwaa linaweza kutumia kwa eneo lako la kazi. Kila moja hufanya kazi tu masharti yote manne yakitimizwa.",
+    "empty": "Hakuna huduma za nje zinazopatikana",
+    "active": "Inafanya kazi",
+    "inactive": "Haifanyi kazi",
+    "note": "Vitambulisho husimamiwa na waendeshaji wa jukwaa na kamwe havionyeshwi hapa.",
+    "providers": {
+      "smtp": "Seva ya barua pepe (SMTP)",
+      "africastalking": "Africa's Talking",
+      "whatsapp_cloud": "WhatsApp Business Cloud API"
+    },
+    "checks": {
+      "configured": "Imewekwa kwenye jukwaa",
+      "includedInPlan": "Imejumuishwa katika mpango wako",
+      "platformFlagOn": "Imeruhusiwa na jukwaa",
+      "enabledForWorkspace": "Imewashwa kwa eneo hili la kazi"
+    }
+  },
+  "messaging": {
+    "title": "Ujumbe kwa wateja",
+    "description": "Tuma kwa watu wa mawasiliano wa wateja wako taarifa fupi kwa SMS au WhatsApp kuhusu oda na ankara zao.",
+    "viewLog": "Kumbukumbu ya ujumbe",
+    "saved": "Mipangilio ya ujumbe imehifadhiwa",
+    "includedIn": "Imejumuishwa katika: {{plans}}",
+    "channels": {
+      "EMAIL": "Barua pepe",
+      "SMS": "SMS",
+      "WHATSAPP": "WhatsApp"
+    },
+    "state": {
+      "active": "Inatuma",
+      "unavailable": "Haipatikani",
+      "off": "Imezimwa"
+    },
+    "reasons": {
+      "NOT_IN_PLAN": "Mpango wako haujumuishi njia hii.",
+      "PLATFORM_OFF": "Imezimwa kwenye jukwaa kwa sasa. Ujumbe utaendelea itakapowashwa tena.",
+      "NOT_CONFIGURED": "Bado haijawekwa kwenye jukwaa: vitambulisho vya mtoa huduma havijatolewa."
+    },
+    "channelHints": {
+      "SMS": "Ujumbe mfupi kupitia Africa's Talking, kwa Kiingereza au Kiswahili.",
+      "WHATSAPP": "Ujumbe wa WhatsApp kupitia WhatsApp Business API rasmi, kwa kutumia violezo vilivyoidhinishwa."
+    },
+    "notInPlan": {
+      "title": "Ujumbe wa SMS na WhatsApp haumo katika mpango wako",
+      "description": "Pandisha hadi mpango unaoujumuisha ili uwajulishe wateja kwa SMS au WhatsApp oda zao zinapoendelea na ankara zinapotolewa.",
+      "noPlans": "Kwa sasa hakuna mpango wa wazi unaoujumuisha. Wasiliana na huduma kwa wateja kulijadili.",
+      "viewBilling": "Angalia mipango na malipo"
+    },
+    "events": {
+      "title": "Wakati wa kutuma",
+      "description": "Ujumbe huenda kwa kila mtu wa mawasiliano aliyekubali kuupokea kwa njia hiyo. Ujumbe wa ankara huenda tu kwa wanaopokea ankara, au kwa mtu mkuu wa mawasiliano.",
+      "whenOn": "Chagua matukio sasa; ujumbe utaanza utakapowasha njia mojawapo."
+    },
+    "eventNames": {
+      "collection": {
+        "scheduled": "Ukusanyaji umepangwa"
+      },
+      "order": {
+        "received": "Oda imepokelewa",
+        "ready": "Tayari kuletwa",
+        "out_for_delivery": "Iko njiani kuletwa",
+        "delivered": "Imefikishwa"
+      },
+      "invoice": {
+        "issued": "Ankara imetolewa",
+        "overdue": "Ankara imepita muda"
+      }
+    },
+    "eventHints": {
+      "collection": {
+        "scheduled": "Ukusanyaji umepangwa, pamoja na tarehe yake."
+      },
+      "order": {
+        "received": "Nguo zimefika kwenye dobi.",
+        "ready": "Oda imesafishwa, imefungwa na inasubiri kuletwa.",
+        "out_for_delivery": "Oda imeondoka kwenye safari ya usambazaji.",
+        "delivered": "Oda imefikishwa; mteja anaombwa kuhakiki idadi."
+      },
+      "invoice": {
+        "issued": "Ankara mpya pamoja na kiasi chake na tarehe ya mwisho ya kulipa.",
+        "overdue": "Ankara isiyolipwa imepita tarehe ya mwisho; hurudiwa kila baada ya siku 7."
+      }
+    },
+    "consent": {
+      "title": "Ridhaa",
+      "body": "Ujumbe hutumwa tu kwa watu wa mawasiliano waliokubali kupokea taarifa za huduma. Rekodi ridhaa hiyo kwenye mtu wa mawasiliano wa mteja (Wateja → Mawasiliano) baada ya kumuuliza; kila badiliko huwekewa tarehe na kuhifadhiwa kwenye kumbukumbu ya ukaguzi. Kuondoa ridhaa husimamisha ujumbe ambao bado unasubiri.",
+      "language": "Kila mtu wa mawasiliano hupokea ujumbe kwa lugha anayoipendelea (Kiingereza au Kiswahili), vinginevyo kwa lugha ya eneo la kazi.",
+      "retention": "Kumbukumbu ya ujumbe huhifadhi maandishi ya kila ujumbe kwa siku 90; baada ya hapo hubaki tarehe, tukio na hali ya utumaji tu."
+    },
+    "languages": {
+      "en": "Kiingereza",
+      "sw": "Kiswahili"
+    },
+    "statuses": {
+      "QUEUED": "Kwenye foleni",
+      "SENDING": "Unatumwa",
+      "SENT": "Umetumwa",
+      "FAILED": "Umeshindwa",
+      "SKIPPED": "Umerukwa"
+    },
+    "skipReasons": {
+      "CHANNEL_OFF": "Njia ilizimwa kabla ujumbe haujatumwa.",
+      "EVENT_OFF": "Tukio hili lilizimwa kabla ujumbe haujatumwa.",
+      "NOT_IN_PLAN": "Mpango haujumuishi tena njia hii.",
+      "PLATFORM_OFF": "Njia hii imezimwa kwenye jukwaa.",
+      "NOT_CONFIGURED": "Mtoa huduma hajawekwa kwenye jukwaa.",
+      "NO_CONSENT": "Mtu wa mawasiliano hakubali tena kupokea ujumbe kwa njia hii.",
+      "RECIPIENT_CHANGED": "Namba ya simu ya mtu wa mawasiliano ilibadilika kabla ujumbe haujatumwa.",
+      "WORKSPACE_INACTIVE": "Usajili wa eneo la kazi si hai.",
+      "EXPIRED": "Haukutumwa ndani ya saa 24, kwa hiyo uliachwa kwa kuwa umepitwa na wakati.",
+      "INTERRUPTED": "Utumaji ulikatizwa baada ya jaribio la mwisho."
+    },
+    "log": {
+      "title": "Kumbukumbu ya ujumbe",
+      "description": "Kila ujumbe wa SMS na WhatsApp kwa watu wa mawasiliano wa wateja wako, pamoja na hali ya utumaji.",
+      "back": "Mipangilio ya ujumbe",
+      "retried": "Ujumbe utatumwa tena muda mfupi ujao",
+      "anyStatus": "Hali yoyote",
+      "anyChannel": "Njia yoyote",
+      "anyEvent": "Tukio lolote",
+      "from": "Kuanzia",
+      "to": "Hadi",
+      "lastDigits": "Namba inaishia na",
+      "noMatches": "Hakuna ujumbe unaolingana na vichujio hivi",
+      "empty": "Bado hakuna ujumbe",
+      "emptyDescription": "Ujumbe utaonekana hapa njia ikiwa imewashwa na tukio la oda au ankara likitokea kwa mtu wa mawasiliano aliyekubali kuupokea.",
+      "template": "Kiolezo {{name}}",
+      "preview": "Muhtasari wa maandishi (kiolezo kilichoidhinishwa ndicho huamua maneno kamili)",
+      "text": "Maandishi",
+      "erased": "Maandishi yalifutwa baada ya siku 90.",
+      "retry": "Tuma tena",
+      "fields": {
+        "createdAt": "Uliingia foleni",
+        "recipient": "Mpokeaji",
+        "channel": "Njia",
+        "event": "Tukio",
+        "status": "Hali",
+        "attempts": "Majaribio",
+        "language": "Lugha",
+        "sentAt": "Ulitumwa",
+        "nextAttemptAt": "Jaribio lijalo",
+        "provider": "Mtoa huduma",
+        "error": "Tatizo"
+      }
     }
   }
 }

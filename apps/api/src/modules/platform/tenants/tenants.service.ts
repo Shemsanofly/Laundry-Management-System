@@ -285,7 +285,11 @@ async function loadDetail(tenantId: string): Promise<PlatformTenantDetail> {
 }
 
 /** The workspace's detail. The read is audited. */
-export async function getTenant(operator: PlatformAuthContext, tenantId: string, meta: RequestMeta) {
+export async function getTenant(
+  operator: PlatformAuthContext,
+  tenantId: string,
+  meta: RequestMeta,
+) {
   const detail = await loadDetail(tenantId);
   await operatorAudit(prisma, operator, meta, 'platform.tenant.viewed', {
     tenantId,
@@ -295,8 +299,14 @@ export async function getTenant(operator: PlatformAuthContext, tenantId: string,
   return detail;
 }
 
-/** Answers with the detail after a change (the change itself is audited, not this read). */
-const reload = loadDetail;
+/**
+ * Answers with the detail after a change (the change itself is audited, not this read) and tells
+ * the workspace's open apps to reload their session and billing data.
+ */
+function reload(tenantId: string) {
+  realtime.toTenant(tenantId, 'tenant:changed', {});
+  return loadDetail(tenantId);
+}
 
 // ─── Onboarding ─────────────────────────────────────────────────────────────
 
@@ -447,7 +457,11 @@ export async function reissueOwnerLink(
 // ─── Status ─────────────────────────────────────────────────────────────────
 
 /** Signs everybody in the workspace out (suspension and cancellation). */
-async function revokeWorkspaceSessions(tx: Prisma.TransactionClient, tenantId: string, reason: string) {
+async function revokeWorkspaceSessions(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  reason: string,
+) {
   const sessions = await tx.userSession.findMany({
     where: { tenantId, revokedAt: null },
     select: { id: true },
@@ -474,7 +488,10 @@ export async function changeTenantStatus(
   let next: TenantStatus;
   if (action === 'suspend') {
     if (tenant.status !== 'TRIAL' && tenant.status !== 'ACTIVE')
-      throw conflict('Only an active or trial workspace can be suspended', 'TENANT_STATUS_CONFLICT');
+      throw conflict(
+        'Only an active or trial workspace can be suspended',
+        'TENANT_STATUS_CONFLICT',
+      );
     next = 'SUSPENDED';
   } else if (action === 'reactivate') {
     if (tenant.status !== 'SUSPENDED' && tenant.status !== 'CANCELLED')
@@ -508,18 +525,27 @@ export async function changeTenantStatus(
       });
       subscriptionCancelled = true;
     }
-    const ids = action === 'reactivate' ? [] : await revokeWorkspaceSessions(tx, tenantId, `tenant_${next.toLowerCase()}`);
-    await operatorAudit(tx, operator, meta, `platform.tenant.${action === 'suspend' ? 'suspended' : action === 'cancel' ? 'cancelled' : 'reactivated'}`, {
-      tenantId,
-      entityType: 'tenant',
-      entityId: tenantId,
-      changes: {
-        reason,
-        status: { from: tenant.status, to: next },
-        ...(ids.length ? { sessionsRevoked: ids.length } : {}),
-        ...(subscriptionCancelled ? { subscriptionCancelled: true } : {}),
+    const ids =
+      action === 'reactivate'
+        ? []
+        : await revokeWorkspaceSessions(tx, tenantId, `tenant_${next.toLowerCase()}`);
+    await operatorAudit(
+      tx,
+      operator,
+      meta,
+      `platform.tenant.${action === 'suspend' ? 'suspended' : action === 'cancel' ? 'cancelled' : 'reactivated'}`,
+      {
+        tenantId,
+        entityType: 'tenant',
+        entityId: tenantId,
+        changes: {
+          reason,
+          status: { from: tenant.status, to: next },
+          ...(ids.length ? { sessionsRevoked: ids.length } : {}),
+          ...(subscriptionCancelled ? { subscriptionCancelled: true } : {}),
+        },
       },
-    });
+    );
     return ids;
   });
   revoked.forEach((id) => realtime.disconnectSession(id));

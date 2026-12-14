@@ -49,6 +49,12 @@ services:
       ALLOW_PUBLIC_SIGNUP: ${ALLOW_PUBLIC_SIGNUP:-false}
       TRIAL_DAYS: ${TRIAL_DAYS:-14}
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      RATE_LIMIT_STORE: ${RATE_LIMIT_STORE:-memory}
+      REALTIME_ADAPTER: ${REALTIME_ADAPTER:-local}
+      # Platform console (operators): restrict to your office/VPN addresses in production.
+      PLATFORM_ALLOWED_IPS: ${PLATFORM_ALLOWED_IPS:-}
+      PLATFORM_SESSION_HOURS: ${PLATFORM_SESSION_HOURS:-12}
+      PLATFORM_IDLE_MINUTES: ${PLATFORM_IDLE_MINUTES:-30}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

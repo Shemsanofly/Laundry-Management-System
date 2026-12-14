@@ -52,7 +52,8 @@ export const platformTenantsRouter = new PlatformRouter('/tenants', 'Workspaces'
     summary: 'A workspace in detail (this read is audited)',
     permission: 'tenants.view',
     params: platformIdParams,
-    handler: ({ req, operator, params }) => tenants.getTenant(operator, params.id, requestMeta(req)),
+    handler: ({ req, operator, params }) =>
+      tenants.getTenant(operator, params.id, requestMeta(req)),
   })
   .route({
     method: 'get',
@@ -60,9 +61,7 @@ export const platformTenantsRouter = new PlatformRouter('/tenants', 'Workspaces'
     summary: "A workspace's audit log (this read is audited)",
     permission: ['tenants.view', 'audit.view'],
     params: platformIdParams,
-    query: z
-      .object({ action: z.string().trim().max(80).optional() })
-      .extend(paginationQuery),
+    query: z.object({ action: z.string().trim().max(80).optional() }).extend(paginationQuery),
     handler: async ({ req, operator, params, query }) => {
       const t = await prisma.tenant.findUnique({ where: { id: params.id }, select: { id: true } });
       if (!t) throw notFound('Workspace');

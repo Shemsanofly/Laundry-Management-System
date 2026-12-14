@@ -18,15 +18,14 @@ import { logger } from '../lib/logger.js';
 import { isUniqueViolation, prisma } from '../lib/prisma.js';
 import { usersWithPermission } from '../lib/recipients.js';
 import { notifyUsers } from '../modules/notifications/notification.service.js';
+import { realtime } from '../realtime/realtime.js';
 
 const INTERVAL_MS = 3600_000;
 const DAY_MS = 86_400_000;
 const BATCH = 500;
 
 export type SubscriptionReminderKind =
-  | 'subscription.trial_ending'
-  | 'subscription.past_due'
-  | 'subscription.expired';
+  'subscription.trial_ending' | 'subscription.past_due' | 'subscription.expired';
 
 export interface LifecycleSummary {
   pastDue: number;
@@ -44,7 +43,12 @@ export interface LifecycleOptions {
 
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
-async function claim(tenantId: string, kind: SubscriptionReminderKind, entityId: string, dueKey: string) {
+async function claim(
+  tenantId: string,
+  kind: SubscriptionReminderKind,
+  entityId: string,
+  dueKey: string,
+) {
   try {
     await prisma.reminderLog.create({ data: { tenantId, kind, entityId, dueKey } });
     return true;
@@ -129,6 +133,7 @@ export async function runSubscriptionLifecycle(
         entityId: s.id,
         changes: { status: { from: s.status, to: status } },
       });
+      realtime.toTenant(s.tenantId, 'tenant:changed', {});
       done.push(s);
     }
     return done;

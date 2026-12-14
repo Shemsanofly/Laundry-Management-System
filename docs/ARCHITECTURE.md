@@ -568,6 +568,11 @@ erDiagram
   invoice's balance, and leave the remainder as unapplied credit. A retried submission with the
   same idempotency key returns the payment already recorded. Voiding a payment reverses its
   allocations.
+- **Mobile-money payment requests (Phase 5)** ask a customer to pay an issued invoice from a
+  wallet through a replaceable provider adapter, and record the payment through the same finance
+  code only when the provider confirms it (`PaymentRequest`, `PaymentProviderEvent`, job
+  `payment-requests`). No live provider adapter is shipped or verified, so the feature stays
+  hidden until one is registered and configured. See [PAYMENTS.md](PAYMENTS.md).
 - PDFs (invoice, receipt, delivery note) are generated server-side with pdfkit and state that they
   are not fiscal (EFD) receipts.
 

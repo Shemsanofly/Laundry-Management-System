@@ -104,7 +104,33 @@ owner to change the password and turn on two-step verification at first sign-in.
 **Do not run the demo seed (`pnpm db:seed`) on a production database.** It creates accounts
 with a published password.
 
-## Email
+## Platform console (LinenFlow operators)
+
+The operator console is a separate part of the web app at `/platform`, backed by its own API at
+`/api/platform/v1`. Operator accounts are not workspace accounts: they have their own sign-in,
+mandatory authenticator-app codes, short sessions (`PLATFORM_SESSION_HOURS`, idle timeout
+`PLATFORM_IDLE_MINUTES`) and roles (`SUPER_ADMIN`, `SUPPORT`, `BILLING`). Every operator action is
+written to the platform audit log.
+
+1. Create the first super-admin with the CLI. Read the password into a variable from your
+   password manager, so it never appears on the command line:
+
+   ```bash
+   read -rs OPERATOR_PASSWORD
+   ```
+
+   ```bash
+   printf '%s' "$OPERATOR_PASSWORD" | docker compose -f docker-compose.prod.yml --env-file .env.production exec -T api node dist/scripts/operator.js create --email ops@example.com --name "Ops Name" --role SUPER_ADMIN --password-stdin
+   ```
+
+2. Sign in at `https://<APP_URL>/platform/login` and scan the QR code with an authenticator app.
+   Further operators can be added from the console's Operators page.
+3. Set `PLATFORM_ALLOWED_IPS` to your office or VPN addresses, and check that `TRUST_PROXY_HOPS`
+   matches the proxies in front of the API. Otherwise every request appears to come from the
+   proxy's address.
+
+The other operator commands (`list`, `reset-2fa`, `unlock`, `disable`, `enable`) and when to use
+them are in [RUNBOOKS.md](RUNBOOKS.md#6-platform-operators).
 
 Email (password reset links) stays off until `SMTP_HOST` is set. With it off, the "forgot
 password" screen still answers uniformly, but no message is sent: an admin resets the password
@@ -156,15 +182,32 @@ written.
 
 ## Scaling notes
 
-The API is stateless apart from two things you must address before running more than one
-replica:
+One API instance is enough for the volumes measured below. To run several instances behind a load
+balancer:
 
-- **Rate limits** use an in-process store. With several replicas, each one counts separately.
-  Use a shared store (for example Redis) first.
-- **Socket.IO** needs the Redis adapter (or sticky sessions) to deliver events across replicas.
+- **Rate limits.** Set `RATE_LIMIT_STORE=postgres`. The counters then live in the
+  `RateLimitCounter` table (an UNLOGGED table, emptied after a database crash) and every instance
+  counts the same hits. With the default `memory` store, each instance counts separately.
+- **Live updates.** Set `REALTIME_ADAPTER=postgres`. Socket.IO then relays events between
+  instances through PostgreSQL `LISTEN/NOTIFY` (`@socket.io/postgres-adapter`), so an order
+  changed on one instance reaches browsers connected to another. Enable sticky sessions at the load
+  balancer as well: browsers start with a WebSocket, but fall back to HTTP long-polling, which
+  only works when each client keeps reaching the same instance. `LISTEN` needs a direct
+  PostgreSQL connection (or a session-mode pooler), not a transaction-mode pooler such as
+  PgBouncer in its default transaction mode.
+- **Scheduled jobs** (reminders, outbound messages, payment requests, subscription lifecycle) can
+  run on every instance. Each run takes a PostgreSQL advisory lock, so only one instance does the
+  work at a time; the others skip that run. Runs are recorded in `JobRun` and shown on the platform
+  console's Health page.
+- **Uploaded files** live on the `uploads` volume. Several instances need shared storage
+  (NFS or, later, the S3-compatible adapter).
+- **Database connections.** Each instance opens a Prisma pool (`connection_limit` in
+  `DATABASE_URL`, default `2 × CPUs + 1`) plus, with the PostgreSQL adapter, two connections for
+  Socket.IO. Keep the total below PostgreSQL's `max_connections`.
 
-Uploaded files live on the `uploads` volume. Several API replicas need shared storage
-(NFS or, later, the S3-compatible adapter).
+## Capacity and load-test results
+
+CAPACITY_PLACEHOLDER
 
 ## Verification status
 

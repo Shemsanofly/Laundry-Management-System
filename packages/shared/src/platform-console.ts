@@ -301,7 +301,11 @@ export const subscriptionPaymentSchema = z
         message: 'A payment can cover at most 400 days',
       });
     if (Date.parse(v.paidAt) > Date.now() + 86_400_000)
-      ctx.addIssue({ code: 'custom', path: ['paidAt'], message: 'The payment date is in the future' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['paidAt'],
+        message: 'The payment date is in the future',
+      });
   });
 export type SubscriptionPaymentInput = z.input<typeof subscriptionPaymentSchema>;
 
@@ -423,7 +427,9 @@ export interface PlatformFlagDto {
   updatedAt: string | null;
   updatedBy: { id: string; name: string } | null;
 }
-export const PLATFORM_FLAG_KEY_SCHEMA = z.enum(PLATFORM_FLAG_KEYS as [PlatformFlag, ...PlatformFlag[]]);
+export const PLATFORM_FLAG_KEY_SCHEMA = z.enum(
+  PLATFORM_FLAG_KEYS as [PlatformFlag, ...PlatformFlag[]],
+);
 
 // ─── System health ───────────────────────────────────────────────────────────
 

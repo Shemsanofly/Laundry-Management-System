@@ -205,7 +205,11 @@ async function apply(
     (invoice.status === 'ISSUED' || invoice.status === 'PARTIALLY_PAID') &&
     invoice.currency === request.currency &&
     balance.greaterThan(0);
-  const applied = canApply ? (balance.lessThan(request.amount) ? balance : dec(request.amount)) : null;
+  const applied = canApply
+    ? balance.lessThan(request.amount)
+      ? balance
+      : dec(request.amount)
+    : null;
   const reference = (
     event.providerTransactionId?.trim() ||
     request.providerReference ||
@@ -271,10 +275,12 @@ async function announce(provider: PaymentProvider, s: Settled): Promise<void> {
   if (!r) return;
   const invoice =
     s.invoiceNumber ??
-    (await prisma.invoice.findFirst({
-      where: { id: r.invoiceId, tenantId: r.tenantId },
-      select: { invoiceNumber: true },
-    }))?.invoiceNumber ??
+    (
+      await prisma.invoice.findFirst({
+        where: { id: r.invoiceId, tenantId: r.tenantId },
+        select: { invoiceNumber: true },
+      })
+    )?.invoiceNumber ??
     '';
   const params: NotificationParams = {
     invoice,
@@ -427,12 +433,13 @@ export async function handleWebhook(
     valid = false;
   }
   if (!valid) {
-    // Kept for audit under a key no genuine event can use, so forged callbacks cannot block one.
+    // Recorded under a key no genuine event can use, so forged callbacks cannot block one. The
+    // body is not kept: anyone can send these, and storing them would let them fill the table.
     await storeEvent({
       provider: provider.key,
       eventKey: `invalid:${payloadHash}`,
       payloadHash,
-      payload: storablePayload(rawBody) as Prisma.InputJsonValue,
+      payload: { omitted: 'SIGNATURE_INVALID', bytes: rawBody.length },
       signatureValid: false,
       processedAt: new Date(),
       outcome: 'SIGNATURE_INVALID',
@@ -511,7 +518,10 @@ export async function runPaymentRequestJob(
         if (result.outcome === 'PENDING') continue;
         const event: ProviderEvent = { ...result, externalId: r.externalId };
         const key = `query:${r.externalId}:${result.outcome}`;
-        const payload = redactPayload({ source: 'status_query', ...result }) as Prisma.InputJsonValue;
+        const payload = redactPayload({
+          source: 'status_query',
+          ...result,
+        }) as Prisma.InputJsonValue;
         const outcome = await ingestEvent(provider, event, key, sha256(key), payload);
         if (outcome !== 'DUPLICATE' && outcome !== 'NOTED') summary.settled += 1;
       } catch (err) {

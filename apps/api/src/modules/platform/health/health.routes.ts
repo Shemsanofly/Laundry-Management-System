@@ -20,7 +20,11 @@ async function database() {
   const start = performance.now();
   try {
     await prisma.$queryRaw`SELECT 1`;
-    return { ok: true, roundTripMs: Math.round((performance.now() - start) * 10) / 10, error: null };
+    return {
+      ok: true,
+      roundTripMs: Math.round((performance.now() - start) * 10) / 10,
+      error: null,
+    };
   } catch {
     return { ok: false, roundTripMs: null, error: 'The database did not answer' };
   }
@@ -101,11 +105,7 @@ export async function platformHealth(now = new Date()): Promise<PlatformHealth> 
           orderBy: [{ channel: 'asc' }, { status: 'asc' }],
         }),
       ])
-    : [
-        { latest: null, applied: 0, failed: [] },
-        { jobs: [], failedJobsLast24h: 0 },
-        [],
-      ];
+    : [{ latest: null, applied: 0, failed: [] }, { jobs: [], failedJobsLast24h: 0 }, []];
   const mem = process.memoryUsage();
   return {
     checkedAt: now.toISOString(),

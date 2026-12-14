@@ -51,6 +51,17 @@ async function revokeSessions(tx: Tx, platformUserId: string, reason: string) {
 }
 
 /**
+ * Throws LAST_SUPER_ADMIN unless an active SUPER_ADMIN other than `targetId` exists. Locks the
+ * active super admins until the transaction ends, so two concurrent changes cannot both pass.
+ */
+export async function assertAnotherSuperAdmin(tx: Tx, targetId: string) {
+  const admins = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "PlatformUser" WHERE role = 'SUPER_ADMIN' AND "isActive" = true
+    ORDER BY id FOR UPDATE`;
+  if (!admins.some((a) => a.id !== targetId)) throw lastSuperAdmin();
+}
+
+/**
  * Runs `change` on another operator inside a transaction. When the change would take an active
  * SUPER_ADMIN away (`removesSuperAdmin`), the active super admins are locked first and at least
  * one other must remain, so two concurrent changes cannot both remove the last ones.
@@ -67,12 +78,7 @@ async function changeOperator(
   const updated = await prisma.$transaction(async (tx) => {
     const target = await tx.platformUser.findUnique({ where: { id: targetId } });
     if (!target) throw notFound('Operator');
-    if (removesSuperAdmin(target)) {
-      const admins = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM "PlatformUser" WHERE role = 'SUPER_ADMIN' AND "isActive" = true
-        ORDER BY id FOR UPDATE`;
-      if (!admins.some((a) => a.id !== target.id)) throw lastSuperAdmin();
-    }
+    if (removesSuperAdmin(target)) await assertAnotherSuperAdmin(tx, target.id);
     const changes = await change(tx, target);
     await operatorAudit(tx, operator, meta, action, {
       entityType: 'platform_user',
@@ -204,7 +210,11 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
         async (tx, target) => {
           await tx.platformUser.update({
             where: { id: target.id },
-            data: { twoFactorEnabled: false, twoFactorSecretEnc: null, twoFactorLastUsedStep: null },
+            data: {
+              twoFactorEnabled: false,
+              twoFactorSecretEnc: null,
+              twoFactorLastUsedStep: null,
+            },
           });
           await revokeSessions(tx, target.id, '2fa_reset');
           return { twoFactorEnabled: { from: target.twoFactorEnabled, to: false } };

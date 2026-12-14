@@ -137,7 +137,9 @@ describe('onboarding', () => {
     expect(mail?.text).toContain(slug);
     const token = /token=([^\s]+)/.exec(mail!.text)![1]!;
 
-    const sub = await prisma.subscription.findFirstOrThrow({ where: { tenantId: res.body.tenant.id } });
+    const sub = await prisma.subscription.findFirstOrThrow({
+      where: { tenantId: res.body.tenant.id },
+    });
     expect(sub.status).toBe('TRIALING');
     expect(sub.trialEndsAt!.getTime() - Date.now()).toBeGreaterThan(20 * 86_400_000);
 
@@ -314,7 +316,12 @@ describe('status, limits and features', () => {
     const invite = await owner.auth(
       api()
         .post('/api/v1/users')
-        .send({ name: 'Extra User', email: `x-${tag()}@x.test`, roleId: role.id, password: PASSWORD }),
+        .send({
+          name: 'Extra User',
+          email: `x-${tag()}@x.test`,
+          roleId: role.id,
+          password: PASSWORD,
+        }),
     );
     expect(invite.status).toBe(402);
     expect(invite.body.error.code).toBe('PLAN_LIMIT_REACHED');

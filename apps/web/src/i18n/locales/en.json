@@ -521,7 +521,8 @@
       "invoice": "Invoices",
       "payment": "Payments",
       "report": "Report exports",
-      "payment_request": "Mobile-money requests"
+      "payment_request": "Mobile-money requests",
+      "messaging": "Customer messaging"
     },
     "entities": {
       "user": "User",
@@ -545,7 +546,8 @@
       "delivery_run": "Run",
       "customer_location": "Customer location",
       "customer_contact": "Customer contact",
-      "payment_request": "Mobile-money request"
+      "payment_request": "Mobile-money request",
+      "outbound_message": "Customer message"
     },
     "actor": {
       "USER": "User",
@@ -648,7 +650,10 @@
       "payment_request_failed": "Mobile-money request failed",
       "payment_request_succeeded": "Mobile-money payment confirmed",
       "payment_request_expired": "Mobile-money request expired",
-      "payment_request_review": "Mobile-money payment needs review"
+      "payment_request_review": "Mobile-money payment needs review",
+      "messaging_settings_updated": "Changed customer messaging settings",
+      "messaging_message_retried": "Sent a failed customer message again",
+      "customer_contact_consent_changed": "Changed a contact's message consent"
     }
   },
   "settings": {
@@ -659,7 +664,9 @@
       "workspace": "Business profile",
       "business": "Preferences",
       "plan": "Plan & usage",
-      "billing": "Plan & billing"
+      "billing": "Plan & billing",
+      "messaging": "Messaging",
+      "integrations": "Integrations"
     },
     "logo": {
       "title": "Logo",
@@ -1063,7 +1070,20 @@
         "email": "Email",
         "phone": "Phone",
         "isPrimary": "Primary contact",
-        "receivesInvoices": "Receives invoices"
+        "receivesInvoices": "Receives invoices",
+        "smsOptIn": "SMS updates",
+        "whatsappOptIn": "WhatsApp updates",
+        "locale": "Message language"
+      },
+      "smsBadge": "SMS",
+      "whatsappBadge": "WhatsApp",
+      "messages": {
+        "title": "Order and invoice updates",
+        "consentWording": "Switch these on only after the contact has agreed to receive service updates from you about their orders and invoices on that channel. They can withdraw at any time.",
+        "smsHint": "The contact agreed to receive SMS updates on this number.",
+        "whatsappHint": "The contact agreed to receive WhatsApp updates on this number.",
+        "workspaceLanguage": "Workspace language",
+        "recordedAt": "Consent last changed {{date}}"
       }
     },
     "pricing": {
@@ -3913,7 +3933,13 @@
     "the_callback_could_not_be_read": "The callback could not be read",
     "this_payment_provider_is_not_available": "This payment provider is not available",
     "this_provider_does_not_collect_from_the_chosen_wallet": "This provider does not collect from the chosen wallet",
-    "this_provider_does_not_collect_payments_in_currency": "This provider does not collect payments in {{currency}}"
+    "this_provider_does_not_collect_payments_in_currency": "This provider does not collect payments in {{currency}}",
+    "each_event_can_be_listed_only_once": "Each event can be listed only once",
+    "enter_2_to_12_digits_of_the_phone_number": "Enter 2 to 12 digits of the phone number",
+    "message_not_found": "Message not found",
+    "only_failed_messages_can_be_sent_again": "Only failed messages can be sent again",
+    "this_channel_is_not_set_up_on_the_platform_yet_so_it_cannot_17mct9y": "This channel is not set up on the platform yet, so it cannot be switched on",
+    "this_channel_is_switched_off_on_the_platform_for_now": "This channel is switched off on the platform for now"
   },
   "validation": {
     "zod": {
@@ -4611,7 +4637,7 @@
       "dismiss": "Dismiss"
     },
     "locked": {
-      "title": "{{feature}} is included in higher plans",
+      "title": "{{feature}}: included in higher plans",
       "upgrade": "Compare plans on the Billing page and contact LinenFlow to change your plan.",
       "askAdmin": "Ask your administrator about changing the plan.",
       "comparePlans": "Compare plans"
@@ -4686,10 +4712,160 @@
   },
   "integrations": {
     "names": {
-      "mobileMoney": "Mobile-money payment requests"
+      "mobileMoney": "Mobile-money payment requests",
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
     },
     "categories": {
-      "payments": "Payments"
+      "payments": "Payments",
+      "messaging": "Messaging"
+    },
+    "title": "Integrations",
+    "description": "External services the platform can use for your workspace. Each one works only when all four conditions are met.",
+    "empty": "No integrations available",
+    "active": "Active",
+    "inactive": "Not active",
+    "note": "Credentials are managed by the platform operators and are never shown here.",
+    "providers": {
+      "smtp": "SMTP mail server",
+      "africastalking": "Africa's Talking",
+      "whatsapp_cloud": "WhatsApp Business Cloud API"
+    },
+    "checks": {
+      "configured": "Set up on the platform",
+      "includedInPlan": "Included in your plan",
+      "platformFlagOn": "Allowed by the platform",
+      "enabledForWorkspace": "Switched on for this workspace"
+    }
+  },
+  "messaging": {
+    "title": "Customer messages",
+    "description": "Send your customers' contacts short SMS or WhatsApp updates about their orders and invoices.",
+    "viewLog": "Message log",
+    "saved": "Messaging settings saved",
+    "includedIn": "Included in: {{plans}}",
+    "channels": {
+      "EMAIL": "Email",
+      "SMS": "SMS",
+      "WHATSAPP": "WhatsApp"
+    },
+    "state": {
+      "active": "Sending",
+      "unavailable": "Unavailable",
+      "off": "Off"
+    },
+    "reasons": {
+      "NOT_IN_PLAN": "Your plan does not include this channel.",
+      "PLATFORM_OFF": "Switched off on the platform for now. Messages resume when it is switched back on.",
+      "NOT_CONFIGURED": "Not set up on the platform yet: the provider's credentials have not been supplied."
+    },
+    "channelHints": {
+      "SMS": "Text messages through Africa's Talking, in English or Kiswahili.",
+      "WHATSAPP": "WhatsApp messages through the official WhatsApp Business API, using approved templates."
+    },
+    "notInPlan": {
+      "title": "SMS and WhatsApp messages are not in your plan",
+      "description": "Upgrade to a plan that includes them to update customers by SMS or WhatsApp when their orders move and invoices are issued.",
+      "noPlans": "No public plan includes them at the moment. Contact support to discuss it.",
+      "viewBilling": "View plans and billing"
+    },
+    "events": {
+      "title": "When to send",
+      "description": "Messages go to every contact who agreed to receive them on that channel. Invoice messages go only to contacts who receive invoices, or the primary contact.",
+      "whenOn": "Choose the events now; messages start once you switch a channel on."
+    },
+    "eventNames": {
+      "collection": {
+        "scheduled": "Collection scheduled"
+      },
+      "order": {
+        "received": "Order received",
+        "ready": "Ready for delivery",
+        "out_for_delivery": "Out for delivery",
+        "delivered": "Delivered"
+      },
+      "invoice": {
+        "issued": "Invoice issued",
+        "overdue": "Invoice overdue"
+      }
+    },
+    "eventHints": {
+      "collection": {
+        "scheduled": "A pickup is booked, with its date."
+      },
+      "order": {
+        "received": "The linen has arrived at the laundry.",
+        "ready": "The order is clean, packed and waiting for delivery.",
+        "out_for_delivery": "The order has left on a delivery run.",
+        "delivered": "The order was delivered; the customer is asked to check the counts."
+      },
+      "invoice": {
+        "issued": "A new invoice with its amount and due date.",
+        "overdue": "An unpaid invoice is past its due date; repeated every 7 days."
+      }
+    },
+    "consent": {
+      "title": "Consent",
+      "body": "Messages are sent only to contacts who agreed to receive service updates. Record that agreement on the customer's contact (Customers → Contacts) after asking them; each change is dated and kept in the audit log. Turning consent off stops messages that are still waiting.",
+      "language": "Each contact gets messages in their preferred language (English or Kiswahili), otherwise in the workspace language.",
+      "retention": "The message log keeps the text of each message for 90 days; after that only the date, event and delivery status remain."
+    },
+    "languages": {
+      "en": "English",
+      "sw": "Kiswahili"
+    },
+    "statuses": {
+      "QUEUED": "Queued",
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "SKIPPED": "Skipped"
+    },
+    "skipReasons": {
+      "CHANNEL_OFF": "The channel was switched off before the message was sent.",
+      "EVENT_OFF": "This event was switched off before the message was sent.",
+      "NOT_IN_PLAN": "The plan no longer includes this channel.",
+      "PLATFORM_OFF": "The channel is switched off on the platform.",
+      "NOT_CONFIGURED": "The provider is not set up on the platform.",
+      "NO_CONSENT": "The contact no longer agrees to receive messages on this channel.",
+      "RECIPIENT_CHANGED": "The contact's phone number changed before the message was sent.",
+      "WORKSPACE_INACTIVE": "The workspace's subscription is not active.",
+      "EXPIRED": "Not sent within 24 hours, so it was dropped as out of date.",
+      "INTERRUPTED": "Sending was interrupted after the last attempt."
+    },
+    "log": {
+      "title": "Message log",
+      "description": "Every SMS and WhatsApp message to your customers' contacts, with its delivery status.",
+      "back": "Messaging settings",
+      "retried": "The message will be sent again shortly",
+      "anyStatus": "Any status",
+      "anyChannel": "Any channel",
+      "anyEvent": "Any event",
+      "from": "From",
+      "to": "To",
+      "lastDigits": "Number ends with",
+      "noMatches": "No messages match these filters",
+      "empty": "No messages yet",
+      "emptyDescription": "Messages appear here once a channel is on and an order or invoice event happens for a contact who agreed to receive them.",
+      "template": "Template {{name}}",
+      "preview": "Text preview (the approved template decides the exact wording)",
+      "text": "Text",
+      "erased": "The text was erased after 90 days.",
+      "retry": "Send again",
+      "fields": {
+        "createdAt": "Queued",
+        "recipient": "Recipient",
+        "channel": "Channel",
+        "event": "Event",
+        "status": "Status",
+        "attempts": "Attempts",
+        "language": "Language",
+        "sentAt": "Sent",
+        "nextAttemptAt": "Next attempt",
+        "provider": "Provider",
+        "error": "Problem"
+      }
     }
   }
 }

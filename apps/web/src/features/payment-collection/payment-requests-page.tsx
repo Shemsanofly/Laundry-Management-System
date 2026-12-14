@@ -25,8 +25,14 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import type { Paginated } from '@/lib/types';
-import { displayPhone, failureText, PaymentRequestStatusBadge } from './components';
-import { isOpenRequest, paymentCollectionKeys, POLL_MS, usePaymentCollectionStatus } from './queries';
+import { PaymentRequestStatusBadge } from './components';
+import { displayPhone, failureText } from './format';
+import {
+  isOpenRequest,
+  paymentCollectionKeys,
+  POLL_MS,
+  usePaymentCollectionStatus,
+} from './queries';
 
 const ALL = '__all';
 
@@ -97,7 +103,9 @@ function RequestsList({ available }: { available: boolean }) {
         id: 'createdAt',
         header: t('paymentRequests.fields.createdAt'),
         cell: ({ row }) => (
-          <span className="text-muted-foreground tabular">{f.dateTime(row.original.createdAt)}</span>
+          <span className="text-muted-foreground tabular">
+            {f.dateTime(row.original.createdAt)}
+          </span>
         ),
       },
       {
@@ -179,7 +187,10 @@ function RequestsList({ available }: { available: boolean }) {
 
   return (
     <>
-      <PageHeader title={t('paymentRequests.title')} description={t('paymentRequests.description')} />
+      <PageHeader
+        title={t('paymentRequests.title')}
+        description={t('paymentRequests.description')}
+      />
 
       {!available && (
         <div className="bg-muted/50 text-muted-foreground mb-4 flex gap-2 rounded-xl border p-4 text-sm">

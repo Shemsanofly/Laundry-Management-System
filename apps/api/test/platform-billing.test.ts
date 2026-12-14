@@ -5,9 +5,10 @@
 import { randomBytes } from 'node:crypto';
 import { subscriptionAccess, SUBSCRIPTION_GRACE_DAYS } from '@linenflow/shared';
 import { Prisma } from '@prisma/client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { runSubscriptionLifecycle } from '../src/jobs/subscription-lifecycle.js';
 import { prisma } from '../src/lib/prisma.js';
+import { realtime } from '../src/realtime/realtime.js';
 import { api, createTenant, createUser, login } from './helpers.js';
 import { operatorSession, PLATFORM } from './platform-helpers.js';
 
@@ -101,7 +102,11 @@ describe('plans', () => {
       select: { action: true },
     });
     expect(audit.map((a) => a.action)).toEqual(
-      expect.arrayContaining(['platform.plan.created', 'platform.plan.updated', 'platform.plan.deleted']),
+      expect.arrayContaining([
+        'platform.plan.created',
+        'platform.plan.updated',
+        'platform.plan.deleted',
+      ]),
     );
   });
 });
@@ -334,7 +339,10 @@ describe('subscription payments', () => {
           version: cancelled.body.subscription.version,
         }),
     );
-    expect(renewed.body.subscription).toMatchObject({ status: 'ACTIVE', plan: { code: plan.code } });
+    expect(renewed.body.subscription).toMatchObject({
+      status: 'ACTIVE',
+      plan: { code: plan.code },
+    });
     expect(renewed.body.history[0]).toMatchObject({ status: 'CANCELLED' });
     const workspace = await login(t.slug, t.email);
     const me = await workspace.auth(api().get('/api/v1/auth/me'));
@@ -387,7 +395,9 @@ describe('revenue', () => {
     );
     expect(third.status).toBe(201);
 
-    const res = await session.auth(api().get(`${PLATFORM}/revenue`).query({ from: month, to: month }));
+    const res = await session.auth(
+      api().get(`${PLATFORM}/revenue`).query({ from: month, to: month }),
+    );
     expect(res.status).toBe(200);
     const totalA = res.body.totals.find((x: { currency: string }) => x.currency === curA);
     const totalB = res.body.totals.find((x: { currency: string }) => x.currency === curB);
@@ -396,9 +406,7 @@ describe('revenue', () => {
     expect(res.body.byMonth).toEqual(
       expect.arrayContaining([{ month, currency: curA, total: '100.30', count: 2 }]),
     );
-    expect(
-      res.body.byPlan.filter((p: { plan: { id: string } }) => p.plan.id === plan.id),
-    ).toEqual(
+    expect(res.body.byPlan.filter((p: { plan: { id: string } }) => p.plan.id === plan.id)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ currency: curA, total: '100.30', count: 2 }),
         expect.objectContaining({ currency: curB, total: '7.00', count: 1 }),
@@ -485,12 +493,56 @@ describe('subscription lifecycle job', () => {
     const s2 = await runSubscriptionLifecycle(now, { tenantIds: ids });
     expect(s2).toMatchObject({ pastDue: 0, expired: 0, notified: 0 });
     const audit = await prisma.auditLog.findMany({
-      where: { tenantId: { in: ids }, actorType: 'SYSTEM', action: { startsWith: 'subscription.' } },
+      where: {
+        tenantId: { in: ids },
+        actorType: 'SYSTEM',
+        action: { startsWith: 'subscription.' },
+      },
     });
     expect(audit.map((a) => a.action).sort()).toEqual([
       'subscription.expired',
       'subscription.expired',
       'subscription.past_due',
     ]);
+  });
+});
+
+describe('workspace refresh', () => {
+  it('tells the workspace to reload after a payment, a limit or a feature change', async () => {
+    const { session } = await operatorSession('SUPER_ADMIN');
+    const t = await createTenant('rt');
+    const spy = vi.spyOn(realtime, 'toTenant');
+    try {
+      const now = Date.now();
+      await session.auth(
+        api()
+          .post(`${PLATFORM}/subscriptions/${t.tenant.id}/payments`)
+          .send({
+            amount: '1.00',
+            currency: 'USD',
+            method: 'CASH',
+            paidAt: iso(now),
+            periodStart: iso(now),
+            periodEnd: iso(now + 30 * DAY),
+            version: 1,
+          }),
+      );
+      await session.auth(
+        api()
+          .put(`${PLATFORM}/tenants/${t.tenant.id}/limits`)
+          .send({ maxUsersOverride: 9, maxBranchesOverride: null, reason: 'Agreed limit' }),
+      );
+      await session.auth(
+        api()
+          .put(`${PLATFORM}/tenants/${t.tenant.id}/features/smsMessages`)
+          .send({ enabled: false, reason: 'Not yet' }),
+      );
+      const calls = spy.mock.calls.filter(
+        ([id, ev]) => id === t.tenant.id && ev === 'tenant:changed',
+      );
+      expect(calls).toHaveLength(3);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

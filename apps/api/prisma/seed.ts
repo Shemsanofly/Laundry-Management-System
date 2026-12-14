@@ -15,6 +15,7 @@ import { hashPassword } from '../src/lib/password.js';
 import { syncPermissionCatalog } from '../src/lib/permission-sync.js';
 import { provisionTenant } from '../src/modules/tenant/provisioning.js';
 import { seedOperations } from './seed-operations.js';
+import { seedPlatformDemo } from './seed-platform.js';
 import { seedPortal } from './seed-portal.js';
 import { seedProduction } from './seed-production.js';
 
@@ -201,6 +202,7 @@ async function main() {
   await seedProduction(prisma, demoTenantId);
   await seedPortal(prisma, demoTenantId, DEMO_PASSWORD);
   await seedSecondTenant();
+  await seedPlatformDemo(prisma, demoTenantId);
   console.log(`\nDemo accounts (development only) — password for all: ${DEMO_PASSWORD}`);
   console.log(
     '  workspace zanzibar-linen: owner@, manager@, reception@, supervisor@, operator@, qc@, driver@, accounts@ (zanzibar-linen.test)',

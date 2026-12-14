@@ -22,27 +22,27 @@ outbound-messages job (every minute) ────┘
   claim (QUEUED → SENDING) → re-check conditions → adapter.send() → SENT | FAILED | SKIPPED
 ```
 
-| Part | Where |
-| --- | --- |
-| Channel contract, errors, masking | `apps/api/src/integrations/messaging/channel.ts` |
-| Africa's Talking SMS adapter | `apps/api/src/integrations/messaging/africastalking.ts` |
-| WhatsApp Cloud API adapter | `apps/api/src/integrations/messaging/whatsapp-cloud.ts` |
-| E-mail through the same contract | `apps/api/src/integrations/messaging/email-channel.ts` |
-| Adapter registry (from env) | `apps/api/src/integrations/messaging/registry.ts` |
-| Integrations status registry | `apps/api/src/integrations/status.ts` |
-| Queueing, settings, message log | `apps/api/src/modules/messaging/messaging.service.ts` |
-| Message texts and WhatsApp templates | `apps/api/src/modules/messaging/templates.ts` |
-| Sender job | `apps/api/src/modules/messaging/outbound.job.ts` |
-| Routes | `apps/api/src/modules/messaging/messaging.routes.ts` |
-| Shared schemas and DTOs | `packages/shared/src/messaging.ts` |
+| Part                                 | Where                                                   |
+| ------------------------------------ | ------------------------------------------------------- |
+| Channel contract, errors, masking    | `apps/api/src/integrations/messaging/channel.ts`        |
+| Africa's Talking SMS adapter         | `apps/api/src/integrations/messaging/africastalking.ts` |
+| WhatsApp Cloud API adapter           | `apps/api/src/integrations/messaging/whatsapp-cloud.ts` |
+| E-mail through the same contract     | `apps/api/src/integrations/messaging/email-channel.ts`  |
+| Adapter registry (from env)          | `apps/api/src/integrations/messaging/registry.ts`       |
+| Integrations status registry         | `apps/api/src/integrations/status.ts`                   |
+| Queueing, settings, message log      | `apps/api/src/modules/messaging/messaging.service.ts`   |
+| Message texts and WhatsApp templates | `apps/api/src/modules/messaging/templates.ts`           |
+| Sender job                           | `apps/api/src/modules/messaging/outbound.job.ts`        |
+| Routes                               | `apps/api/src/modules/messaging/messaging.routes.ts`    |
+| Shared schemas and DTOs              | `packages/shared/src/messaging.ts`                      |
 
 ### Channel adapter contract
 
 ```ts
 interface ChannelAdapter {
   channel: 'EMAIL' | 'SMS' | 'WHATSAPP';
-  provider: string;          // stored on each message, e.g. "africastalking"
-  configured: boolean;       // the server has the credentials it needs
+  provider: string; // stored on each message, e.g. "africastalking"
+  configured: boolean; // the server has the credentials it needs
   disabledReason?: string;
   send(message: { to; body; subject?; template? }): Promise<{ providerMessageId: string | null }>;
 }
@@ -58,15 +58,15 @@ nothing is queued for it, it cannot be switched on by a workspace and it refuses
 
 ### Events
 
-| Event | Fired when | Who receives it |
-| --- | --- | --- |
-| `collection.scheduled` | an order is created as a scheduled collection (incl. a portal request being scheduled) | all opted-in contacts |
-| `order.received` | an order reaches `RECEIVED` (or is created as a counter drop-off) | all opted-in contacts |
-| `order.ready` | `READY_FOR_DELIVERY` | all opted-in contacts |
-| `order.out_for_delivery` | `OUT_FOR_DELIVERY` | all opted-in contacts |
-| `order.delivered` | `DELIVERED` | all opted-in contacts |
-| `invoice.issued` | an invoice is issued | opted-in contacts that receive invoices, or the primary contact |
-| `invoice.overdue` | the reminders job finds it overdue; again every 7 days while it stays overdue | same as above |
+| Event                    | Fired when                                                                             | Who receives it                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `collection.scheduled`   | an order is created as a scheduled collection (incl. a portal request being scheduled) | all opted-in contacts                                           |
+| `order.received`         | an order reaches `RECEIVED` (or is created as a counter drop-off)                      | all opted-in contacts                                           |
+| `order.ready`            | `READY_FOR_DELIVERY`                                                                   | all opted-in contacts                                           |
+| `order.out_for_delivery` | `OUT_FOR_DELIVERY`                                                                     | all opted-in contacts                                           |
+| `order.delivered`        | `DELIVERED`                                                                            | all opted-in contacts                                           |
+| `invoice.issued`         | an invoice is issued                                                                   | opted-in contacts that receive invoices, or the primary contact |
+| `invoice.overdue`        | the reminders job finds it overdue; again every 7 days while it stays overdue          | same as above                                                   |
 
 Hooks: `publishOrderEffects` (orders service; every status change goes through it),
 `issueInvoice` (finance service) and `overdueInvoices` (`src/jobs/reminders.ts`).
@@ -121,16 +121,16 @@ masked).
 
 All optional. Nothing is sent until the credentials are set.
 
-| Variable | Meaning |
-| --- | --- |
-| `AT_USERNAME` | Africa's Talking username (`sandbox` in the sandbox). |
-| `AT_API_KEY` | Africa's Talking API key. |
-| `AT_SENDER_ID` | Registered alphanumeric sender ID or short code (optional). |
-| `AT_ENVIRONMENT` | `sandbox` (default) or `production`. |
-| `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID of the WhatsApp Business account. |
-| `WHATSAPP_ACCESS_TOKEN` | System-user access token with `whatsapp_business_messaging`. |
-| `WHATSAPP_API_VERSION` | Graph API version, default `v21.0`. |
-| `WHATSAPP_TEMPLATES` | JSON map event → template name, for names other than the defaults. |
+| Variable                   | Meaning                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `AT_USERNAME`              | Africa's Talking username (`sandbox` in the sandbox).              |
+| `AT_API_KEY`               | Africa's Talking API key.                                          |
+| `AT_SENDER_ID`             | Registered alphanumeric sender ID or short code (optional).        |
+| `AT_ENVIRONMENT`           | `sandbox` (default) or `production`.                               |
+| `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID of the WhatsApp Business account.                  |
+| `WHATSAPP_ACCESS_TOKEN`    | System-user access token with `whatsapp_business_messaging`.       |
+| `WHATSAPP_API_VERSION`     | Graph API version, default `v21.0`.                                |
+| `WHATSAPP_TEMPLATES`       | JSON map event → template name, for names other than the defaults. |
 
 SMS: `POST https://api.sandbox.africastalking.com/version1/messaging` (sandbox) or
 `https://api.africastalking.com/version1/messaging` (production), form-encoded `username`, `to`,
@@ -148,15 +148,15 @@ template per event in **Meta Business Manager → WhatsApp Manager → Message t
 "Utility", in English (`en`) and Kiswahili (`sw`), with these names (or map other names with
 `WHATSAPP_TEMPLATES`) and body variables in this order:
 
-| Template | Body variables |
-| --- | --- |
-| `linenflow_collection_scheduled` | {{1}} laundry, {{2}} order number, {{3}} collection date |
-| `linenflow_order_received` | {{1}} laundry, {{2}} order number |
-| `linenflow_order_ready` | {{1}} laundry, {{2}} order number |
-| `linenflow_order_out_for_delivery` | {{1}} laundry, {{2}} order number |
-| `linenflow_order_delivered` | {{1}} laundry, {{2}} order number |
-| `linenflow_invoice_issued` | {{1}} laundry, {{2}} invoice number, {{3}} amount, {{4}} due date |
-| `linenflow_invoice_overdue` | {{1}} laundry, {{2}} invoice number, {{3}} amount outstanding, {{4}} due date |
+| Template                           | Body variables                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| `linenflow_collection_scheduled`   | {{1}} laundry, {{2}} order number, {{3}} collection date                      |
+| `linenflow_order_received`         | {{1}} laundry, {{2}} order number                                             |
+| `linenflow_order_ready`            | {{1}} laundry, {{2}} order number                                             |
+| `linenflow_order_out_for_delivery` | {{1}} laundry, {{2}} order number                                             |
+| `linenflow_order_delivered`        | {{1}} laundry, {{2}} order number                                             |
+| `linenflow_invoice_issued`         | {{1}} laundry, {{2}} invoice number, {{3}} amount, {{4}} due date             |
+| `linenflow_invoice_overdue`        | {{1}} laundry, {{2}} invoice number, {{3}} amount outstanding, {{4}} due date |
 
 Suggested English text matches the SMS texts in `templates.ts`. The text the customer sees is the
 approved template's; the message log shows the SMS wording as a preview, plus the template name
@@ -177,14 +177,14 @@ assessed.
 
 ## API
 
-| Method and path | Permission | Notes |
-| --- | --- | --- |
-| `GET /api/v1/messaging/settings` | `settings.view` | channels with `configured`, `includedInPlan`, `platformFlagOn`, `unavailableReason`, plans that include them; selected events |
-| `PATCH /api/v1/messaging/settings` | `settings.edit` | `{ smsEnabled?, whatsappEnabled?, events? }`; switching on: 402 `FEATURE_NOT_IN_PLAN`, 409 `CHANNEL_SWITCHED_OFF`, 409 `CHANNEL_NOT_CONFIGURED` |
-| `GET /api/v1/messaging/messages` | `settings.view` | filters `status`, `channel`, `event`, `from`, `to`, `recipient` (last digits); numbers masked |
-| `GET /api/v1/messaging/messages/:id` | `settings.view` | |
-| `POST /api/v1/messaging/messages/:id/retry` | `settings.edit` | failed messages only (409 otherwise); 402 if the plan lacks the channel |
-| `GET /api/v1/tenant/integrations` | `settings.view` | every integration: `configured`, `enabledForWorkspace`, `includedInPlan`, `platformFlagOn`, `active` |
+| Method and path                             | Permission      | Notes                                                                                                                                           |
+| ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/messaging/settings`            | `settings.view` | channels with `configured`, `includedInPlan`, `platformFlagOn`, `unavailableReason`, plans that include them; selected events                   |
+| `PATCH /api/v1/messaging/settings`          | `settings.edit` | `{ smsEnabled?, whatsappEnabled?, events? }`; switching on: 402 `FEATURE_NOT_IN_PLAN`, 409 `CHANNEL_SWITCHED_OFF`, 409 `CHANNEL_NOT_CONFIGURED` |
+| `GET /api/v1/messaging/messages`            | `settings.view` | filters `status`, `channel`, `event`, `from`, `to`, `recipient` (last digits); numbers masked                                                   |
+| `GET /api/v1/messaging/messages/:id`        | `settings.view` |                                                                                                                                                 |
+| `POST /api/v1/messaging/messages/:id/retry` | `settings.edit` | failed messages only (409 otherwise); 402 if the plan lacks the channel                                                                         |
+| `GET /api/v1/tenant/integrations`           | `settings.view` | every integration: `configured`, `enabledForWorkspace`, `includedInPlan`, `platformFlagOn`, `active`                                            |
 
 Portal (customer) accounts cannot call any of these.
 

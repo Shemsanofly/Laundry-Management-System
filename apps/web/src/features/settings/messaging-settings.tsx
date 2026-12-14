@@ -26,12 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/features/auth/auth-context';
 import { api } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
-
-export const messagingKeys = {
-  settings: ['messaging', 'settings'] as const,
-  messages: ['messaging', 'messages'] as const,
-  integrations: ['tenant', 'integrations'] as const,
-};
+import { messagingKeys } from './messaging-queries';
 
 const CHANNEL_ICONS = { SMS: MessageSquareIcon, WHATSAPP: MessageCircleIcon } as const;
 
@@ -138,9 +133,7 @@ export function MessagingSettings() {
         </CardHeader>
         <CardContent className="grid gap-3 text-sm">
           {plans.length > 0 ? (
-            <p>
-              {t('messaging.includedIn', { plans: plans.map((p) => p.name).join(', ') })}
-            </p>
+            <p>{t('messaging.includedIn', { plans: plans.map((p) => p.name).join(', ') })}</p>
           ) : (
             <p className="text-muted-foreground">{t('messaging.notInPlan.noPlans')}</p>
           )}

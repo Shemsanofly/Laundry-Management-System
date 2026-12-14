@@ -77,8 +77,7 @@ export const paymentCollectionRouter = new ApiRouter('/payment-collection', 'Pay
     feature: 'mobileMoneyPayments',
     params: idParams,
     response: paymentRequestDto,
-    handler: ({ req, auth, params }) =>
-      collection.cancelRequest(auth, params.id, requestMeta(req)),
+    handler: ({ req, auth, params }) => collection.cancelRequest(auth, params.id, requestMeta(req)),
   })
   .route({
     method: 'get',

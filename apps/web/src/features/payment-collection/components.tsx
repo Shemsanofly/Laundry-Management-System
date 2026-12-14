@@ -1,19 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  formatTanzanianPhone,
   paymentRequestCreateSchema,
   type PaymentCollectionProviderDto,
   type PaymentRequestDto,
   type PaymentRequestStatus,
 } from '@linenflow/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  CheckCircle2Icon,
-  CircleXIcon,
-  InfoIcon,
-  Loader2Icon,
-  SmartphoneIcon,
-} from 'lucide-react';
+import { CheckCircle2Icon, CircleXIcon, InfoIcon, Loader2Icon, SmartphoneIcon } from 'lucide-react';
 import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -46,8 +39,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/auth-context';
 import { invalidateOperations, opsKeys } from '@/features/ops/queries';
 import { useFormatters } from '@/hooks/use-formatters';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
+import { inputAmount, minor } from '@/features/finance/money';
+import { displayPhone, failureText } from './format';
 import {
   isOpenRequest,
   paymentCollectionKeys,
@@ -73,23 +68,6 @@ export function PaymentRequestStatusBadge({ status }: { status: PaymentRequestSt
   return <Badge variant={BADGE[status]}>{t(`paymentRequestStatus.${status}`)}</Badge>;
 }
 
-/** Codes LinenFlow itself sets; a provider's own codes are shown as they come. */
-const KNOWN_FAILURES = ['INITIATE_NO_ANSWER', 'AMOUNT_MISMATCH', 'PROVIDER_FAILED', 'REJECTED'];
-
-export function failureText(
-  t: (key: string, opts?: Record<string, unknown>) => string,
-  r: Pick<PaymentRequestDto, 'failureCode'>,
-): string | null {
-  if (!r.failureCode) return null;
-  return KNOWN_FAILURES.includes(r.failureCode)
-    ? t(`paymentRequests.failure.${r.failureCode}`)
-    : t('paymentRequests.failure.provider', { code: r.failureCode });
-}
-
-export function displayPhone(msisdn: string): string {
-  return formatTanzanianPhone(msisdn);
-}
-
 type FormValues = z.input<typeof paymentRequestCreateSchema>;
 
 interface InvoiceRef {
@@ -109,12 +87,15 @@ export function RequestPaymentDialog({
   invoice,
   providers,
   suggestedMsisdn,
+  reservedMinor,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoice: InvoiceRef;
   providers: PaymentCollectionProviderDto[];
   suggestedMsisdn: string | null;
+  /** Amount (minor units) already asked for by open requests on this invoice. */
+  reservedMinor: number;
 }) {
   const { t } = useTranslation();
   const [requestId, setRequestId] = React.useState<string | null>(null);
@@ -142,6 +123,7 @@ export function RequestPaymentDialog({
               invoice={invoice}
               providers={providers}
               suggestedMsisdn={suggestedMsisdn}
+              reservedMinor={reservedMinor}
               onCancel={() => onOpenChange(false)}
               onCreated={setRequestId}
             />
@@ -155,19 +137,22 @@ function RequestForm({
   invoice,
   providers,
   suggestedMsisdn,
+  reservedMinor,
   onCancel,
   onCreated,
 }: {
   invoice: InvoiceRef;
   providers: PaymentCollectionProviderDto[];
   suggestedMsisdn: string | null;
+  reservedMinor: number;
   onCancel: () => void;
   onCreated: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  // One key per dialog session: a retried submission cannot prompt the customer twice.
-  const [idempotencyKey] = React.useState(() => crypto.randomUUID());
+  // One key per attempt: a retried submission (timeout, double click) cannot prompt the customer
+  // twice. A refused attempt gets a new key, so the corrected form is a new request.
+  const idempotencyKey = React.useRef(crypto.randomUUID());
   const usable = providers.filter((p) => p.currencies.includes(invoice.currency));
   const form = useForm<FormValues>({
     resolver: zodResolver(paymentRequestCreateSchema),
@@ -175,7 +160,7 @@ function RequestForm({
       invoiceId: invoice.id,
       provider: usable[0]?.key ?? '',
       msisdn: suggestedMsisdn ? displayPhone(suggestedMsisdn) : '',
-      amount: invoice.balance.endsWith('.00') ? invoice.balance.slice(0, -3) : invoice.balance,
+      amount: inputAmount(Math.max(0, minor(invoice.balance) - reservedMinor)),
     },
   });
   const { errors } = form.formState;
@@ -187,14 +172,24 @@ function RequestForm({
       api<PaymentRequestDto>('/payment-collection/requests', {
         method: 'POST',
         body,
-        headers: { 'Idempotency-Key': idempotencyKey },
+        headers: { 'Idempotency-Key': idempotencyKey.current },
       }),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: paymentCollectionKeys.all });
       qc.setQueryData(paymentCollectionKeys.request(r.id), r);
       onCreated(r.id);
     },
-    onError: (err) => showApiError(err, form),
+    onError: (err) => {
+      if (
+        err instanceof ApiError &&
+        err.status >= 400 &&
+        err.status < 500 &&
+        err.code !== 'IDEMPOTENCY_IN_PROGRESS'
+      ) {
+        idempotencyKey.current = crypto.randomUUID();
+      }
+      showApiError(err, form);
+    },
   });
 
   if (!usable.length) {
@@ -384,7 +379,9 @@ function RequestProgress({
       </div>
       <DialogFooter>
         {open && <CancelRequestButton request={r} />}
-        <Button onClick={onClose}>{open ? t('paymentRequests.closeAndWait') : t('paymentRequests.close')}</Button>
+        <Button onClick={onClose}>
+          {open ? t('paymentRequests.closeAndWait') : t('paymentRequests.close')}
+        </Button>
       </DialogFooter>
     </>
   );
@@ -437,13 +434,7 @@ export function CancelRequestButton({
  * The invoice page's mobile-money section: the "Request payment" action and the invoice's
  * requests. Renders nothing unless collection is available and the person may see payments.
  */
-export function InvoiceMobileMoney({
-  invoice,
-  isOpen,
-}: {
-  invoice: InvoiceRef;
-  isOpen: boolean;
-}) {
+export function InvoiceMobileMoney({ invoice, isOpen }: { invoice: InvoiceRef; isOpen: boolean }) {
   const { can } = useAuth();
   const status = usePaymentCollectionStatus();
   const available = status.data?.available === true && can('payments.view');
@@ -539,6 +530,9 @@ function InvoiceMobileMoneyCard({
           invoice={invoice}
           providers={providers}
           suggestedMsisdn={query.data.suggestedMsisdn}
+          reservedMinor={requests
+            .filter((r) => isOpenRequest(r.status))
+            .reduce((total, r) => total + minor(r.amount), 0)}
         />
       )}
     </Card>

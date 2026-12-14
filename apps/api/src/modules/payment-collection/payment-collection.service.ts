@@ -356,10 +356,18 @@ export async function createRequest(
       },
     });
     if (updated.count) {
-      await auditByUser(auth.db, auth, meta, 'payment_request.failed', 'payment_request', request.id, {
-        failureCode: (result.failureCode ?? 'REJECTED').slice(0, 60),
-        stage: 'initiate',
-      });
+      await auditByUser(
+        auth.db,
+        auth,
+        meta,
+        'payment_request.failed',
+        'payment_request',
+        request.id,
+        {
+          failureCode: (result.failureCode ?? 'REJECTED').slice(0, 60),
+          stage: 'initiate',
+        },
+      );
     }
   }
   return getRequest(auth, request.id);

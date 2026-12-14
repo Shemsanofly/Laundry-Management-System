@@ -6,7 +6,8 @@
 
 const PHONE_KEY = /msisdn|phone|mobile/i;
 const NAME_KEY = /^(first|last|middle|full|payer|customer|sender|account)_?name$/i;
-const SECRET_KEY = /(^|_)pin($|_)|password|secret|token|signature|api_?key|authorization|credential/i;
+const SECRET_KEY =
+  /(^|_)pin($|_)|password|secret|token|signature|api_?key|authorization|credential/i;
 /** Tanzanian numbers in the usual forms: +255…, 255…, 0[67]… (spaces and dashes allowed). */
 const TZ_PHONE = /(?:\+?255|\b0)[\s-]?[67]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b/g;
 const MAX_DEPTH = 8;

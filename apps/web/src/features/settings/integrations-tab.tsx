@@ -16,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { messagingKeys } from './messaging-settings';
+import { messagingKeys } from './messaging-queries';
 
 const ICONS: Record<string, typeof MailIcon> = {
   email: MailIcon,

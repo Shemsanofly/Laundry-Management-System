@@ -3,7 +3,7 @@
  * test-only adapter here (never in product code) that records calls and verifies an HMAC over
  * the raw callback body, so the tests can craft signed and forged callbacks.
  */
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { MobileWallet } from '@linenflow/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -208,7 +208,9 @@ describe('availability', () => {
       [provider.key, queryProvider.key].sort(),
     );
 
-    const integration = (await integrationStatuses(w.tenantId)).find((i) => i.key === 'mobileMoney');
+    const integration = (await integrationStatuses(w.tenantId)).find(
+      (i) => i.key === 'mobileMoney',
+    );
     expect(integration).toMatchObject({
       category: 'payments',
       configured: true,
@@ -254,9 +256,7 @@ describe('availability', () => {
     const res = await requestPayment(w.owner, inv.id);
     expect(res.status).toBe(402);
     expect(res.body.error.code).toBe('FEATURE_NOT_IN_PLAN');
-    expect((await w.owner.auth(api().get('/api/v1/payment-collection/requests'))).status).toBe(
-      402,
-    );
+    expect((await w.owner.auth(api().get('/api/v1/payment-collection/requests'))).status).toBe(402);
   });
 
   it('is unavailable while the platform switch is off', async () => {
@@ -306,9 +306,7 @@ describe('creating requests', () => {
     const usd = await invoice(w, c.id, { currency: 'USD', total: '100.00' });
     const wrongCurrency = await requestPayment(w.owner, usd.id, { amount: '10' });
     expect(wrongCurrency.status).toBe(400);
-    expect(wrongCurrency.body.error.message).toBe(
-      'This provider does not collect payments in USD',
-    );
+    expect(wrongCurrency.body.error.message).toBe('This provider does not collect payments in USD');
     expect(provider.calls.some((call) => call.currency === 'USD')).toBe(false);
   });
 
@@ -413,8 +411,7 @@ describe('creating requests', () => {
     );
     expect(cancelled.status).toBe('CANCELLED');
     expect(
-      (await w.owner.auth(api().post(`/api/v1/payment-collection/requests/${r.id}/cancel`)))
-        .status,
+      (await w.owner.auth(api().post(`/api/v1/payment-collection/requests/${r.id}/cancel`))).status,
     ).toBe(409);
 
     // The customer approves the old prompt anyway: not recorded, staff are alerted.
@@ -448,9 +445,9 @@ describe('permissions and tenant isolation', () => {
     for (const s of [driver, operator]) {
       expect((await requestPayment(s, inv.id, { amount: '100' })).status).toBe(403);
       expect((await s.auth(api().get('/api/v1/payment-collection/requests'))).status).toBe(403);
-      expect(
-        (await s.auth(api().get(`/api/v1/payment-collection/requests/${r.id}`))).status,
-      ).toBe(403);
+      expect((await s.auth(api().get(`/api/v1/payment-collection/requests/${r.id}`))).status).toBe(
+        403,
+      );
       expect(
         (await s.auth(api().post(`/api/v1/payment-collection/requests/${r.id}/cancel`))).status,
       ).toBe(403);
@@ -600,17 +597,23 @@ describe('callbacks', () => {
       'SUBMITTED',
     );
     expect(await prisma.payment.count({ where: { tenantId: w.tenantId } })).toBe(0);
+    // The rejected attempt is recorded by hash and size only; its body is not stored.
     const stored = await prisma.paymentProviderEvent.findFirstOrThrow({
-      where: { provider: provider.key, signatureValid: false, payload: { path: ['events', '0', 'externalId'], equals: r.externalId } },
+      where: {
+        provider: provider.key,
+        signatureValid: false,
+        payloadHash: createHash('sha256').update(JSON.stringify(body)).digest('hex'),
+      },
     });
     expect(stored.outcome).toBe('SIGNATURE_INVALID');
-    expect(JSON.stringify(stored.payload)).not.toContain('712345678');
+    expect(stored.payload).toEqual({
+      omitted: 'SIGNATURE_INVALID',
+      bytes: Buffer.byteLength(JSON.stringify(body)),
+    });
 
     // The forged attempt did not burn the event key: the genuine callback still records.
     expect((await webhook(body)).status).toBe(200);
-    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe(
-      'PAID',
-    );
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe('PAID');
   });
 
   it('records concurrent duplicate callbacks once', async () => {
@@ -630,9 +633,7 @@ describe('callbacks', () => {
     const after = await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } });
     expect(after.amountPaid.toFixed(2)).toBe('9000.00');
     expect(after.status).toBe('PAID');
-    expect(
-      await prisma.paymentProviderEvent.count({ where: { paymentRequestId: r.id } }),
-    ).toBe(3);
+    expect(await prisma.paymentProviderEvent.count({ where: { paymentRequestId: r.id } })).toBe(3);
   });
 
   it('does not record a success with a different amount and alerts staff', async () => {
@@ -641,12 +642,10 @@ describe('callbacks', () => {
     const inv = await invoice(w, c.id, { total: '5000.00' });
     const r = expectStatus(await requestPayment(w.owner, inv.id, { amount: '5000' }), 201);
     expect((await webhook(success(r.externalId, '500.00'))).status).toBe(200);
-    expect((await webhook(success(r.externalId, '5000.00', { currency: 'USD' }))).status).toBe(
+    expect((await webhook(success(r.externalId, '5000.00', { currency: 'USD' }))).status).toBe(200);
+    expect((await webhook(success(r.externalId, '5000.00', { amount: undefined }))).status).toBe(
       200,
     );
-    expect(
-      (await webhook(success(r.externalId, '5000.00', { amount: undefined }))).status,
-    ).toBe(200);
     expect(await prisma.payment.count({ where: { tenantId: w.tenantId } })).toBe(0);
     const row = await prisma.paymentRequest.findUniqueOrThrow({ where: { id: r.id } });
     expect(row).toMatchObject({ status: 'SUBMITTED', failureCode: 'AMOUNT_MISMATCH' });
@@ -667,7 +666,14 @@ describe('callbacks', () => {
     const inv = await invoice(w, c.id);
     const r = expectStatus(await requestPayment(w.owner, inv.id, { amount: '100' }), 201);
     const res = await webhook({
-      events: [{ eventKey: `fail-${r.externalId}`, externalId: r.externalId, outcome: 'FAILED', failureCode: 'USER_CANCELLED' }],
+      events: [
+        {
+          eventKey: `fail-${r.externalId}`,
+          externalId: r.externalId,
+          outcome: 'FAILED',
+          failureCode: 'USER_CANCELLED',
+        },
+      ],
     });
     expect(res.status).toBe(200);
     const row = await prisma.paymentRequest.findUniqueOrThrow({ where: { id: r.id } });

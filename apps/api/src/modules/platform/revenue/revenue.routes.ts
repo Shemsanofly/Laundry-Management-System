@@ -5,7 +5,7 @@
  * payments, and is labelled as such.
  */
 import { revenueQuerySchema, type RevenueReport } from '@linenflow/shared';
-import { Prisma } from '@prisma/client';
+import { type Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { sendCsv } from '../../../lib/csv.js';
 import { validationError } from '../../../lib/errors.js';
@@ -17,11 +17,17 @@ import { monthStart, sqlTimestamp } from '../common.js';
 function range(q: { from?: string; to?: string }, now = new Date()) {
   const from = q.from ? new Date(`${q.from}-01T00:00:00.000Z`) : monthStart(now, 11);
   const toMonth = q.to ? new Date(`${q.to}-01T00:00:00.000Z`) : monthStart(now);
-  if (toMonth < from) throw validationError([{ path: 'to', message: 'The end is before the start' }]);
+  if (toMonth < from)
+    throw validationError([{ path: 'to', message: 'The end is before the start' }]);
   const end = new Date(Date.UTC(toMonth.getUTCFullYear(), toMonth.getUTCMonth() + 1, 1));
   if (end.getTime() - from.getTime() > 5 * 366 * 86_400_000)
     throw validationError([{ path: 'from', message: 'Choose at most 5 years' }]);
-  return { from, end, fromKey: from.toISOString().slice(0, 7), toKey: toMonth.toISOString().slice(0, 7) };
+  return {
+    from,
+    end,
+    fromKey: from.toISOString().slice(0, 7),
+    toKey: toMonth.toISOString().slice(0, 7),
+  };
 }
 
 export async function revenueReport(q: { from?: string; to?: string }): Promise<RevenueReport> {
@@ -80,7 +86,9 @@ export async function revenueReport(q: { from?: string; to?: string }): Promise<
         total: money(b._sum.amount),
         count: b._count._all,
       }))
-      .sort((a, b) => a.plan.name.localeCompare(b.plan.name) || a.currency.localeCompare(b.currency)),
+      .sort(
+        (a, b) => a.plan.name.localeCompare(b.plan.name) || a.currency.localeCompare(b.currency),
+      ),
     totals: totals.map((t) => ({
       currency: t.currency,
       total: money(t._sum.amount),
@@ -88,7 +96,11 @@ export async function revenueReport(q: { from?: string; to?: string }): Promise<
     })),
     contractedMrr: [...mrr.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, v]) => ({ currency, amount: money(v.amount), subscriptions: v.subscriptions })),
+      .map(([currency, v]) => ({
+        currency,
+        amount: money(v.amount),
+        subscriptions: v.subscriptions,
+      })),
   };
 }
 

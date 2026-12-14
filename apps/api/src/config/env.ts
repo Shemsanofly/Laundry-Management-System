@@ -39,6 +39,10 @@ const schema = z
     LOGIN_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
     RATE_LIMIT_ENABLED: bool(true),
+    /** memory: counters per process. postgres: shared by every API instance (use with replicas). */
+    RATE_LIMIT_STORE: z.enum(['memory', 'postgres']).default('memory'),
+    /** local: live updates reach this process's sockets only. postgres: relayed between instances. */
+    REALTIME_ADAPTER: z.enum(['local', 'postgres']).default('local'),
     ALLOW_PUBLIC_SIGNUP: bool(true),
     TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(14),
     SWAGGER_ENABLED: bool(true),

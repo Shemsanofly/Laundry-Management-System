@@ -1,10 +1,13 @@
 import type { Server as HttpServer } from 'node:http';
+import { createAdapter } from '@socket.io/postgres-adapter';
+import pg from 'pg';
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import { resolvePrincipal } from '../middleware/authenticate.js';
 import { logger } from '../lib/logger.js';
 
 let io: Server | null = null;
+let adapterPool: pg.Pool | null = null;
 
 const rooms = {
   tenant: (tenantId: string) => `tenant:${tenantId}`,
@@ -12,6 +15,15 @@ const rooms = {
   session: (sessionId: string) => `session:${sessionId}`,
   customer: (tenantId: string, customerId: string) => `customer:${tenantId}:${customerId}`,
 };
+
+/** Socket.IO adapter relaying events between API instances through PostgreSQL. */
+export function postgresAdapter(pool: pg.Pool) {
+  return createAdapter(pool, {
+    tableName: 'socket_io_attachments',
+    channelPrefix: 'linenflow_realtime',
+    errorHandler: (err) => logger.error({ err }, 'realtime adapter error'),
+  });
+}
 
 /**
  * Socket.IO server. Clients authenticate with their access token in the handshake
@@ -24,6 +36,16 @@ export function initRealtime(server: HttpServer): Server {
     cors: { origin: env.corsOrigins, credentials: true },
     serveClient: false,
   });
+
+  // With several API instances, events must reach sockets connected to the other instances.
+  // REALTIME_ADAPTER=postgres relays them through PostgreSQL LISTEN/NOTIFY (one listening
+  // connection per instance; large payloads go through the socket_io_attachments table).
+  if (env.REALTIME_ADAPTER === 'postgres') {
+    adapterPool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 2 });
+    adapterPool.on('error', (err) => logger.error({ err }, 'realtime adapter pool error'));
+    io.adapter(postgresAdapter(adapterPool));
+    logger.info('realtime: PostgreSQL adapter enabled');
+  }
 
   io.use(async (socket, next) => {
     try {
@@ -76,5 +98,7 @@ export const realtime = {
   async close() {
     await io?.close();
     io = null;
+    await adapterPool?.end();
+    adapterPool = null;
   },
 };

@@ -16,6 +16,7 @@
     "prisma/seed-operations.ts",
     "prisma/seed-production.ts",
     "prisma/seed-portal.ts",
+    "prisma/seed-platform.ts",
     "vitest.config.ts"
   ]
 }

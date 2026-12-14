@@ -31,6 +31,7 @@ import { prisma } from '../../../lib/prisma.js';
 import type { RequestMeta } from '../../../lib/request-meta.js';
 import { iso, operatorAudit, personRef } from '../common.js';
 import type { PlatformAuthContext } from '../platform-principal.js';
+import { realtime } from '../../../realtime/realtime.js';
 
 type Tx = Prisma.TransactionClient;
 const DAY_MS = 86_400_000;
@@ -202,7 +203,9 @@ export async function getSubscription(tenantId: string) {
   };
 }
 
+/** Answers with the new state after a change and tells the workspace's open apps to reload. */
 async function reload(tenantId: string) {
+  realtime.toTenant(tenantId, 'tenant:changed', {});
   return getSubscription(tenantId);
 }
 
@@ -375,7 +378,10 @@ export async function voidPayment(
         status: { from: sub.status, to: update.status ?? sub.status },
         currentPeriodEnd: {
           from: iso(sub.currentPeriodEnd),
-          to: update.currentPeriodEnd === undefined ? iso(sub.currentPeriodEnd) : iso(update.currentPeriodEnd as Date | null),
+          to:
+            update.currentPeriodEnd === undefined
+              ? iso(sub.currentPeriodEnd)
+              : iso(update.currentPeriodEnd as Date | null),
         },
       },
     });

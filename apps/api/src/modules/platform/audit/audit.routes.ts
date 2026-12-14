@@ -9,7 +9,7 @@ export const platformAuditRouter = new PlatformRouter('/audit', 'Platform audit 
     path: '/',
     summary: 'Platform audit log: platform-level events and every operator action',
     description:
-      'A workspace\'s own audit log is read through GET /tenants/{id}/audit, which is audited.',
+      "A workspace's own audit log is read through GET /tenants/{id}/audit, which is audited.",
     permission: 'audit.view',
     query: platformAuditQuerySchema.extend(paginationQuery),
     handler: ({ query }) => listPlatformAudit(query),

@@ -2357,3 +2357,23 @@ model PaymentProviderEvent {
   @@unique([provider, eventKey])
   @@index([paymentRequestId])
 }
+
+/// Rate-limit counters shared by API instances (RATE_LIMIT_STORE=postgres; src/lib/rate-limit-store.ts).
+/// The migration creates the table UNLOGGED. Not tenant data; written only with raw SQL.
+model RateLimitCounter {
+  key     String   @id @db.VarChar(300)
+  hits    Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+}
+
+/// Large Socket.IO payloads relayed between API instances (REALTIME_ADAPTER=postgres; table layout
+/// required by @socket.io/postgres-adapter, which writes and cleans it up itself).
+model SocketIoAttachment {
+  id        BigInt    @unique @default(autoincrement())
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+  payload   Bytes?
+
+  @@map("socket_io_attachments")
+}
