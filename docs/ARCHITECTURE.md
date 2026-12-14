@@ -215,6 +215,87 @@ Tests: `entitlements.test.ts` (features, overrides, limits, read-only and grace 
 payment history, voided payments, availability while inactive) and the web unit tests
 `features/auth/subscription.test.ts` and `use-subscription.test.tsx`.
 
+### 4.7 Platform console (LinenFlow operators)
+
+The console is where LinenFlow's own staff ("operators", `PlatformUser`) run the SaaS. It is a
+separate realm (AD-7): its own API prefix **`/api/platform/v1`**, its own token audience, refresh
+cookie (`lf_prt`) and CSRF cookie (`lf_pcsrf`), and its own web subtree **`/platform/*`**
+(`apps/web/src/features/platform`, loaded lazily, with its own API client `lib/platform-api.ts`,
+auth context and query cache). A workspace token is refused on every platform route (401) and an
+operator token on every workspace route; `platform-admin.test.ts` checks both on every route.
+
+Routes are declared with `PlatformRouter` (`lib/platform-router.ts`): every route names the
+permissions it needs and the router checks them before validation. Roles are fixed
+(`PLATFORM_ROLE_PERMISSIONS` in `packages/shared/src/platform.ts`):
+
+| Permission             | Super admin | Support | Billing | Grants                                                                        |
+| ---------------------- | :---------: | :-----: | :-----: | ----------------------------------------------------------------------------- |
+| `tenants.view`         |      ✓      |    ✓    |    ✓    | Workspace list and detail, usage analytics                                    |
+| `tenants.manage`       |      ✓      |    ✓    |         | Onboard, suspend / reactivate / cancel, limits, feature overrides, owner link |
+| `subscriptions.view`   |      ✓      |    ✓    |    ✓    | Subscriptions, payments, plan list                                            |
+| `subscriptions.manage` |      ✓      |         |    ✓    | Change plan, extend trial, record / void payments, cancel                     |
+| `plans.manage`         |      ✓      |         |         | Create, edit, delete plans                                                    |
+| `revenue.view`         |      ✓      |         |    ✓    | Revenue report and CSV export                                                 |
+| `support.view`         |      ✓      |    ✓    |    ✓    | Support requests of every workspace                                           |
+| `support.reply`        |      ✓      |    ✓    |         | Reply, internal notes, status / priority / assignee                           |
+| `flags.manage`         |      ✓      |         |         | Change platform flags                                                         |
+| `health.view`          |      ✓      |    ✓    |         | System health, read platform flags                                            |
+| `audit.view`           |      ✓      |    ✓    |    ✓    | Platform audit log, a workspace's audit log                                   |
+| `operators.manage`     |      ✓      |         |         | Create operators, change roles, disable / enable, reset 2FA, unlock           |
+
+Endpoints (all under `/api/platform/v1`; permissions are all required):
+
+| Endpoint                                                                                                    | Permission                    |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `GET /tenants`, `GET /tenants/:id`, `GET /analytics`, `GET /analytics/tenants`                              | `tenants.view`                |
+| `POST /tenants`, `POST /tenants/:id/{owner-link,suspend,reactivate,cancel}`                                 | `tenants.manage`              |
+| `PUT /tenants/:id/limits`, `PUT /tenants/:id/features/:feature`                                             | `tenants.manage`              |
+| `GET /tenants/:id/audit`                                                                                    | `tenants.view` + `audit.view` |
+| `GET /subscriptions/:tenantId`, `GET /plans`                                                                | `subscriptions.view`          |
+| `POST /subscriptions/:tenantId/{plan,extend-trial,payments,payments/:paymentId/void,cancel}`                | `subscriptions.manage`        |
+| `POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`                                                      | `plans.manage`                |
+| `GET /revenue`, `GET /revenue/export`                                                                       | `revenue.view`                |
+| `GET /support`, `GET /support/assignees`, `GET /support/:id`                                                | `support.view`                |
+| `POST /support/:id/messages`, `PATCH /support/:id`                                                          | `support.reply`               |
+| `GET /flags`, `GET /health`                                                                                 | `health.view`                 |
+| `PUT /flags/:key`                                                                                           | `flags.manage`                |
+| `GET /audit`, `GET /audit/operators`                                                                        | `audit.view`                  |
+| `GET/POST /operators`, `PATCH /operators/:id/role`, `POST /operators/:id/{disable,enable,reset-2fa,unlock}` | `operators.manage`            |
+
+**Audit, including privileged reads.** Every change writes an `AuditLog` row with
+`actorType = PLATFORM_USER` (`operatorAudit` in `modules/platform/common.ts`) in the same
+transaction, with the workspace as `tenantId` when it concerns one, so the change also appears in
+that workspace's own audit trail. Reads that expose a workspace's data are recorded too: opening a
+workspace (`platform.tenant.viewed`), reading its audit log (`platform.tenant.audit_viewed`) and
+exporting revenue CSV (`platform.revenue.exported`). Privileged changes to a workspace (status,
+limits, features, cancel subscription, void payment) require a reason, stored in the entry. The
+console shows the platform log (`GET /audit`: platform-wide entries and everything done by
+operators) and each workspace's log.
+
+**Subscriptions.** Payments are never edited or deleted: voiding keeps the row with who, when and
+why, and the period is recomputed from the latest non-voided payment. Every change is conditional
+on `Subscription.version` (409 `SUBSCRIPTION_VERSION_CONFLICT`). After any change to a workspace's
+plan, subscription, payments, limits or features the API emits `tenant:changed` to that workspace,
+so open apps reload `/auth/me`. The hourly job `subscription-lifecycle` (`jobs/subscription-lifecycle.ts`)
+moves `ACTIVE` subscriptions past their period end to `PAST_DUE`, `PAST_DUE` ones past the 7-day
+grace and ended trials to `EXPIRED` (version-conditional, audited as `SYSTEM`), notifies the
+workspace's settings editors once per event (trial ending within 3 days, past due, expired; deduplicated
+through `ReminderLog`) and purges old `JobRun` rows daily.
+
+**Onboarding.** `POST /tenants` provisions the workspace, owner, main branch and subscription in
+one transaction. The owner's password is random and never shown; the owner gets a 72-hour
+password-set link by email, or, when SMTP is not configured, the link is returned once to the
+operator (it is not stored in readable form).
+
+**Support.** Workspaces open requests at `/api/v1/support` (any staff user; settings editors see
+all of the workspace's requests, others their own; allowed while the subscription is inactive).
+Operators answer in the console; internal notes and operator names never reach the workspace.
+
+Tests: `platform-tenants.test.ts`, `platform-billing.test.ts`, `platform-support.test.ts`,
+`platform-admin.test.ts` (role matrix on every route, cross-realm tokens, flags, health, audit,
+operators, last-super-admin guard), the web unit tests in `features/platform` and
+`features/support`, and the e2e spec `apps/web/e2e/platform-console.spec.ts`.
+
 ## 5. Entity–relationship design
 
 Conventions:
