@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { env } from '../../config/env.js';
 import { ApiRouter } from '../../lib/api-router.js';
 import { AppError } from '../../lib/errors.js';
+import { isPlatformFlagOn } from '../../lib/platform-flags.js';
 import { requestMeta } from '../../lib/request-meta.js';
 import { clearCsrfCookie, issueCsrfCookie, requireCsrf } from '../../middleware/csrf.js';
 import { loginLimiter, passwordResetLimiter, signupLimiter } from '../../middleware/rate-limit.js';
@@ -69,7 +70,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
     status: 201,
     middleware: [signupLimiter],
     handler: async ({ req, res, body }) => {
-      if (!env.ALLOW_PUBLIC_SIGNUP)
+      if (!env.ALLOW_PUBLIC_SIGNUP || !(await isPlatformFlagOn('publicSignup')))
         throw new AppError(403, 'SIGNUP_DISABLED', 'Self-service sign-up is disabled');
       const meta = requestMeta(req);
       await provisionTenant(signupToProvisionInput(body, env.TRIAL_DAYS, meta));
@@ -174,6 +175,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
   })
   .route({
     method: 'patch',
+    allowWhenInactive: true,
     path: '/me',
     summary: 'Update own profile',
     audience: 'ANY',
@@ -184,6 +186,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
   })
   .route({
     method: 'post',
+    allowWhenInactive: true,
     path: '/password/change',
     summary: 'Change own password (signs out other sessions)',
     audience: 'ANY',
@@ -204,6 +207,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
   })
   .route({
     method: 'delete',
+    allowWhenInactive: true,
     path: '/sessions/:id',
     summary: 'Revoke one of own sessions',
     audience: 'ANY',
@@ -214,6 +218,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
   })
   .route({
     method: 'post',
+    allowWhenInactive: true,
     path: '/2fa/setup',
     summary: 'Start TOTP two-factor setup (returns QR code)',
     audience: 'ANY',
@@ -225,6 +230,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
   })
   .route({
     method: 'post',
+    allowWhenInactive: true,
     path: '/2fa/enable',
     summary: 'Confirm TOTP setup with a code',
     audience: 'ANY',
@@ -235,6 +241,7 @@ export const authRouter = new ApiRouter('/auth', 'Authentication')
   })
   .route({
     method: 'post',
+    allowWhenInactive: true,
     path: '/2fa/disable',
     summary: 'Disable TOTP (requires password and a current code)',
     audience: 'ANY',

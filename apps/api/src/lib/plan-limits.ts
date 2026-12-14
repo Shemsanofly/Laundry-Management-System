@@ -1,9 +1,11 @@
+import { loadEntitlements } from './entitlements.js';
 import { limitReached } from './errors.js';
 import { prisma } from './prisma.js';
 
+/** The plan of the workspace's current subscription, whatever its status. */
 export async function currentPlan(tenantId: string) {
   const sub = await prisma.subscription.findFirst({
-    where: { tenantId, status: { in: ['TRIALING', 'ACTIVE', 'PAST_DUE'] } },
+    where: { tenantId },
     orderBy: { createdAt: 'desc' },
     include: { plan: true },
   });
@@ -18,18 +20,21 @@ export async function usage(tenantId: string) {
   return { users, branches };
 }
 
-/** Throws 402 PLAN_LIMIT_REACHED when adding one more `kind` would exceed the plan. */
+/**
+ * Throws 402 PLAN_LIMIT_REACHED when adding one more `kind` would exceed the workspace's limit
+ * (the plan's, or an operator's per-workspace override).
+ */
 export async function assertWithinLimit(
   tenantId: string,
   kind: 'users' | 'branches',
 ): Promise<void> {
-  const plan = await currentPlan(tenantId);
-  if (!plan) throw limitReached('Your workspace has no active subscription');
+  const ent = await loadEntitlements(tenantId);
+  if (!ent.plan) throw limitReached('Your workspace has no subscription');
   const used = await usage(tenantId);
-  const max = kind === 'users' ? plan.maxUsers : plan.maxBranches;
+  const max = kind === 'users' ? ent.limits.maxUsers : ent.limits.maxBranches;
   if (used[kind] >= max) {
     throw limitReached(
-      `Your ${plan.name} plan allows up to ${max} ${kind}. Upgrade your plan to add more.`,
+      `Your ${ent.plan.name} plan allows up to ${max} ${kind}. Upgrade your plan to add more.`,
     );
   }
 }

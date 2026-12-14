@@ -4,6 +4,9 @@ import { env } from '../config/env.js';
 const ISSUER = 'linenflow';
 const ACCESS_AUDIENCE = 'linenflow:tenant';
 const TWO_FACTOR_AUDIENCE = 'linenflow:2fa-challenge';
+/** Operator tokens use their own audiences, so a workspace token can never act on the platform. */
+const PLATFORM_AUDIENCE = 'linenflow:platform';
+const PLATFORM_CHALLENGE_AUDIENCE = 'linenflow:platform-challenge';
 
 export interface AccessTokenClaims {
   sub: string; // user id
@@ -64,6 +67,84 @@ export function verifyTwoFactorChallenge(
     });
     const claims = readClaims(payload);
     return claims ? { userId: claims.sub, tenantId: claims.tid } : null;
+  } catch {
+    return null;
+  }
+}
+
+// ─── Platform operators ──────────────────────────────────────────────────────
+
+export interface PlatformAccessClaims {
+  sub: string; // platform user id
+  sid: string; // platform session id
+}
+
+export function signPlatformAccessToken(claims: PlatformAccessClaims): {
+  token: string;
+  expiresAt: Date;
+} {
+  const token = jwt.sign({ sid: claims.sid }, env.jwtAccessSecret, {
+    algorithm: 'HS256',
+    subject: claims.sub,
+    issuer: ISSUER,
+    audience: PLATFORM_AUDIENCE,
+    expiresIn: env.PLATFORM_ACCESS_TOKEN_TTL_SECONDS,
+  });
+  return {
+    token,
+    expiresAt: new Date(Date.now() + env.PLATFORM_ACCESS_TOKEN_TTL_SECONDS * 1000),
+  };
+}
+
+export function verifyPlatformAccessToken(token: string): PlatformAccessClaims | null {
+  try {
+    const payload = jwt.verify(token, env.jwtAccessSecret, {
+      algorithms: ['HS256'],
+      issuer: ISSUER,
+      audience: PLATFORM_AUDIENCE,
+    });
+    if (typeof payload === 'string') return null;
+    const { sub, sid } = payload as jwt.JwtPayload & { sid?: unknown };
+    if (typeof sub !== 'string' || typeof sid !== 'string') return null;
+    return { sub, sid };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Proves the password step of an operator sign-in. `purpose` says what the code completes:
+ * `login` (TOTP already set up) or `setup` (first sign-in: the code also confirms enrolment).
+ * `pwc` binds the challenge to the password in force, so a password change voids it.
+ */
+export function signPlatformChallenge(
+  platformUserId: string,
+  purpose: 'login' | 'setup',
+  passwordChangedAt: Date,
+): string {
+  return jwt.sign({ purpose, pwc: passwordChangedAt.getTime() }, env.jwtAccessSecret, {
+    algorithm: 'HS256',
+    subject: platformUserId,
+    issuer: ISSUER,
+    audience: PLATFORM_CHALLENGE_AUDIENCE,
+    expiresIn: purpose === 'setup' ? 600 : 300,
+  });
+}
+
+export function verifyPlatformChallenge(
+  token: string,
+): { platformUserId: string; purpose: 'login' | 'setup'; passwordChangedAt: number } | null {
+  try {
+    const payload = jwt.verify(token, env.jwtAccessSecret, {
+      algorithms: ['HS256'],
+      issuer: ISSUER,
+      audience: PLATFORM_CHALLENGE_AUDIENCE,
+    });
+    if (typeof payload === 'string') return null;
+    const { sub, purpose, pwc } = payload as jwt.JwtPayload & { purpose?: unknown; pwc?: unknown };
+    if (typeof sub !== 'string' || (purpose !== 'login' && purpose !== 'setup')) return null;
+    if (typeof pwc !== 'number') return null;
+    return { platformUserId: sub, purpose, passwordChangedAt: pwc };
   } catch {
     return null;
   }

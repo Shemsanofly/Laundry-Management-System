@@ -1,5 +1,6 @@
-import type { PermissionKey } from '@linenflow/shared';
+import type { FeatureSet, PermissionKey, SubscriptionAccess } from '@linenflow/shared';
 import type { NextFunction, Request, Response } from 'express';
+import { computeEntitlements, entitlementSelect } from '../lib/entitlements.js';
 import { AppError, forbidden, unauthorized } from '../lib/errors.js';
 import { effectivePermissions } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
@@ -23,8 +24,19 @@ export interface AuthContext {
   /** Branch ids the user is restricted to. Empty + allBranches=true means unrestricted. */
   branchIds: string[];
   allBranches: boolean;
+  /** Plan features of the workspace, after per-workspace overrides. */
+  features: FeatureSet;
+  /** `inactive`: the workspace is read-only (see ApiRouter `allowWhenInactive`). */
+  subscriptionAccess: SubscriptionAccess;
   db: TenantDb;
 }
+
+export const PORTAL_NOT_IN_PLAN = () =>
+  new AppError(
+    403,
+    'PORTAL_NOT_AVAILABLE',
+    'The customer portal is not available for this laundry. Contact the laundry directly.',
+  );
 
 function bearerToken(req: Request): string | null {
   const header = req.get('authorization');
@@ -49,7 +61,7 @@ export async function resolvePrincipal(token: string): Promise<AuthContext> {
       tenantId: true,
       revokedAt: true,
       expiresAt: true,
-      tenant: { select: { status: true } },
+      tenant: { select: { status: true, ...entitlementSelect } },
       user: {
         select: {
           status: true,
@@ -92,6 +104,9 @@ export async function resolvePrincipal(token: string): Promise<AuthContext> {
     throw unauthorized('Account is not set up correctly', 'ACCOUNT_DISABLED');
   }
 
+  const ent = computeEntitlements(session.tenant);
+  if (user.role.audience === 'CUSTOMER' && !ent.features.customerPortal) throw PORTAL_NOT_IN_PLAN();
+
   const branchIds = user.branches.map((b) => b.branchId);
   return {
     userId: claims.sub,
@@ -105,6 +120,8 @@ export async function resolvePrincipal(token: string): Promise<AuthContext> {
     permissions: effectivePermissions(user.role),
     branchIds,
     allBranches: branchIds.length === 0,
+    features: ent.features,
+    subscriptionAccess: ent.access,
     db: tenantDb(claims.tid),
   };
 }

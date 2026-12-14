@@ -29,6 +29,7 @@ const BASIS_NOTE =
 export const costingRouter = new ApiRouter('/costing', 'Costing')
   .route({
     method: 'get',
+    feature: 'advancedReports',
     path: '/batches',
     summary: 'Cost of completed production batches',
     description: `Chemicals from the stock ledger, electricity and water from the batch meter or machine ratings. ${BASIS_NOTE}`,
@@ -39,6 +40,7 @@ export const costingRouter = new ApiRouter('/costing', 'Costing')
   })
   .route({
     method: 'get',
+    feature: 'advancedReports',
     path: '/batches/export',
     summary: 'Export batch costs as CSV',
     permission: 'reports.export',
@@ -98,6 +100,7 @@ export const costingRouter = new ApiRouter('/costing', 'Costing')
   })
   .route({
     method: 'get',
+    feature: 'advancedReports',
     path: '/batches/:id',
     summary: 'Cost of one batch, its consumption and how it is shared among orders',
     permission: 'reports.view',
@@ -107,6 +110,7 @@ export const costingRouter = new ApiRouter('/costing', 'Costing')
   })
   .route({
     method: 'get',
+    feature: 'advancedReports',
     path: '/cost-per-kg',
     summary: 'Cost per kilogram washed in a period',
     description: `Kilograms are the measured weight of wash batches completed in the period. ${BASIS_NOTE}`,
@@ -117,6 +121,7 @@ export const costingRouter = new ApiRouter('/costing', 'Costing')
   })
   .route({
     method: 'get',
+    feature: 'advancedReports',
     path: '/customers',
     summary: 'Customer profitability',
     description:
@@ -128,6 +133,7 @@ export const costingRouter = new ApiRouter('/costing', 'Costing')
   })
   .route({
     method: 'get',
+    feature: 'advancedReports',
     path: '/customers/export',
     summary: 'Export customer profitability as CSV',
     permission: 'reports.export',

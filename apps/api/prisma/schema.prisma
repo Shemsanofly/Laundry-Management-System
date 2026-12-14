@@ -62,40 +62,172 @@ model SubscriptionPlan {
   updatedAt    DateTime @updatedAt
 
   subscriptions Subscription[]
+  payments      SubscriptionPayment[]
 }
 
 model Subscription {
-  id               String             @id @default(cuid())
-  tenantId         String
-  planId           String
-  status           SubscriptionStatus
-  trialEndsAt      DateTime?
-  currentPeriodEnd DateTime?
-  cancelledAt      DateTime?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                 String             @id @default(cuid())
+  tenantId           String
+  planId             String
+  status             SubscriptionStatus
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  /// When the paid period ran out without a new payment (status PAST_DUE).
+  pastDueAt          DateTime?
+  cancelledAt        DateTime?
+  notes              String?            @db.VarChar(500)
+  version            Int                @default(1)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
-  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  plan   SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  tenant   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  plan     SubscriptionPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments SubscriptionPayment[]
 
   @@index([tenantId, status])
   @@index([planId])
+  @@index([status, currentPeriodEnd])
 }
 
-/// Platform operators (LinenFlow staff). A separate realm from tenant users by design.
-model PlatformUser {
-  id               String    @id @default(cuid())
-  email            String    @unique @db.VarChar(191)
-  name             String    @db.VarChar(120)
-  passwordHash     String    @db.VarChar(255)
-  isActive         Boolean   @default(true)
-  failedLoginCount Int       @default(0)
-  lockedUntil      DateTime?
-  lastLoginAt      DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+enum SubscriptionPaymentMethod {
+  BANK_TRANSFER
+  MOBILE_MONEY
+  CARD
+  CASH
+  OTHER
+}
 
-  auditLogs AuditLog[]
+/// A payment a workspace made to the platform, recorded by a platform operator after the money
+/// arrived. Never edited; a mistaken entry is voided with a reason.
+model SubscriptionPayment {
+  id             String                    @id @default(cuid())
+  tenantId       String
+  subscriptionId String
+  /// The plan the payment was for, as it was when recorded.
+  planId         String
+  amount         Decimal                   @db.Decimal(14, 2)
+  currency       String                    @db.Char(3)
+  method         SubscriptionPaymentMethod
+  reference      String?                   @db.VarChar(80)
+  paidAt         DateTime
+  periodStart    DateTime
+  periodEnd      DateTime
+  notes          String?                   @db.VarChar(500)
+  recordedById   String
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?                   @db.VarChar(255)
+  createdAt      DateTime                  @default(now())
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  subscription Subscription     @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  plan         SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  recordedBy   PlatformUser     @relation("SubscriptionPaymentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, paidAt])
+  @@index([paidAt])
+}
+
+/// Turns one plan feature on or off for one workspace, overriding the plan.
+model TenantFeatureOverride {
+  tenantId  String
+  feature   String   @db.VarChar(40)
+  enabled   Boolean
+  reason    String?  @db.VarChar(255)
+  setById   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  setBy  PlatformUser @relation(fields: [setById], references: [id], onDelete: Restrict)
+
+  @@id([tenantId, feature])
+}
+
+enum PlatformRole {
+  /// Everything, including operators, plans and feature flags.
+  SUPER_ADMIN
+  /// Workspaces (read, status), support requests, usage and health.
+  SUPPORT
+  /// Subscriptions, payments and revenue; workspaces read-only.
+  BILLING
+}
+
+/// Platform operators (LinenFlow staff). A separate realm from tenant users by design (AD-7).
+model PlatformUser {
+  id                    String       @id @default(cuid())
+  email                 String       @unique @db.VarChar(191)
+  name                  String       @db.VarChar(120)
+  passwordHash          String       @db.VarChar(255)
+  role                  PlatformRole @default(SUPPORT)
+  isActive              Boolean      @default(true)
+  failedLoginCount      Int          @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  passwordChangedAt     DateTime     @default(now())
+  /// AES-256-GCM encrypted TOTP secret. Two-step verification is mandatory for operators.
+  twoFactorSecretEnc    String?      @db.VarChar(255)
+  twoFactorEnabled      Boolean      @default(false)
+  twoFactorLastUsedStep Int?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  auditLogs            AuditLog[]
+  sessions             PlatformSession[]
+  assignedTickets      SupportTicket[]         @relation("TicketAssignee")
+  supportMessages      SupportMessage[]
+  subscriptionPayments SubscriptionPayment[]   @relation("SubscriptionPaymentRecorder")
+  featureOverrides     TenantFeatureOverride[]
+  featureFlags         PlatformFeatureFlag[]
+}
+
+/// A signed-in operator. The refresh token rotates on every use; the previous hash is kept to
+/// detect replay (a replayed token outside the short grace window revokes the session).
+model PlatformSession {
+  id                String    @id @default(cuid())
+  platformUserId    String
+  refreshTokenHash  String    @unique @db.Char(64)
+  previousTokenHash String?   @unique @db.Char(64)
+  rotatedAt         DateTime?
+  ip                String?   @db.VarChar(45)
+  userAgent         String?   @db.VarChar(255)
+  createdAt         DateTime  @default(now())
+  lastUsedAt        DateTime  @default(now())
+  /// Absolute expiry; rotation never extends past this.
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  revokeReason      String?   @db.VarChar(40)
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+
+  @@index([platformUserId, revokedAt])
+}
+
+/// Platform-wide switches (kill switches for outbound messaging, payment collection, sign-up).
+/// Keys come from PLATFORM_FLAGS in @linenflow/shared; a missing row means the flag's default.
+model PlatformFeatureFlag {
+  key         String   @id @db.VarChar(60)
+  enabled     Boolean
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  updatedBy PlatformUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+/// One run of a scheduled job, for the platform's system-health view.
+model JobRun {
+  id         BigInt    @id @default(autoincrement())
+  job        String    @db.VarChar(60)
+  instance   String?   @db.VarChar(80)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  /// running | succeeded | failed | skipped
+  status     String    @db.VarChar(20)
+  stats      Json?
+  error      String?   @db.VarChar(500)
+
+  @@index([job, startedAt])
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -103,46 +235,55 @@ model PlatformUser {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Tenant {
-  id               String       @id @default(cuid())
-  slug             String       @unique @db.VarChar(40)
-  name             String       @db.VarChar(120)
-  legalName        String?      @db.VarChar(160)
+  id                  String       @id @default(cuid())
+  slug                String       @unique @db.VarChar(40)
+  name                String       @db.VarChar(120)
+  legalName           String?      @db.VarChar(160)
   /// Tanzania Revenue Authority taxpayer identification number.
-  tin              String?      @db.VarChar(32)
+  tin                 String?      @db.VarChar(32)
   /// VAT registration number.
-  vrn              String?      @db.VarChar(32)
-  email            String?      @db.VarChar(191)
-  phone            String?      @db.VarChar(20)
-  address          String?      @db.VarChar(255)
-  city             String?      @db.VarChar(80)
-  country          String       @default("TZ") @db.Char(2)
-  website          String?      @db.VarChar(191)
-  brandColor       String?      @db.Char(7)
-  logoAttachmentId String?      @unique
-  status           TenantStatus @default(TRIAL)
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  vrn                 String?      @db.VarChar(32)
+  email               String?      @db.VarChar(191)
+  phone               String?      @db.VarChar(20)
+  address             String?      @db.VarChar(255)
+  city                String?      @db.VarChar(80)
+  country             String       @default("TZ") @db.Char(2)
+  website             String?      @db.VarChar(191)
+  brandColor          String?      @db.Char(7)
+  logoAttachmentId    String?      @unique
+  status              TenantStatus @default(TRIAL)
+  /// Shown to operators; set when a workspace is suspended or cancelled.
+  statusReason        String?      @db.VarChar(255)
+  statusChangedAt     DateTime?
+  /// Per-workspace limits agreed outside the plan (null = the plan's limit).
+  maxUsersOverride    Int?
+  maxBranchesOverride Int?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
-  settings        TenantSettings?
-  logo            Attachment?      @relation("TenantLogo", fields: [logoAttachmentId], references: [id], onDelete: SetNull)
-  branches        Branch[]
-  users           User[]
-  roles           Role[]
-  subscriptions   Subscription[]
-  auditLogs       AuditLog[]
-  notifications   Notification[]
-  attachments     Attachment[]     @relation("TenantAttachments")
-  numberSequences NumberSequence[]
-  sessions        UserSession[]
-  services        Service[]
-  linenCategories LinenCategory[]
-  priceLists      PriceList[]
-  customers       Customer[]
-  vehicles        Vehicle[]
-  inventoryItems  InventoryItem[]
-  suppliers       Supplier[]
-  expenses        Expense[]
-  departments     Department[]
+  settings             TenantSettings?
+  logo                 Attachment?             @relation("TenantLogo", fields: [logoAttachmentId], references: [id], onDelete: SetNull)
+  branches             Branch[]
+  users                User[]
+  roles                Role[]
+  subscriptions        Subscription[]
+  subscriptionPayments SubscriptionPayment[]
+  featureOverrides     TenantFeatureOverride[]
+  supportTickets       SupportTicket[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
+  attachments          Attachment[]            @relation("TenantAttachments")
+  numberSequences      NumberSequence[]
+  sessions             UserSession[]
+  services             Service[]
+  linenCategories      LinenCategory[]
+  priceLists           PriceList[]
+  customers            Customer[]
+  vehicles             Vehicle[]
+  inventoryItems       InventoryItem[]
+  suppliers            Supplier[]
+  expenses             Expense[]
+  departments          Department[]
 }
 
 model TenantSettings {
@@ -160,6 +301,12 @@ model TenantSettings {
   /// Utility tariffs in TZS, used only for *estimated* batch energy and water costs.
   electricityTariffPerKwh Decimal? @db.Decimal(10, 2)
   waterTariffPerM3        Decimal? @db.Decimal(10, 2)
+  /// Customer messages by SMS / WhatsApp (Phase 5). Off until the workspace turns them on, and
+  /// only sent when the platform has the provider configured and the plan includes it.
+  smsEnabled              Boolean  @default(false)
+  whatsappEnabled         Boolean  @default(false)
+  /// Customer events that send a message, e.g. ["delivery.completed", "invoice.issued"].
+  customerMessageEvents   Json?
   updatedAt               DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -314,6 +461,8 @@ model User {
   driverRuns          DeliveryRun[]        @relation("RunDriver")
   employee            Employee?
   customer            Customer?            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  supportTickets SupportTicket[] @relation("SupportTicketCreator")
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
@@ -608,6 +757,8 @@ model Customer {
   collectionRequests CollectionRequest[]
   complaints         Complaint[]
 
+  paymentRequests PaymentRequest[]
+
   @@unique([tenantId, code])
   @@unique([tenantId, id])
   @@index([tenantId, isActive, name])
@@ -638,17 +789,23 @@ model CustomerLocation {
 }
 
 model CustomerContact {
-  id               String   @id @default(cuid())
-  tenantId         String
-  customerId       String
-  name             String   @db.VarChar(120)
-  jobTitle         String?  @db.VarChar(80)
-  email            String?  @db.VarChar(191)
-  phone            String?  @db.VarChar(20)
-  isPrimary        Boolean  @default(false)
-  receivesInvoices Boolean  @default(false)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                String    @id @default(cuid())
+  tenantId          String
+  customerId        String
+  name              String    @db.VarChar(120)
+  jobTitle          String?   @db.VarChar(80)
+  email             String?   @db.VarChar(191)
+  phone             String?   @db.VarChar(20)
+  isPrimary         Boolean   @default(false)
+  receivesInvoices  Boolean   @default(false)
+  /// The contact agreed to receive service messages on this channel (recorded by staff).
+  smsOptIn          Boolean   @default(false)
+  whatsappOptIn     Boolean   @default(false)
+  consentRecordedAt DateTime?
+  /// Language for messages to this contact (en | sw); the workspace default when null.
+  locale            String?   @db.VarChar(5)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   customer Customer @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Cascade)
 
@@ -1038,6 +1195,8 @@ model Invoice {
   orders      LaundryOrder[]
   complaints  Complaint[]
 
+  paymentRequests PaymentRequest[]
+
   @@unique([tenantId, invoiceNumber])
   @@unique([tenantId, id])
   @@index([tenantId, status, dueDate])
@@ -1099,6 +1258,8 @@ model Payment {
 
   customer    Customer            @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
   allocations PaymentAllocation[]
+
+  paymentRequest PaymentRequest?
 
   @@unique([tenantId, receiptNumber])
   @@unique([tenantId, idempotencyKey])
@@ -2001,4 +2162,198 @@ model ReminderLog {
 
   @@unique([tenantId, kind, entityId, dueKey])
   @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 5: support requests, outbound messages, mobile-money payment requests
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  /// Waiting for the workspace to answer.
+  WAITING_ON_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportCategory {
+  QUESTION
+  PROBLEM
+  BILLING
+  FEATURE_REQUEST
+  ACCOUNT
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+/// A request from a workspace to the LinenFlow team.
+model SupportTicket {
+  id            String              @id @default(cuid())
+  tenantId      String
+  ticketNumber  String              @db.VarChar(30)
+  subject       String              @db.VarChar(160)
+  category      SupportCategory
+  priority      SupportPriority     @default(NORMAL)
+  status        SupportTicketStatus @default(OPEN)
+  /// The workspace user who raised it.
+  createdById   String
+  assignedToId  String?
+  lastMessageAt DateTime            @default(now())
+  resolvedAt    DateTime?
+  version       Int                 @default(1)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  createdBy  User             @relation("SupportTicketCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
+  assignedTo PlatformUser?    @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages   SupportMessage[]
+
+  @@unique([tenantId, ticketNumber])
+  @@unique([tenantId, id])
+  @@index([status, lastMessageAt])
+  @@index([tenantId, status])
+}
+
+model SupportMessage {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  ticketId             String
+  /// Workspace user who wrote it (null when written by an operator).
+  authorUserId         String?
+  authorPlatformUserId String?
+  body                 String   @db.VarChar(5000)
+  /// Operator-only note; never shown to the workspace.
+  isInternal           Boolean  @default(false)
+  createdAt            DateTime @default(now())
+
+  ticket         SupportTicket @relation(fields: [tenantId, ticketId], references: [tenantId, id], onDelete: Cascade)
+  authorPlatform PlatformUser? @relation(fields: [authorPlatformUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, ticketId, createdAt])
+}
+
+enum MessageChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum OutboundMessageStatus {
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+  /// Not sent on purpose (no consent, channel off, provider not configured); see `error`.
+  SKIPPED
+}
+
+/// Every SMS / WhatsApp message to a customer contact, with its delivery attempts.
+model OutboundMessage {
+  id                String                @id @default(cuid())
+  tenantId          String
+  channel           MessageChannel
+  /// Adapter that handled it, e.g. africastalking, whatsapp_cloud.
+  provider          String?               @db.VarChar(40)
+  recipient         String                @db.VarChar(191)
+  customerId        String?
+  contactId         String?
+  /// Business event, e.g. delivery.completed.
+  event             String                @db.VarChar(60)
+  locale            String                @db.VarChar(5)
+  body              String                @db.VarChar(2000)
+  templateName      String?               @db.VarChar(120)
+  templateParams    Json?
+  status            OutboundMessageStatus @default(QUEUED)
+  providerMessageId String?               @db.VarChar(120)
+  error             String?               @db.VarChar(500)
+  attempts          Int                   @default(0)
+  nextAttemptAt     DateTime?
+  sentAt            DateTime?
+  entityType        String?               @db.VarChar(40)
+  entityId          String?               @db.VarChar(40)
+  /// Prevents the same event sending twice to the same contact.
+  dedupeKey         String?               @db.VarChar(160)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  @@unique([tenantId, dedupeKey])
+  @@index([status, nextAttemptAt])
+  @@index([tenantId, createdAt])
+}
+
+enum PaymentRequestStatus {
+  /// Created; not yet accepted by the provider.
+  PENDING
+  /// The provider accepted it and prompted the customer's phone.
+  SUBMITTED
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  CANCELLED
+}
+
+/// A request for a customer to pay an invoice from their mobile-money wallet. A payment is
+/// recorded only when the provider confirms success, never on the request alone.
+model PaymentRequest {
+  id                String               @id @default(cuid())
+  tenantId          String
+  invoiceId         String
+  customerId        String
+  provider          String               @db.VarChar(40)
+  /// MPESA | AIRTEL_MONEY | MIXX
+  wallet            String               @db.VarChar(20)
+  msisdn            String               @db.VarChar(20)
+  amount            Decimal              @db.Decimal(14, 2)
+  currency          String               @db.Char(3)
+  status            PaymentRequestStatus @default(PENDING)
+  /// Our reference, sent to the provider and echoed back in its callback.
+  externalId        String               @unique @db.VarChar(64)
+  providerReference String?              @db.VarChar(120)
+  failureCode       String?              @db.VarChar(60)
+  failureMessage    String?              @db.VarChar(255)
+  requestedById     String
+  /// The payment recorded when the provider confirmed success.
+  paymentId         String?              @unique
+  expiresAt         DateTime
+  completedAt       DateTime?
+  version           Int                  @default(1)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  invoice  Invoice                @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict)
+  customer Customer               @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  payment  Payment?               @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  events   PaymentProviderEvent[]
+
+  @@index([tenantId, invoiceId])
+  @@index([status, expiresAt])
+}
+
+/// Every callback received from a payment provider, kept for audit and to process each once.
+model PaymentProviderEvent {
+  id               BigInt    @id @default(autoincrement())
+  provider         String    @db.VarChar(40)
+  /// Provider event id, or a hash of the payload when the provider sends none.
+  eventKey         String    @db.VarChar(160)
+  paymentRequestId String?
+  payloadHash      String    @db.Char(64)
+  /// The callback body with phone numbers masked.
+  payload          Json
+  signatureValid   Boolean
+  receivedAt       DateTime  @default(now())
+  processedAt      DateTime?
+  outcome          String?   @db.VarChar(40)
+  error            String?   @db.VarChar(255)
+
+  paymentRequest PaymentRequest? @relation(fields: [paymentRequestId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, eventKey])
+  @@index([paymentRequestId])
 }

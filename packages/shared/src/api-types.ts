@@ -1,6 +1,7 @@
 /** Response shapes shared by the API and the web client. Dates are ISO-8601 strings on the wire. */
 import type { PermissionKey } from './permissions.js';
 import type { Currency, DateFormat, Locale } from './validation.js';
+import type { FeatureSet, SubscriptionAccess } from './platform.js';
 
 export type UserStatus = 'ACTIVE' | 'INVITED' | 'DISABLED';
 export type TenantStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
@@ -37,7 +38,12 @@ export interface SessionTenant {
     planName: string;
     status: string;
     trialEndsAt: string | null;
+    currentPeriodEnd: string | null;
+    /** `inactive` means the workspace is read-only until the subscription is renewed. */
+    access: SubscriptionAccess;
   } | null;
+  /** Plan features after per-workspace overrides. The API enforces them; the UI only hides. */
+  features: FeatureSet;
 }
 
 export interface MeResponse {

@@ -2,7 +2,8 @@ import { Prisma } from '@prisma/client';
 
 /**
  * Subscription plans offered by the platform. Seeded idempotently (existing plans are never
- * overwritten, so prices edited by the operator survive redeploys).
+ * overwritten, so prices and features edited by an operator survive redeploys). `features` holds
+ * one boolean per TENANT_FEATURES key (packages/shared/src/platform.ts).
  */
 export const DEFAULT_PLANS: Prisma.SubscriptionPlanCreateInput[] = [
   {
@@ -13,7 +14,13 @@ export const DEFAULT_PLANS: Prisma.SubscriptionPlanCreateInput[] = [
     monthlyPrice: new Prisma.Decimal('49.00'),
     maxBranches: 1,
     maxUsers: 10,
-    features: { customerPortal: false, advancedReports: false, offlineMode: true, api: false },
+    features: {
+      customerPortal: false,
+      advancedReports: false,
+      smsMessages: false,
+      whatsappMessages: false,
+      mobileMoneyPayments: false,
+    },
     sortOrder: 1,
   },
   {
@@ -24,7 +31,13 @@ export const DEFAULT_PLANS: Prisma.SubscriptionPlanCreateInput[] = [
     monthlyPrice: new Prisma.Decimal('149.00'),
     maxBranches: 5,
     maxUsers: 50,
-    features: { customerPortal: true, advancedReports: true, offlineMode: true, api: false },
+    features: {
+      customerPortal: true,
+      advancedReports: true,
+      smsMessages: true,
+      whatsappMessages: false,
+      mobileMoneyPayments: true,
+    },
     sortOrder: 2,
   },
   {
@@ -35,7 +48,13 @@ export const DEFAULT_PLANS: Prisma.SubscriptionPlanCreateInput[] = [
     monthlyPrice: new Prisma.Decimal('399.00'),
     maxBranches: 50,
     maxUsers: 500,
-    features: { customerPortal: true, advancedReports: true, offlineMode: true, api: true },
+    features: {
+      customerPortal: true,
+      advancedReports: true,
+      smsMessages: true,
+      whatsappMessages: true,
+      mobileMoneyPayments: true,
+    },
     sortOrder: 3,
   },
 ];

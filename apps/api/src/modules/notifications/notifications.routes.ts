@@ -61,6 +61,7 @@ export const notificationsRouter = new ApiRouter('/notifications', 'Notification
   })
   .route({
     method: 'post',
+    allowWhenInactive: true,
     path: '/:id/read',
     summary: 'Mark a notification as read',
     audience: 'ANY',
@@ -75,6 +76,7 @@ export const notificationsRouter = new ApiRouter('/notifications', 'Notification
   })
   .route({
     method: 'post',
+    allowWhenInactive: true,
     path: '/read-all',
     summary: 'Mark all notifications as read',
     audience: 'ANY',

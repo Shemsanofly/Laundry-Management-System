@@ -7,6 +7,7 @@ import { diff, recordAudit } from '../../lib/audit.js';
 import { sha256 } from '../../lib/crypto.js';
 import { AppError, badRequest } from '../../lib/errors.js';
 import { logger } from '../../lib/logger.js';
+import { loadEntitlements } from '../../lib/entitlements.js';
 import { currentPlan, usage } from '../../lib/plan-limits.js';
 import { prisma } from '../../lib/prisma.js';
 import type { RequestMeta } from '../../lib/request-meta.js';
@@ -241,11 +242,12 @@ export async function removeLogo(auth: AuthContext, meta: RequestMeta) {
 }
 
 export async function subscriptionInfo(auth: AuthContext) {
-  const [plan, used, sub] = await Promise.all([
+  const [plan, used, ent] = await Promise.all([
     currentPlan(auth.tenantId),
     usage(auth.tenantId),
-    auth.db.subscription.findFirst({ orderBy: { createdAt: 'desc' } }),
+    loadEntitlements(auth.tenantId),
   ]);
+  const sub = ent.subscription;
   return {
     plan: plan
       ? {
@@ -253,12 +255,14 @@ export async function subscriptionInfo(auth: AuthContext) {
           name: plan.name,
           monthlyPrice: plan.monthlyPrice.toString(),
           currency: plan.currency,
-          maxUsers: plan.maxUsers,
-          maxBranches: plan.maxBranches,
-          features: plan.features as Record<string, boolean>,
+          // Effective limits: the plan's, or the workspace's agreed override.
+          maxUsers: ent.limits.maxUsers,
+          maxBranches: ent.limits.maxBranches,
+          features: ent.features,
         }
       : null,
     status: sub?.status ?? null,
+    access: ent.access,
     trialEndsAt: sub?.trialEndsAt?.toISOString() ?? null,
     currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
     usage: used,

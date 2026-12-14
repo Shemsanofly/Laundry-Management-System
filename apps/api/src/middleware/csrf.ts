@@ -38,3 +38,42 @@ export const requireCsrf: RequestHandler = (req, _res, next) => {
   }
   next();
 };
+
+// ─── Platform console ────────────────────────────────────────────────────────
+// Operators get their own CSRF cookie so that signing out of a workspace in the same browser
+// does not break the console, and vice versa.
+
+export const PLATFORM_CSRF_COOKIE = 'lf_pcsrf';
+
+export function issuePlatformCsrfCookie(res: Response, expires: Date): string {
+  const token = randomToken(24);
+  res.cookie(PLATFORM_CSRF_COOKIE, token, {
+    httpOnly: false,
+    secure: env.COOKIE_SECURE,
+    sameSite: 'strict',
+    path: '/',
+    expires,
+  });
+  return token;
+}
+
+export function clearPlatformCsrfCookie(res: Response) {
+  res.clearCookie(PLATFORM_CSRF_COOKIE, {
+    path: '/',
+    secure: env.COOKIE_SECURE,
+    sameSite: 'strict',
+  });
+}
+
+export const requirePlatformCsrf: RequestHandler = (req, _res, next) => {
+  const cookie = req.cookies?.[PLATFORM_CSRF_COOKIE] as string | undefined;
+  const header = req.get(CSRF_HEADER);
+  if (!cookie || !header || !safeEqual(cookie, header)) {
+    throw new AppError(
+      403,
+      'CSRF_FAILED',
+      'Security check failed. Refresh the page and try again.',
+    );
+  }
+  next();
+};

@@ -108,6 +108,7 @@ export const tenantRouter = new ApiRouter('/tenant', 'Workspace')
         })
         .nullable(),
       status: z.string().nullable(),
+      access: z.enum(['trial', 'active', 'grace', 'inactive']),
       trialEndsAt: z.string().nullable(),
       currentPeriodEnd: z.string().nullable(),
       usage: z.object({ users: z.number(), branches: z.number() }),

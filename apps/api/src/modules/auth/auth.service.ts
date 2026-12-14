@@ -10,6 +10,7 @@ import QRCode from 'qrcode';
 import { env } from '../../config/env.js';
 import { sendEmailSafely } from '../../integrations/email/email.js';
 import { recordAudit } from '../../lib/audit.js';
+import { loadEntitlements } from '../../lib/entitlements.js';
 import { decryptSecret, encryptSecret, randomToken, sha256 } from '../../lib/crypto.js';
 import { AppError, badRequest, notFound, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../../lib/password.js';
@@ -20,6 +21,7 @@ import {
   signTwoFactorChallenge,
   verifyTwoFactorChallenge,
 } from '../../lib/tokens.js';
+import { PORTAL_NOT_IN_PLAN } from '../../middleware/authenticate.js';
 import { realtime } from '../../realtime/realtime.js';
 import { notifyUsers } from '../notifications/notification.service.js';
 import { buildMe } from './session.js';
@@ -112,6 +114,17 @@ function assertCanSignIn(user: { status: string }, tenantStatus: string) {
   }
 }
 
+/** Portal (customer) accounts can only sign in while the laundry's plan includes the portal. */
+async function assertAudienceAllowed(user: { roleId: string; tenantId: string }) {
+  const role = await prisma.role.findUniqueOrThrow({
+    where: { id: user.roleId },
+    select: { audience: true },
+  });
+  if (role.audience !== 'CUSTOMER') return;
+  const { features } = await loadEntitlements(user.tenantId);
+  if (!features.customerPortal) throw PORTAL_NOT_IN_PLAN();
+}
+
 async function createSession(
   userId: string,
   tenantId: string,
@@ -179,6 +192,7 @@ export async function login(
     throw invalidCredentials();
   }
   assertCanSignIn(user, tenant.status);
+  await assertAudienceAllowed(user);
 
   if (user.twoFactorEnabled) {
     return { twoFactorRequired: true, challengeToken: signTwoFactorChallenge(user.id, tenant.id) };
@@ -232,6 +246,7 @@ export async function completeTwoFactorLogin(
     );
   }
   assertCanSignIn(user, user.tenant.status);
+  await assertAudienceAllowed(user);
   return createSession(user.id, user.tenantId, meta, 'password+totp');
 }
 

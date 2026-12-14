@@ -25,6 +25,7 @@ export const customerPortalUsersRouter = new ApiRouter('/customers', 'Customers'
   })
   .route({
     method: 'post',
+    feature: 'customerPortal',
     path: '/:id/portal-users',
     summary: 'Give a person at the customer access to the portal',
     permission: ['customers.view', 'users.create'],
@@ -37,6 +38,7 @@ export const customerPortalUsersRouter = new ApiRouter('/customers', 'Customers'
   })
   .route({
     method: 'patch',
+    feature: 'customerPortal',
     path: '/:id/portal-users/:userId',
     summary: 'Change, disable or re-enable a portal account',
     permission: ['customers.view', 'users.edit'],
@@ -48,6 +50,7 @@ export const customerPortalUsersRouter = new ApiRouter('/customers', 'Customers'
   })
   .route({
     method: 'post',
+    feature: 'customerPortal',
     path: '/:id/portal-users/:userId/reset-password',
     summary: 'Set a new password for a portal account (signs it out everywhere)',
     permission: ['customers.view', 'users.edit'],

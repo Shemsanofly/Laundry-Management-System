@@ -1,16 +1,18 @@
-import type { PermissionKey } from '@linenflow/shared';
+import type { PermissionKey, TenantFeature } from '@linenflow/shared';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { z, ZodObject, ZodType } from 'zod';
 import { authenticate, type AuthContext } from '../middleware/authenticate.js';
+import { featureNotInPlan, subscriptionInactive } from './entitlements.js';
 import { forbidden, validationError, type ErrorDetail } from './errors.js';
+import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { errorResponseSchema, registry } from '../openapi/registry.js';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
-type AnyObject = ZodObject;
+export type AnyObject = ZodObject;
 
 type Out<T> = T extends ZodType ? z.output<T> : undefined;
 
-interface BaseDef<P, Q, B, R> {
+export interface BaseDef<P, Q, B, R> {
   method: Method;
   /** Express-style path relative to the router's base, e.g. `/:id`. */
   path: string;
@@ -30,7 +32,7 @@ interface BaseDef<P, Q, B, R> {
   tags?: string[];
 }
 
-interface Ctx<P, Q, B> {
+export interface Ctx<P, Q, B> {
   req: Request;
   res: Response;
   params: Out<P>;
@@ -53,10 +55,17 @@ interface AuthedDef<P, Q, B, R> extends BaseDef<P, Q, B, R> {
    * can never reach back-office endpoints, even ones without a specific permission.
    */
   audience?: 'STAFF' | 'CUSTOMER' | 'ANY';
+  /** Plan feature the route belongs to; without it the route answers 402 FEATURE_NOT_IN_PLAN. */
+  feature?: TenantFeature;
+  /**
+   * A workspace whose subscription is inactive is read-only: GET routes work, every other route
+   * answers 402 SUBSCRIPTION_INACTIVE unless it sets this (sign-in, profile, billing, support …).
+   */
+  allowWhenInactive?: boolean;
   handler: (ctx: AuthedCtx<P, Q, B>) => Promise<unknown>;
 }
 
-interface PublicDef<P, Q, B, R> extends BaseDef<P, Q, B, R> {
+export interface PublicDef<P, Q, B, R> extends BaseDef<P, Q, B, R> {
   handler: (ctx: Ctx<P, Q, B>) => Promise<unknown>;
 }
 
@@ -79,29 +88,29 @@ function parsePart(schema: ZodType | undefined, value: unknown, prefix: string):
 }
 
 /**
- * A thin wrapper around Express Router that:
- *  - validates params, query and body with Zod (422 on failure);
- *  - authenticates and checks permissions declaratively;
- *  - registers every route in the OpenAPI document, so docs cannot drift from the code.
+ * Shared machinery of the workspace and platform routers: Zod validation of params, query and body
+ * (422 on failure), declarative pre-handlers, and registration of every route in an OpenAPI
+ * registry so docs cannot drift from the code.
  */
-export class ApiRouter {
+export abstract class RouterBase {
   readonly router = Router();
 
   constructor(
-    /** Mount path below /api/v1, e.g. `/users`. */
+    /** Mount path below the API prefix, e.g. `/users`. */
     readonly basePath: string,
     readonly tag: string,
+    private readonly openApi: OpenAPIRegistry,
   ) {}
 
-  private document(
+  protected document(
     def: BaseDef<AnyObject, AnyObject, ZodType, ZodType>,
     secured: boolean,
-    permissions: string[],
+    notes: string[],
   ) {
     const status = def.status ?? (def.response ? 200 : 204);
-    const permissionNote = permissions.length
-      ? `\n\n**Requires:** \`${permissions.join('`, `')}\``
-      : '';
+    const permissionNote = notes.length ? `\n\n**Requires:** \`${notes.join('`, `')}\`` : '';
+    const featureNote =
+      'feature' in def && def.feature ? `\n\n**Plan feature:** \`${String(def.feature)}\`` : '';
     const body = def.multipart
       ? {
           content: {
@@ -124,12 +133,12 @@ export class ApiRouter {
         ? { content: { 'application/json': { schema: def.body } } }
         : undefined;
 
-    registry.registerPath({
+    this.openApi.registerPath({
       method: def.method,
       path: toOpenApiPath(`${this.basePath}${def.path === '/' ? '' : def.path}`),
       tags: def.tags ?? [this.tag],
       summary: def.summary,
-      description: `${def.description ?? ''}${permissionNote}`.trim() || undefined,
+      description: `${def.description ?? ''}${permissionNote}${featureNote}`.trim() || undefined,
       security: secured ? [{ bearerAuth: [] }] : [],
       request: {
         ...(def.params ? { params: def.params } : {}),
@@ -164,7 +173,7 @@ export class ApiRouter {
     });
   }
 
-  private register<P, Q, B>(
+  protected register<P, Q, B>(
     def: BaseDef<P, Q, B, unknown>,
     pre: RequestHandler[],
     run: (req: Request, res: Response, parsed: Ctx<P, Q, B>) => Promise<unknown>,
@@ -190,6 +199,25 @@ export class ApiRouter {
     );
   }
 
+  /** Unauthenticated route (login, password reset, health …). */
+  publicRoute<
+    P extends AnyObject | undefined = undefined,
+    Q extends AnyObject | undefined = undefined,
+    B extends ZodType | undefined = undefined,
+    R extends ZodType | undefined = undefined,
+  >(def: PublicDef<P, Q, B, R>): this {
+    this.document(def as BaseDef<AnyObject, AnyObject, ZodType, ZodType>, false, []);
+    this.register(def, [], async (_req, _res, ctx) => def.handler(ctx));
+    return this;
+  }
+}
+
+/** Router of the workspace API (/api/v1): staff and customer-portal accounts of one tenant. */
+export class ApiRouter extends RouterBase {
+  constructor(basePath: string, tag: string) {
+    super(basePath, tag, registry);
+  }
+
   /** Authenticated route. */
   route<
     P extends AnyObject | undefined = undefined,
@@ -211,23 +239,19 @@ export class ApiRouter {
       if (audience !== 'ANY' && auth.audience !== audience) throw forbidden();
       if (!all.every((p) => auth.permissions.has(p))) throw forbidden();
       if (any.length && !any.some((p) => auth.permissions.has(p))) throw forbidden();
+      if (def.feature && !auth.features[def.feature]) throw featureNotInPlan(def.feature);
+      if (
+        auth.subscriptionAccess === 'inactive' &&
+        def.method !== 'get' &&
+        !def.allowWhenInactive
+      ) {
+        throw subscriptionInactive();
+      }
       next();
     };
     this.register(def, [authenticate, authorize], async (req, _res, ctx) =>
       def.handler({ ...ctx, auth: req.auth!, db: req.auth!.db }),
     );
-    return this;
-  }
-
-  /** Unauthenticated route (login, password reset, health …). */
-  publicRoute<
-    P extends AnyObject | undefined = undefined,
-    Q extends AnyObject | undefined = undefined,
-    B extends ZodType | undefined = undefined,
-    R extends ZodType | undefined = undefined,
-  >(def: PublicDef<P, Q, B, R>): this {
-    this.document(def as BaseDef<AnyObject, AnyObject, ZodType, ZodType>, false, []);
-    this.register(def, [], async (_req, _res, ctx) => def.handler(ctx));
     return this;
   }
 }

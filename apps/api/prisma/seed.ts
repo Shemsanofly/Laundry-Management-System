@@ -70,15 +70,28 @@ async function seedPlans() {
 }
 
 async function seedPlatformAdmin() {
+  // Two-step verification is mandatory for operators: it is set up at the first sign-in.
   await prisma.platformUser.upsert({
     where: { email: 'platform@linenflow.test' },
     update: {},
     create: {
       email: 'platform@linenflow.test',
       name: 'Platform Admin',
+      role: 'SUPER_ADMIN',
       passwordHash: await hashPassword(DEMO_PASSWORD),
     },
   });
+}
+
+/** The main demo workspace is a paying customer: an active monthly subscription. */
+async function activateDemoSubscription(tenantId: string) {
+  const now = new Date();
+  const periodEnd = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
+  await prisma.subscription.updateMany({
+    where: { tenantId },
+    data: { status: 'ACTIVE', currentPeriodStart: now, currentPeriodEnd: periodEnd },
+  });
+  await prisma.tenant.update({ where: { id: tenantId }, data: { status: 'ACTIVE' } });
 }
 
 async function seedDemoTenant() {
@@ -102,6 +115,7 @@ async function seedDemoTenant() {
     actor: { type: 'SYSTEM' },
   });
 
+  await activateDemoSubscription(tenant.id);
   await prisma.tenant.update({
     where: { id: tenant.id },
     data: {
@@ -192,7 +206,10 @@ async function main() {
     '  workspace zanzibar-linen: owner@, manager@, reception@, supervisor@, operator@, qc@, driver@, accounts@ (zanzibar-linen.test)',
   );
   console.log('  customer portal (zanzibar-linen): portal@shangani-heritage.test');
-  console.log('  workspace pemba-laundry:  owner@pemba-laundry.test');
+  console.log('  workspace pemba-laundry:  owner@pemba-laundry.test (on a trial)');
+  console.log(
+    '  platform console (/platform): platform@linenflow.test — set up an authenticator app at first sign-in',
+  );
 }
 
 main()

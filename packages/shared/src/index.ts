@@ -13,3 +13,4 @@ export * from './costing.js';
 export * from './notifications.js';
 export * from './scanning.js';
 export * from './portal.js';
+export * from './platform.js';

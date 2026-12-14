@@ -43,6 +43,17 @@ const schema = z
     TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(14),
     SWAGGER_ENABLED: bool(true),
 
+    /**
+     * Platform console (operators). Comma-separated client IPs or IPv4 CIDR ranges allowed to call
+     * /api/platform/v1; empty = any address (still behind sign-in with mandatory TOTP).
+     */
+    PLATFORM_ALLOWED_IPS: z.string().default(''),
+    PLATFORM_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    /** Absolute lifetime of an operator session. */
+    PLATFORM_SESSION_HOURS: z.coerce.number().int().min(1).max(24).default(12),
+    /** An operator session with no activity for this long is signed out. */
+    PLATFORM_IDLE_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
+
     UPLOAD_DIR: z.string().default('./uploads'),
     MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(5),
 
@@ -99,6 +110,9 @@ function load() {
       .map((o) => o.trim())
       .filter(Boolean),
     smtpEnabled: Boolean(e.SMTP_HOST),
+    platformAllowedIps: e.PLATFORM_ALLOWED_IPS.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
   };
 }
 

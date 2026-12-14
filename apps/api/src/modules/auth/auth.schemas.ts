@@ -40,8 +40,11 @@ export const meResponse = z.object({
         planName: z.string(),
         status: z.string(),
         trialEndsAt: z.string().nullable(),
+        currentPeriodEnd: z.string().nullable(),
+        access: z.enum(['trial', 'active', 'grace', 'inactive']),
       })
       .nullable(),
+    features: z.record(z.string(), z.boolean()),
   }),
 });
 

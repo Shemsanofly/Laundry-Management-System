@@ -1,3 +1,4 @@
+import { featureSet, TENANT_FEATURES } from '@linenflow/shared';
 import { afterAll, beforeAll } from 'vitest';
 import { Prisma } from '@prisma/client';
 import { setEmailSender, type EmailMessage } from '../src/integrations/email/email.js';
@@ -10,15 +11,31 @@ setEmailSender({ enabled: true, send: async (m) => void outbox.push(m) });
 
 beforeAll(async () => {
   await syncPermissionCatalog();
+  const none = featureSet({});
   const plans = [
-    { code: 'starter', name: 'Starter', maxBranches: 1, maxUsers: 3 },
-    { code: 'professional', name: 'Professional', maxBranches: 5, maxUsers: 50 },
+    // Small limits for limit tests; includes the portal so portal-account limits can be tested.
+    {
+      code: 'starter',
+      name: 'Starter',
+      maxBranches: 1,
+      maxUsers: 3,
+      features: { ...none, customerPortal: true },
+    },
+    {
+      code: 'professional',
+      name: 'Professional',
+      maxBranches: 5,
+      maxUsers: 50,
+      features: Object.fromEntries(TENANT_FEATURES.map((f) => [f, true])),
+    },
+    // No plan features at all: for feature-gating tests.
+    { code: 'basic', name: 'Basic', maxBranches: 2, maxUsers: 10, features: none },
   ];
   for (const p of plans) {
     await prisma.subscriptionPlan.upsert({
       where: { code: p.code },
-      update: {},
-      create: { ...p, monthlyPrice: new Prisma.Decimal('10.00'), features: {} },
+      update: { features: p.features },
+      create: { ...p, monthlyPrice: new Prisma.Decimal('10.00') },
     });
   }
 });

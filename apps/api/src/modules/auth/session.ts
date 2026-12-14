@@ -1,4 +1,5 @@
 import type { MeResponse } from '@linenflow/shared';
+import { computeEntitlements, entitlementInclude } from '../../lib/entitlements.js';
 import { unauthorized } from '../../lib/errors.js';
 import { effectivePermissions } from '../../lib/permissions.js';
 import { prisma } from '../../lib/prisma.js';
@@ -12,17 +13,14 @@ export async function buildMe(userId: string, tenantId: string): Promise<MeRespo
       role: { include: { permissions: { select: { permissionKey: true } } } },
       branches: { select: { branchId: true } },
       tenant: {
-        include: {
-          settings: true,
-          subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, include: { plan: true } },
-        },
+        include: { settings: true, ...entitlementInclude },
       },
     },
   });
   if (!user) throw unauthorized();
   const { tenant } = user;
   const settings = tenant.settings;
-  const sub = tenant.subscriptions[0];
+  const ent = computeEntitlements(tenant);
   const branchIds = user.branches.map((b) => b.branchId);
 
   return {
@@ -58,14 +56,18 @@ export async function buildMe(userId: string, tenantId: string): Promise<MeRespo
         dateFormat: (settings?.dateFormat ??
           'dd/MM/yyyy') as MeResponse['tenant']['settings']['dateFormat'],
       },
-      subscription: sub
-        ? {
-            planCode: sub.plan.code,
-            planName: sub.plan.name,
-            status: sub.status,
-            trialEndsAt: sub.trialEndsAt?.toISOString() ?? null,
-          }
-        : null,
+      subscription:
+        ent.subscription && ent.plan
+          ? {
+              planCode: ent.plan.code,
+              planName: ent.plan.name,
+              status: ent.subscription.status,
+              trialEndsAt: ent.subscription.trialEndsAt?.toISOString() ?? null,
+              currentPeriodEnd: ent.subscription.currentPeriodEnd?.toISOString() ?? null,
+              access: ent.access,
+            }
+          : null,
+      features: ent.features,
     },
   };
 }

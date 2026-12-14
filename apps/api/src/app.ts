@@ -60,6 +60,13 @@ import { complaintsRouter } from './modules/complaints/complaints.routes.js';
 import { collectionRequestsRouter } from './modules/collection-requests/requests.routes.js';
 import { customerPortalUsersRouter } from './modules/customers/portal-users.routes.js';
 import { generateOpenApiDocument } from './openapi/registry.js';
+import { generatePlatformOpenApiDocument } from './openapi/platform-registry.js';
+import { ipAllowlist } from './middleware/ip-allowlist.js';
+import { platformLimiter } from './middleware/rate-limit.js';
+import { platformModules } from './modules/platform/index.js';
+
+/** Prefix of the operator API, kept apart from /api/v1 so a proxy can restrict it on its own. */
+export const PLATFORM_API_PREFIX = '/api/platform/v1';
 
 const modules: ApiRouter[] = [
   healthRouter,
@@ -183,11 +190,21 @@ export function createApp(): Express {
 
   for (const m of modules) app.use(`/api/v1${m.basePath}`, m.router);
 
+  // Platform console API: optional client-address allow list, its own rate limit and routers.
+  app.use(PLATFORM_API_PREFIX, ipAllowlist(env.platformAllowedIps), platformLimiter);
+  for (const m of platformModules) app.use(`${PLATFORM_API_PREFIX}${m.basePath}`, m.router);
+
   if (env.SWAGGER_ENABLED) {
     const document = generateOpenApiDocument();
     app.get('/api/v1/openapi.json', (_req, res) => {
       res.json(document);
     });
+    if (!env.isProduction) {
+      const platformDocument = generatePlatformOpenApiDocument();
+      app.get(`${PLATFORM_API_PREFIX}/openapi.json`, (_req, res) => {
+        res.json(platformDocument);
+      });
+    }
     app.use(
       '/api/docs',
       swaggerUi.serve,

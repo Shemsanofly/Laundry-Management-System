@@ -48,3 +48,16 @@ export const signupLimiter = limiter(
   'RATE_LIMITED',
   'Too many sign-up attempts. Try again later.',
 );
+export const platformLoginLimiter = limiter(
+  15,
+  20,
+  'RATE_LIMITED',
+  'Too many sign-in attempts. Try again in a few minutes.',
+);
+/** Every platform console request, per client address. */
+export const platformLimiter = limiter(
+  5,
+  600,
+  'RATE_LIMITED',
+  'Too many requests, please slow down.',
+);

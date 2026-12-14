@@ -7,6 +7,7 @@
  * API uses, so numbering, counts, discrepancies, balances and the audit trail are consistent.
  * Only called from prisma/seed.ts, never with NODE_ENV=production.
  */
+import { loadEntitlements } from '../src/lib/entitlements.js';
 import {
   contactInputSchema,
   contractInputSchema,
@@ -58,6 +59,8 @@ export async function contextFor(prisma: PrismaClient, tenantId: string, email: 
     audience: user.role.audience,
     customerId: user.role.audience === 'CUSTOMER' ? user.customerId : null,
     permissions: effectivePermissions(user.role),
+    features: (await loadEntitlements(tenantId)).features,
+    subscriptionAccess: 'active',
     branchIds,
     allBranches: branchIds.length === 0,
     db: tenantDb(tenantId),

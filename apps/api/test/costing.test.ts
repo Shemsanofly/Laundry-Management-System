@@ -5,6 +5,7 @@
  * their own tests); stock is consumed through the real stock ledger, and the figures are read
  * through the costing endpoints.
  */
+import { featureSet } from '@linenflow/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { addDays, formatDateOnly, localDate, parseDateOnly } from '../src/lib/dates.js';
 import { prisma } from '../src/lib/prisma.js';
@@ -38,6 +39,8 @@ function ownerAuth(tenantId: string, userId: string): AuthContext {
     roleIsProtected: true,
     audience: 'STAFF',
     customerId: null,
+    features: featureSet({ advancedReports: true }),
+    subscriptionAccess: 'active',
     permissions: new Set(),
     branchIds: [],
     allBranches: true,
