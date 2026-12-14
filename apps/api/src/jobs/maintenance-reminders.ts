@@ -4,6 +4,7 @@
  * and once more when overdue, for each due date.
  */
 import { addDays, formatDateOnly, localDate, parseDateOnly } from '../lib/dates.js';
+import { scheduleJob } from '../lib/jobs.js';
 import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { usersWithPermission } from '../lib/recipients.js';
@@ -83,20 +84,14 @@ export async function sendMaintenanceReminders(now = new Date()): Promise<number
 
 /** Starts the hourly reminder run; returns a function that stops it. */
 export function startMaintenanceReminders(): () => void {
-  const run = () => {
-    sendMaintenanceReminders().then(
-      (sent) => {
-        if (sent) logger.info({ sent }, 'maintenance reminders sent');
-      },
-      (err: unknown) => logger.error({ err }, 'maintenance reminder run failed'),
-    );
-  };
-  const first = setTimeout(run, 60_000);
-  const timer = setInterval(run, INTERVAL_MS);
-  first.unref();
-  timer.unref();
-  return () => {
-    clearTimeout(first);
-    clearInterval(timer);
-  };
+  return scheduleJob(
+    'maintenance-reminders',
+    INTERVAL_MS,
+    async () => {
+      const sent = await sendMaintenanceReminders();
+      if (sent) logger.info({ sent }, 'maintenance reminders sent');
+      return { sent };
+    },
+    60_000,
+  );
 }

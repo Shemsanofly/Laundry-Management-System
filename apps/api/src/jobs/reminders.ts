@@ -19,6 +19,7 @@ import type { PermissionKey, ReminderKind } from '@linenflow/shared';
 import type { OrderStatus } from '@prisma/client';
 import { addDays, formatDateOnly, localDate, parseDateOnly, zonedMidnight } from '../lib/dates.js';
 import { purgeIdempotencyRecords } from '../lib/idempotency.js';
+import { scheduleJob } from '../lib/jobs.js';
 import { logger } from '../lib/logger.js';
 import { isUniqueViolation, prisma } from '../lib/prisma.js';
 import { usersWithPermission } from '../lib/recipients.js';
@@ -341,21 +342,15 @@ export async function runReminders(
 
 /** Starts the half-hourly reminder run; returns a function that stops it. */
 export function startReminders(): () => void {
-  const run = () => {
-    runReminders().then(
-      (s) => {
-        const total = s.orderDelayed + s.collectionUpcoming + s.invoiceOverdue + s.contractExpiring;
-        if (total || s.idempotencyPurged) logger.info(s, 'reminders sent');
-      },
-      (err: unknown) => logger.error({ err }, 'reminder run failed'),
-    );
-  };
-  const first = setTimeout(run, 90_000);
-  const timer = setInterval(run, INTERVAL_MS);
-  first.unref();
-  timer.unref();
-  return () => {
-    clearTimeout(first);
-    clearInterval(timer);
-  };
+  return scheduleJob(
+    'reminders',
+    INTERVAL_MS,
+    async () => {
+      const s = await runReminders();
+      const total = s.orderDelayed + s.collectionUpcoming + s.invoiceOverdue + s.contractExpiring;
+      if (total || s.idempotencyPurged) logger.info(s, 'reminders sent');
+      return { ...s };
+    },
+    90_000,
+  );
 }

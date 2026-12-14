@@ -222,7 +222,7 @@ model JobRun {
   instance   String?   @db.VarChar(80)
   startedAt  DateTime  @default(now())
   finishedAt DateTime?
-  /// running | succeeded | failed | skipped
+  /// RUNNING | SUCCEEDED | FAILED (a RUNNING row whose process died stays RUNNING: show it as stale)
   status     String    @db.VarChar(20)
   stats      Json?
   error      String?   @db.VarChar(500)
