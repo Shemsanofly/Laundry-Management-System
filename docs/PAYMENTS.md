@@ -108,10 +108,10 @@ check the wallet statement and record the payment by hand if the money arrived.
 **Callbacks** (`POST /api/v1/payment-collection/webhooks/:provider`, public):
 
 1. Unknown or unconfigured provider → 404.
-2. Signature checked over the raw body. Invalid → the attempt is recorded with
-   `signatureValid = false` under a key no genuine event can use (`invalid:<sha256>`, so a forged
-   callback cannot “use up” a real event id), and the answer is 401. Only the body's hash and
-   size are kept, not the body: anyone can send these requests.
+2. Signature checked over the raw body. Invalid → 401, and nothing is stored: anyone can send
+   these requests, so a stored row per attempt would let them fill the table. A warning is logged
+   with the body's hash and size (never the body). Because nothing is stored, a forged callback
+   cannot “use up” a real event id.
 3. The callback is parsed (400 when it cannot be read). Each event is stored once in
    `PaymentProviderEvent` (unique `provider + eventKey`; the key is the provider's event id, or
    the body hash and index when it sends none) with `payloadHash` (sha256 of the raw body) and a
@@ -172,8 +172,9 @@ recorded in `JobRun`; core function `runPaymentRequestJob`):
 - The global API rate limit applies to the webhook path; raise it for that path if a provider
   sends bursts.
 - Watch `JobRun` rows of `payment-requests` and the `payment_request.review` notifications.
-  `PaymentProviderEvent` rows with outcome `SIGNATURE_INVALID`, `UNMATCHED` or `AMOUNT_MISMATCH`
-  deserve a look.
+  `PaymentProviderEvent` rows with outcome `UNMATCHED`, `AMOUNT_MISMATCH` or `KEY_CONFLICT` (the
+  provider confirmed a payment whose key another payment already holds; it was not recorded)
+  deserve a look, as do "payment callback with an invalid signature" warnings in the API log.
 - To take a misbehaving provider out, make `configured()` return false (remove its
   configuration) and restart, or switch off the `paymentCollection` platform flag for everyone.
 

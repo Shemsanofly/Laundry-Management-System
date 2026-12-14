@@ -432,7 +432,13 @@ export const paymentCreateSchema = z
     reference: optionalText(80),
     receivedAt: dateTimeSchema,
     notes: optionalText(500),
-    idempotencyKey: z.string().trim().min(8).max(64),
+    // Keys starting with "mm-" are reserved for payments recorded from mobile-money callbacks.
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(8)
+      .max(64)
+      .refine((v) => !/^mm-/i.test(v), 'This idempotency key is reserved'),
     allocations: z
       .array(z.object({ invoiceId: z.string().min(1), amount: positiveMoneySchema }))
       .max(100)

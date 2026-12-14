@@ -27,22 +27,45 @@ function redactString(value: string): string {
   return masked.length > MAX_STRING ? `${masked.slice(0, MAX_STRING)}…` : masked;
 }
 
+/** A number that reads as a phone number (e.g. 255712345678) is masked like a string one. */
+function redactNumber(value: number): number | string {
+  const text = String(value);
+  const masked = redactString(text);
+  return masked === text ? value : masked;
+}
+
+/** Redacts one field by its name; `undefined` when the name says nothing about the value. */
+function redactByName(name: string, v: unknown): unknown {
+  if (SECRET_KEY.test(name) || NAME_KEY.test(name)) return '[REDACTED]';
+  if (PHONE_KEY.test(name) && (typeof v === 'string' || typeof v === 'number')) {
+    return maskPhone(String(v));
+  }
+  return undefined;
+}
+
+const PAIR_NAME = /^(name|key)$/i;
+const PAIR_VALUE = /^value$/i;
+
 export function redactPayload(value: unknown, depth = 0): unknown {
   if (depth > MAX_DEPTH) return '[TRUNCATED]';
   if (typeof value === 'string') return redactString(value);
+  if (typeof value === 'number') return redactNumber(value);
   if (Array.isArray(value)) return value.slice(0, 100).map((v) => redactPayload(v, depth + 1));
   if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).slice(0, 200);
+    // Name/Value pairs ({"Name": "PhoneNumber", "Value": 255712345678}) are redacted by the
+    // pair's name, like a field of that name.
+    const pairName = entries.find(([k, v]) => PAIR_NAME.test(k) && typeof v === 'string')?.[1];
     return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .slice(0, 200)
-        .map(([k, v]) => {
-          if (SECRET_KEY.test(k)) return [k, '[REDACTED]'];
-          if (NAME_KEY.test(k)) return [k, '[REDACTED]'];
-          if (PHONE_KEY.test(k) && (typeof v === 'string' || typeof v === 'number')) {
-            return [k, maskPhone(String(v))];
-          }
-          return [k, redactPayload(v, depth + 1)];
-        }),
+      entries.map(([k, v]) => {
+        const byKey = redactByName(k, v);
+        if (byKey !== undefined) return [k, byKey];
+        if (typeof pairName === 'string' && PAIR_VALUE.test(k)) {
+          const byPair = redactByName(pairName.replace(/[^a-z]/gi, ''), v);
+          if (byPair !== undefined) return [k, byPair];
+        }
+        return [k, redactPayload(v, depth + 1)];
+      }),
     );
   }
   return value;

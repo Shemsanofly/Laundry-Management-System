@@ -3939,7 +3939,8 @@
     "message_not_found": "Ujumbe haukupatikana",
     "only_failed_messages_can_be_sent_again": "Ujumbe ulioshindwa tu ndio unaoweza kutumwa tena",
     "this_channel_is_not_set_up_on_the_platform_yet_so_it_cannot_17mct9y": "Njia hii bado haijawekwa kwenye jukwaa, kwa hiyo haiwezi kuwashwa",
-    "this_channel_is_switched_off_on_the_platform_for_now": "Njia hii imezimwa kwenye jukwaa kwa sasa"
+    "this_channel_is_switched_off_on_the_platform_for_now": "Njia hii imezimwa kwenye jukwaa kwa sasa",
+    "this_idempotency_key_is_reserved": "Ufunguo huu wa kuzuia kurudia umehifadhiwa kwa matumizi ya mfumo"
   },
   "validation": {
     "zod": {

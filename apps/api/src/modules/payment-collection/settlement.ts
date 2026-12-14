@@ -45,6 +45,7 @@ export type EventOutcome =
   | 'UNMATCHED'
   | 'AMOUNT_MISMATCH'
   | 'LATE_SUCCESS'
+  | 'KEY_CONFLICT'
   | 'IGNORED'
   | 'SIGNATURE_INVALID'
   | 'UNREADABLE';
@@ -115,15 +116,56 @@ async function settle(
       return result;
     });
   } catch (err) {
-    // A concurrent duplicate that slipped past the locks hits the payment's unique key.
-    if (isUniqueViolation(err)) {
+    if (!isUniqueViolation(err)) throw err;
+    // The event and request rows are locked, so a second success for the same request reads it
+    // as SUCCEEDED and never reaches the payment insert. A unique violation is a duplicate only
+    // when the request already carries its payment; anything else (a payment holding this
+    // request's key) must not hide a real payment: it is flagged for review instead.
+    const request = await prisma.paymentRequest.findFirst({ where: { id: requestId, tenantId } });
+    if (request?.status === 'SUCCEEDED' && request.paymentId) {
       await prisma.paymentProviderEvent.updateMany({
         where: { id: eventId, processedAt: null },
         data: { processedAt: new Date(), outcome: 'DUPLICATE' },
       });
-      return { outcome: 'DUPLICATE' };
+      return { outcome: 'DUPLICATE', request };
     }
-    throw err;
+    await db.$transaction(async (tx) => {
+      await recordAudit(tx, {
+        tenantId,
+        actor: SYSTEM,
+        action: 'payment_request.review',
+        entityType: 'payment_request',
+        entityId: requestId,
+        changes: {
+          provider: provider.key,
+          externalId: request?.externalId ?? null,
+          reason: 'KEY_CONFLICT',
+          providerTransactionId: event.providerTransactionId?.slice(0, 80) ?? null,
+        },
+      });
+      await tx.paymentRequest.updateMany({
+        where: { id: requestId, tenantId },
+        data: {
+          failureCode: 'KEY_CONFLICT',
+          failureMessage:
+            'The provider confirmed this payment but it could not be recorded. Check it.',
+          version: { increment: 1 },
+        },
+      });
+      await tx.paymentProviderEvent.updateMany({
+        where: { id: eventId, processedAt: null },
+        data: { processedAt: new Date(), outcome: 'KEY_CONFLICT' },
+      });
+    });
+    logger.error(
+      { provider: provider.key, paymentRequestId: requestId },
+      'mobile-money success could not be recorded: payment key already used',
+    );
+    return {
+      outcome: 'KEY_CONFLICT',
+      request: request ?? undefined,
+      reported: event.amount ?? null,
+    };
   }
 }
 
@@ -319,6 +361,7 @@ async function announce(provider: PaymentProvider, s: Settled): Promise<void> {
   if (
     s.outcome === 'AMOUNT_MISMATCH' ||
     s.outcome === 'LATE_SUCCESS' ||
+    s.outcome === 'KEY_CONFLICT' ||
     s.outcome === 'RECORDED_AS_CREDIT'
   ) {
     const staff = await usersWithPermission(r.tenantId, 'payments.approve');
@@ -333,7 +376,9 @@ async function announce(provider: PaymentProvider, s: Settled): Promise<void> {
           ? 'The payment was recorded but the invoice no longer owed all of it; the rest is customer credit.'
           : s.outcome === 'LATE_SUCCESS'
             ? 'The provider confirmed a payment for a request that was no longer open. It was not recorded.'
-            : 'The provider confirmed a different amount or currency. It was not recorded.',
+            : s.outcome === 'KEY_CONFLICT'
+              ? 'The provider confirmed the payment, but another payment already uses its key. It was not recorded.'
+              : 'The provider confirmed a different amount or currency. It was not recorded.',
       params: { ...params, reason: s.outcome },
     });
   }
@@ -433,18 +478,12 @@ export async function handleWebhook(
     valid = false;
   }
   if (!valid) {
-    // Recorded under a key no genuine event can use, so forged callbacks cannot block one. The
-    // body is not kept: anyone can send these, and storing them would let them fill the table.
-    await storeEvent({
-      provider: provider.key,
-      eventKey: `invalid:${payloadHash}`,
-      payloadHash,
-      payload: { omitted: 'SIGNATURE_INVALID', bytes: rawBody.length },
-      signatureValid: false,
-      processedAt: new Date(),
-      outcome: 'SIGNATURE_INVALID',
-    });
-    logger.warn({ provider: provider.key }, 'payment callback with an invalid signature');
+    // Not stored: anyone can send these, and a row per attempt would let them fill the table.
+    // The log line (hash and size, never the body) is the record.
+    logger.warn(
+      { provider: provider.key, payloadHash, bytes: rawBody.length },
+      'payment callback with an invalid signature',
+    );
     throw unauthorized('Invalid callback signature', 'WEBHOOK_SIGNATURE_INVALID');
   }
 

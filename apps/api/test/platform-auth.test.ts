@@ -110,6 +110,18 @@ describe('operator sign-in', () => {
       .post(`${PLATFORM}/auth/login`)
       .send({ email: op.email, password: PASSWORD });
     expect(locked.status).toBe(423);
+    // Without the right password, a locked account answers exactly like an unknown address.
+    const lockedWrong = await api()
+      .post(`${PLATFORM}/auth/login`)
+      .send({ email: op.email, password: 'Wrong-horse-11' });
+    const unknown = await api()
+      .post(`${PLATFORM}/auth/login`)
+      .send({ email: `nobody-${op.id}@example.com`, password: 'Wrong-horse-11' });
+    expect(lockedWrong.status).toBe(401);
+    expect(lockedWrong.body.error).toMatchObject({
+      code: unknown.body.error.code,
+      message: unknown.body.error.message,
+    });
   });
 
   it('refuses disabled operators', async () => {

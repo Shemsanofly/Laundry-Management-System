@@ -80,6 +80,18 @@ describe('login', () => {
       .send({ workspace: t.slug, email: user.email, password: PASSWORD });
     expect(res.status).toBe(423);
     expect(res.body.error.code).toBe('ACCOUNT_LOCKED');
+    // Without the right password, a locked account answers like an unknown address.
+    const wrong = await api()
+      .post('/api/v1/auth/login')
+      .send({ workspace: t.slug, email: user.email, password: 'wrong-password-1' });
+    const unknown = await api()
+      .post('/api/v1/auth/login')
+      .send({ workspace: t.slug, email: `nobody-${user.id}@example.com`, password: 'x-wrong-1' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.error).toMatchObject({
+      code: unknown.body.error.code,
+      message: unknown.body.error.message,
+    });
     const log = await prisma.auditLog.findFirst({
       where: { entityId: user.id, action: 'auth.account_locked' },
     });

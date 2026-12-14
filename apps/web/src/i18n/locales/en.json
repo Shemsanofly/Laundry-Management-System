@@ -3939,7 +3939,8 @@
     "message_not_found": "Message not found",
     "only_failed_messages_can_be_sent_again": "Only failed messages can be sent again",
     "this_channel_is_not_set_up_on_the_platform_yet_so_it_cannot_17mct9y": "This channel is not set up on the platform yet, so it cannot be switched on",
-    "this_channel_is_switched_off_on_the_platform_for_now": "This channel is switched off on the platform for now"
+    "this_channel_is_switched_off_on_the_platform_for_now": "This channel is switched off on the platform for now",
+    "this_idempotency_key_is_reserved": "This idempotency key is reserved"
   },
   "validation": {
     "zod": {

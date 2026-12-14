@@ -597,23 +597,69 @@ describe('callbacks', () => {
       'SUBMITTED',
     );
     expect(await prisma.payment.count({ where: { tenantId: w.tenantId } })).toBe(0);
-    // The rejected attempt is recorded by hash and size only; its body is not stored.
-    const stored = await prisma.paymentProviderEvent.findFirstOrThrow({
-      where: {
-        provider: provider.key,
-        signatureValid: false,
-        payloadHash: createHash('sha256').update(JSON.stringify(body)).digest('hex'),
-      },
-    });
-    expect(stored.outcome).toBe('SIGNATURE_INVALID');
-    expect(stored.payload).toEqual({
-      omitted: 'SIGNATURE_INVALID',
-      bytes: Buffer.byteLength(JSON.stringify(body)),
-    });
+    // Rejected attempts are logged, not stored.
+    expect(
+      await prisma.paymentProviderEvent.count({
+        where: {
+          provider: provider.key,
+          payloadHash: createHash('sha256').update(JSON.stringify(body)).digest('hex'),
+        },
+      }),
+    ).toBe(0);
 
     // The forged attempt did not burn the event key: the genuine callback still records.
     expect((await webhook(body)).status).toBe(200);
     expect((await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe('PAID');
+  });
+
+  it('keeps mobile-money payment keys out of reach of manual payments', async () => {
+    const w = await workspace('pc-keys');
+    const c = await customer(w);
+    const inv = await invoice(w, c.id, { total: '6000.00' });
+    const r = expectStatus(await requestPayment(w.owner, inv.id, { amount: '6000' }), 201);
+
+    // Staff cannot record a manual payment under the key a confirmed callback will use.
+    const manual = await w.owner.auth(api().post('/api/v1/payments')).send({
+      customerId: c.id,
+      amount: '1',
+      method: 'CASH',
+      receivedAt: new Date().toISOString(),
+      idempotencyKey: `MM-${r.externalId}`,
+    });
+    expect(manual.status).toBe(422);
+
+    // Should the key be taken anyway, the success is flagged for review, never hidden.
+    await prisma.payment.create({
+      data: {
+        tenantId: w.tenantId,
+        receiptNumber: `X-${randomBytes(3).toString('hex')}`,
+        customerId: c.id,
+        amount: '1',
+        currency: 'TZS',
+        method: 'CASH',
+        receivedAt: new Date(),
+        idempotencyKey: `mm-${r.externalId}`,
+      },
+    });
+    expect((await webhook(success(r.externalId, '6000.00'))).status).toBe(200);
+    const after = await prisma.paymentRequest.findUniqueOrThrow({ where: { id: r.id } });
+    expect(after.status).toBe('SUBMITTED');
+    expect(after.failureCode).toBe('KEY_CONFLICT');
+    const event = await prisma.paymentProviderEvent.findFirstOrThrow({
+      where: {
+        provider: provider.key,
+        payload: { path: ['events', '0', 'externalId'], equals: r.externalId },
+      },
+    });
+    expect(event.outcome).toBe('KEY_CONFLICT');
+    const review = await prisma.auditLog.findFirst({
+      where: { tenantId: w.tenantId, action: 'payment_request.review', entityId: r.id },
+    });
+    expect(review?.changes).toMatchObject({ reason: 'KEY_CONFLICT' });
+    const notice = await prisma.notification.findFirst({
+      where: { tenantId: w.tenantId, type: 'payment_request.review' },
+    });
+    expect(notice?.severity).toBe('critical');
   });
 
   it('records concurrent duplicate callbacks once', async () => {

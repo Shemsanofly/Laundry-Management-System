@@ -184,9 +184,13 @@ export async function login(
     throw invalidCredentials();
   }
   const { user, tenant } = found;
-  assertNotLocked(user.lockedUntil);
-
   const ok = await verifyPassword(user.passwordHash, input.password);
+  // A locked account answers like an unknown one unless the password is right, so the lock
+  // does not reveal which email addresses have accounts in the workspace.
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    if (!ok) throw invalidCredentials();
+    assertNotLocked(user.lockedUntil);
+  }
   if (!ok) {
     await registerFailedAttempt(user.id, tenant.id, meta, 'bad_password');
     throw invalidCredentials();

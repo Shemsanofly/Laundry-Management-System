@@ -197,8 +197,14 @@ export async function login(
     await verifyAgainstDummy(password);
     throw invalidCredentials();
   }
-  assertNotLocked(user.lockedUntil);
-  if (!(await verifyPassword(user.passwordHash, password))) {
+  const passwordOk = await verifyPassword(user.passwordHash, password);
+  // A locked account answers like an unknown one unless the password is right, so the lock
+  // does not reveal which email addresses belong to operators.
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    if (!passwordOk) throw invalidCredentials();
+    assertNotLocked(user.lockedUntil);
+  }
+  if (!passwordOk) {
     await registerFailedAttempt(user.id, meta, 'bad_password');
     throw invalidCredentials();
   }
