@@ -12,6 +12,7 @@ import {
   portalComplaintCreateSchema,
   portalComplaintMessageSchema,
   portalDeliveryDto,
+  portalCreditNoteDto,
   portalInvoiceDto,
   portalIssueDto,
   portalMonthSchema,
@@ -33,7 +34,7 @@ import type { AuthContext } from '../../middleware/authenticate.js';
 import { idParams } from '../auth/auth.schemas.js';
 import * as requests from '../collection-requests/requests.service.js';
 import * as complaints from '../complaints/complaints.service.js';
-import { deliveryNotePdf, invoicePdf } from '../documents/documents.service.js';
+import { creditNotePdf, deliveryNotePdf, invoicePdf } from '../documents/documents.service.js';
 import * as portal from './portal.service.js';
 import { monthlyReportPdf } from './report-pdf.js';
 
@@ -309,6 +310,28 @@ export const portalRouter = new ApiRouter('/portal', 'Customer portal')
     handler: async ({ res, auth, params }) => {
       await portal.assertOwnInvoice(auth, params.id);
       sendPdf(res, await invoicePdf(auth, params.id));
+    },
+  })
+  .route({
+    method: 'get',
+    path: '/credit-notes',
+    summary: 'Credit notes against the customer’s invoices',
+    audience: 'CUSTOMER',
+    permission: 'portal_billing.view',
+    query: z.object(paginationQuery),
+    response: paginatedSchema(portalCreditNoteDto),
+    handler: ({ auth, query }) => portal.listCreditNotes(auth, query),
+  })
+  .route({
+    method: 'get',
+    path: '/credit-notes/:id/pdf',
+    summary: 'Download a credit note (PDF)',
+    audience: 'CUSTOMER',
+    permission: 'portal_billing.view',
+    params: idParams,
+    handler: async ({ res, auth, params }) => {
+      await portal.assertOwnCreditNote(auth, params.id);
+      sendPdf(res, await creditNotePdf(auth, params.id));
     },
   })
   .route({

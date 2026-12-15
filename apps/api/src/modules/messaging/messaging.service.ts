@@ -265,6 +265,7 @@ export async function enqueueInvoiceMessage(
         currency: true,
         total: true,
         amountPaid: true,
+        amountCredited: true,
         dueDate: true,
       },
     });
@@ -281,7 +282,9 @@ export async function enqueueInvoiceMessage(
         invoice: inv.invoiceNumber,
         amount: displayAmount(
           inv.currency,
-          event === 'invoice.overdue' ? inv.total.minus(inv.amountPaid) : inv.total,
+          event === 'invoice.overdue'
+            ? inv.total.minus(inv.amountPaid).minus(inv.amountCredited)
+            : inv.total,
         ),
         date: displayDate(inv.dueDate),
       },

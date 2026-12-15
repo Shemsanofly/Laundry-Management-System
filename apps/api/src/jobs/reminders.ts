@@ -194,6 +194,7 @@ async function overdueInvoices(tenantId: string, tz: string, now: Date): Promise
       dueDate: true,
       total: true,
       amountPaid: true,
+      amountCredited: true,
       customer: { select: { name: true } },
     },
     orderBy: { dueDate: 'asc' },
@@ -214,7 +215,7 @@ async function overdueInvoices(tenantId: string, tz: string, now: Date): Promise
     const params = {
       invoice: inv.invoiceNumber ?? '',
       customer: inv.customer.name,
-      amount: money(inv.total.minus(inv.amountPaid)),
+      amount: money(inv.total.minus(inv.amountPaid).minus(inv.amountCredited)),
       currency: inv.currency,
       date: due,
       count: days,

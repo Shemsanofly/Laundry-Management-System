@@ -192,6 +192,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '/customers',
         '/catalog',
         '/invoices',
+        '/credit-notes',
         '/payments',
         '/reports',
         '/production',
@@ -217,8 +218,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await open(page, url);
         found.push(...(await scan(page, url)));
       }
-      // Detail pages: the first order and the first customer.
-      for (const list of ['/orders', '/customers']) {
+      // Detail pages: the first order, customer, invoice and credit note (the seed has one).
+      for (const list of ['/orders', '/customers', '/invoices', '/credit-notes']) {
         await open(page, list);
         await page.getByRole('row').nth(1).click();
         await expect(page).toHaveURL(new RegExp(`${list}/[a-z0-9]+$`));
@@ -226,6 +227,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
         found.push(...(await scan(page, `${list} detail`)));
       }
+      // The credit note dialog, on the seeded part-paid invoice.
+      await open(page, '/invoices?status=PARTIALLY_PAID');
+      await page.getByRole('row').nth(1).click();
+      await page.getByRole('button', { name: 'Issue credit note' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      found.push(...(await scan(page, 'credit note dialog')));
+      await page.keyboard.press('Escape');
 
       expect(found, found.join('\n')).toEqual([]);
     });

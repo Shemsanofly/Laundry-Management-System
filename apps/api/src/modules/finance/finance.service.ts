@@ -30,6 +30,7 @@ import {
 } from '../orders/orders.service.js';
 import { portalChanged, publishPortalInvoice } from '../portal/portal-events.js';
 import { enqueueInvoiceMessage } from '../messaging/messaging.service.js';
+import { creditNotesOfInvoice } from './credit-notes.service.js';
 
 const ref = { select: { id: true, code: true, name: true } } as const;
 const OPEN: InvoiceStatus[] = ['ISSUED', 'PARTIALLY_PAID'];
@@ -47,8 +48,17 @@ function today() {
   return parseDateOnly(formatDateOnly(new Date()));
 }
 
+/** What is still owed on an invoice: its total less payments and issued credit notes. */
+export function invoiceBalance(i: {
+  total: Prisma.Decimal.Value;
+  amountPaid: Prisma.Decimal.Value;
+  amountCredited: Prisma.Decimal.Value;
+}) {
+  return dec(i.total).minus(i.amountPaid).minus(i.amountCredited);
+}
+
 export function toInvoiceSummary(i: InvoiceRow) {
-  const balance = dec(i.total).minus(i.amountPaid);
+  const balance = invoiceBalance(i);
   return {
     id: i.id,
     invoiceNumber: i.invoiceNumber,
@@ -60,6 +70,7 @@ export function toInvoiceSummary(i: InvoiceRow) {
     dueDate: dateOnlyOrNull(i.dueDate),
     total: money(i.total),
     amountPaid: money(i.amountPaid),
+    amountCredited: money(i.amountCredited),
     balance: money(i.status === 'VOID' ? ZERO : balance),
     isOverdue: OPEN.includes(i.status) && !!i.dueDate && i.dueDate < today(),
     createdAt: i.createdAt.toISOString(),
@@ -128,7 +139,7 @@ async function loadInvoice(db: AuthContext['db'] | TenantTx, auth: AuthContext, 
 
 export async function getInvoice(auth: AuthContext, id: string) {
   const i = await loadInvoice(auth.db, auth, id);
-  const [lines, orders, allocations] = await Promise.all([
+  const [lines, orders, allocations, creditNotes] = await Promise.all([
     auth.db.invoiceLine.findMany({ where: { invoiceId: id }, orderBy: { sortOrder: 'asc' } }),
     auth.db.laundryOrder.findMany({
       where: { invoiceId: id },
@@ -140,6 +151,7 @@ export async function getInvoice(auth: AuthContext, id: string) {
       include: { payment: true },
       orderBy: { createdAt: 'asc' },
     }),
+    creditNotesOfInvoice(auth.db, id),
   ]);
   return {
     ...toInvoiceSummary(i),
@@ -171,6 +183,7 @@ export async function getInvoice(auth: AuthContext, id: string) {
       receivedAt: a.payment.receivedAt.toISOString(),
       amount: money(a.amount),
     })),
+    creditNotes,
   };
 }
 
@@ -382,8 +395,14 @@ export async function voidInvoice(
   meta: RequestMeta,
 ) {
   const inv = await loadInvoice(auth.db, auth, id);
-  if (!OPEN.includes(inv.status) && inv.status !== 'PAID') {
+  if (!OPEN.includes(inv.status) && inv.status !== 'PAID' && inv.status !== 'CREDITED') {
     throw conflict('Only issued invoices can be voided', 'INVOICE_NOT_ISSUED');
+  }
+  if (dec(inv.amountCredited).greaterThan(0)) {
+    throw conflict(
+      'Credit notes reduce this invoice. Void those credit notes first.',
+      'INVOICE_HAS_CREDIT_NOTES',
+    );
   }
   if (dec(inv.amountPaid).greaterThan(0)) {
     throw conflict(
@@ -494,14 +513,27 @@ export async function getPayment(auth: AuthContext, id: string) {
   return toPaymentDto(p);
 }
 
-/** Locks invoice rows for the rest of the transaction so concurrent payments cannot overpay. */
-async function lockInvoices(tx: TenantTx, tenantId: string, ids: string[]) {
+/**
+ * Locks invoice rows for the rest of the transaction so concurrent payments and credit notes
+ * cannot take an invoice below zero.
+ */
+export async function lockInvoices(tx: TenantTx, tenantId: string, ids: string[]) {
   if (!ids.length) return;
   await tx.$queryRaw`SELECT id FROM "Invoice" WHERE "tenantId" = ${tenantId} AND id IN (${Prisma.join(ids)}) FOR UPDATE`;
 }
 
-function nextStatus(total: Prisma.Decimal, paid: Prisma.Decimal): InvoiceStatus {
-  if (paid.greaterThanOrEqualTo(total)) return 'PAID';
+/**
+ * The status of an issued invoice from what was paid and credited: settled invoices are PAID, or
+ * CREDITED when credit notes settled them with nothing paid.
+ */
+export function nextInvoiceStatus(
+  total: Prisma.Decimal,
+  paid: Prisma.Decimal,
+  credited: Prisma.Decimal = ZERO,
+): InvoiceStatus {
+  if (paid.plus(credited).greaterThanOrEqualTo(total)) {
+    return paid.greaterThan(0) ? 'PAID' : 'CREDITED';
+  }
   return paid.greaterThan(0) ? 'PARTIALLY_PAID' : 'ISSUED';
 }
 
@@ -535,7 +567,7 @@ async function allocate(
       );
     }
     if (inv.currency !== payment.currency) throw badRequest('The invoice is in another currency');
-    const balance = dec(inv.total).minus(inv.amountPaid);
+    const balance = invoiceBalance(inv);
     if (dec(a.amount).greaterThan(balance)) {
       throw badRequest(`${inv.invoiceNumber} has only ${money(balance)} outstanding`);
     }
@@ -560,7 +592,10 @@ async function allocate(
     const paid = dec(inv.amountPaid).plus(a.amount);
     await tx.invoice.update({
       where: { id: inv.id },
-      data: { amountPaid: paid, status: nextStatus(dec(inv.total), paid) },
+      data: {
+        amountPaid: paid,
+        status: nextInvoiceStatus(dec(inv.total), paid, dec(inv.amountCredited)),
+      },
     });
   }
 }
@@ -702,7 +737,10 @@ export async function voidPayment(
         where: { id: inv.id },
         data: {
           amountPaid: paid,
-          status: inv.status === 'VOID' ? 'VOID' : nextStatus(dec(inv.total), paid),
+          status:
+            inv.status === 'VOID'
+              ? 'VOID'
+              : nextInvoiceStatus(dec(inv.total), paid, dec(inv.amountCredited)),
         },
       });
     }

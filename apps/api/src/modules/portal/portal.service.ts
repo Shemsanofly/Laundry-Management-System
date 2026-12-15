@@ -35,7 +35,7 @@ import { portalChanged } from './portal-events.js';
 
 const OPEN_INVOICE = ['ISSUED', 'PARTIALLY_PAID'] as const;
 /** Invoices a customer may see: drafts are internal. */
-const VISIBLE_INVOICE = ['ISSUED', 'PARTIALLY_PAID', 'PAID', 'VOID'] as const;
+const VISIBLE_INVOICE = ['ISSUED', 'PARTIALLY_PAID', 'PAID', 'CREDITED', 'VOID'] as const;
 const LOSS_TYPES = ['SHORTAGE', 'LOST', 'DAMAGED'] as const;
 
 function cid(auth: AuthContext): string {
@@ -499,8 +499,12 @@ export async function listAgreements(auth: AuthContext) {
 
 // ── Billing ────────────────────────────────────────────────────────────────
 
-function invoiceBalance(i: { total: Prisma.Decimal; amountPaid: Prisma.Decimal }) {
-  return dec(i.total).minus(i.amountPaid);
+function invoiceBalance(i: {
+  total: Prisma.Decimal;
+  amountPaid: Prisma.Decimal;
+  amountCredited: Prisma.Decimal;
+}) {
+  return dec(i.total).minus(i.amountPaid).minus(i.amountCredited);
 }
 
 export async function listInvoices(
@@ -515,7 +519,7 @@ export async function listInvoices(
         q.status === 'open'
           ? [...OPEN_INVOICE]
           : q.status === 'paid'
-            ? ['PAID']
+            ? ['PAID', 'CREDITED']
             : q.status === 'void'
               ? ['VOID']
               : [...VISIBLE_INVOICE],
@@ -539,6 +543,7 @@ export async function listInvoices(
       dueDate: i.dueDate ? formatDateOnly(i.dueDate) : null,
       total: money(i.total),
       amountPaid: money(i.amountPaid),
+      amountCredited: money(i.amountCredited),
       balance: money(i.status === 'VOID' ? 0 : invoiceBalance(i)),
       isOverdue:
         (OPEN_INVOICE as readonly string[]).includes(i.status) && !!i.dueDate && i.dueDate < today,
@@ -547,6 +552,45 @@ export async function listInvoices(
     q.page,
     q.pageSize,
   );
+}
+
+/** Credit notes against the caller's organisation's invoices, newest first. */
+export async function listCreditNotes(auth: AuthContext, q: { page: number; pageSize: number }) {
+  const where: Prisma.CreditNoteWhereInput = { customerId: cid(auth) };
+  const [rows, total] = await Promise.all([
+    auth.db.creditNote.findMany({
+      where,
+      include: { invoice: { select: { invoiceNumber: true } } },
+      orderBy: [{ issueDate: 'desc' }, { creditNoteNumber: 'desc' }],
+      ...pageArgs(q.page, q.pageSize),
+    }),
+    auth.db.creditNote.count({ where }),
+  ]);
+  return paginated(
+    rows.map((c) => ({
+      id: c.id,
+      creditNoteNumber: c.creditNoteNumber,
+      status: c.status,
+      invoiceId: c.invoiceId,
+      invoiceNumber: c.invoice.invoiceNumber,
+      currency: c.currency,
+      issueDate: formatDateOnly(c.issueDate),
+      reason: c.reason,
+      total: money(c.total),
+    })),
+    total,
+    q.page,
+    q.pageSize,
+  );
+}
+
+/** A credit note of the caller's organisation (for the PDF). */
+export async function assertOwnCreditNote(auth: AuthContext, id: string) {
+  const note = await auth.db.creditNote.findFirst({
+    where: { id, customerId: cid(auth) },
+    select: { id: true },
+  });
+  if (!note) throw notFound('Credit note');
 }
 
 /** An issued invoice of the caller's organisation (for the PDF). */
@@ -564,7 +608,7 @@ export async function getBalance(auth: AuthContext): Promise<PortalBalanceDto> {
     auth.db.customer.findFirst({ where: { id: customerId }, select: { currency: true } }),
     auth.db.invoice.findMany({
       where: { customerId, status: { in: [...OPEN_INVOICE] } },
-      select: { total: true, amountPaid: true, dueDate: true },
+      select: { total: true, amountPaid: true, amountCredited: true, dueDate: true },
     }),
     auth.db.payment.aggregate({
       where: { customerId, status: 'RECORDED' },
@@ -788,10 +832,10 @@ export async function monthlyReport(
         ? auth.db.invoice.findMany({
             where: {
               customerId,
-              status: { in: ['ISSUED', 'PARTIALLY_PAID', 'PAID'] },
+              status: { in: ['ISSUED', 'PARTIALLY_PAID', 'PAID', 'CREDITED'] },
               issueDate: { gte: dateFrom, lt: dateTo },
             },
-            select: { total: true },
+            select: { total: true, amountCredited: true },
           })
         : Promise.resolve([]),
       billing
@@ -835,7 +879,8 @@ export async function monthlyReport(
     billing: billing
       ? {
           currency: customer.currency,
-          invoiced: money(sum(invoices.map((i) => dec(i.total)))),
+          // Net of credit notes against these invoices.
+          invoiced: money(sum(invoices.map((i) => dec(i.total).minus(i.amountCredited)))),
           paid: money(dec(payments?._sum.amount)),
           invoices: invoices.length,
         }

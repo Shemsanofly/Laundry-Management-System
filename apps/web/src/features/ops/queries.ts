@@ -28,6 +28,9 @@ export const opsKeys = {
   drivers: ['runs', 'drivers'] as const,
   invoices: ['invoices'] as const,
   invoice: (id: string) => ['invoices', id] as const,
+  // Under 'invoices', so refreshing invoices refreshes credit notes too.
+  creditNotes: ['invoices', 'credit-notes'] as const,
+  creditNote: (id: string) => ['invoices', 'credit-notes', id] as const,
   payments: ['payments'] as const,
   dashboard: ['dashboard'] as const,
   reports: ['reports'] as const,

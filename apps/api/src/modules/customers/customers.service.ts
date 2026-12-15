@@ -89,7 +89,7 @@ export async function customerBalance(db: TenantDb | TenantTx, customer: Custome
   const [open, payments, allocations] = await Promise.all([
     db.invoice.findMany({
       where: { customerId: customer.id, status: { in: [...OPEN_INVOICE] } },
-      select: { total: true, amountPaid: true, dueDate: true },
+      select: { total: true, amountPaid: true, amountCredited: true, dueDate: true },
     }),
     db.payment.aggregate({
       where: { customerId: customer.id, status: 'RECORDED' },
@@ -100,10 +100,10 @@ export async function customerBalance(db: TenantDb | TenantTx, customer: Custome
       _sum: { amount: true },
     }),
   ]);
-  const outstanding = sum(open.map((i) => dec(i.total).minus(i.amountPaid)));
-  const overdue = sum(
-    open.filter((i) => i.dueDate && i.dueDate < today).map((i) => dec(i.total).minus(i.amountPaid)),
-  );
+  const owed = (i: (typeof open)[number]) =>
+    dec(i.total).minus(i.amountPaid).minus(i.amountCredited);
+  const outstanding = sum(open.map(owed));
+  const overdue = sum(open.filter((i) => i.dueDate && i.dueDate < today).map(owed));
   const unapplied = dec(payments._sum.amount).minus(dec(allocations._sum.amount));
   return {
     outstanding: money(outstanding),
@@ -165,12 +165,15 @@ export async function listCustomers(auth: AuthContext, q: CustomerListQuery) {
     auth.db.invoice.groupBy({
       by: ['customerId'],
       where: { customerId: { in: ids }, status: { in: [...OPEN_INVOICE] } },
-      _sum: { total: true, amountPaid: true },
+      _sum: { total: true, amountPaid: true, amountCredited: true },
     }),
   ]);
   const openBy = new Map(orders.map((o) => [o.customerId, o._count._all]));
   const owedBy = new Map(
-    invoices.map((i) => [i.customerId, dec(i._sum.total).minus(dec(i._sum.amountPaid))]),
+    invoices.map((i) => [
+      i.customerId,
+      dec(i._sum.total).minus(dec(i._sum.amountPaid)).minus(dec(i._sum.amountCredited)),
+    ]),
   );
   return paginated(
     rows.map((c) => summary(c, openBy.get(c.id) ?? 0, owedBy.get(c.id) ?? ZERO)),

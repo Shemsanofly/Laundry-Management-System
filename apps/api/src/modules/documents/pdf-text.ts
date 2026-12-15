@@ -1,5 +1,5 @@
 /**
- * The words printed on PDF documents (invoice, receipt, delivery note), in the languages the app
+ * The words printed on PDF documents (invoice, credit note, receipt, delivery note), in the languages the app
  * offers. A document is rendered in the language of the person who asks for it (their profile
  * language), so a customer who uses the portal in Kiswahili receives a Kiswahili invoice.
  *
@@ -35,8 +35,19 @@ export interface PdfText {
     vat: (rate: string) => string;
     total: string;
     paid: string;
+    credited: string;
     balance: string;
     voided: string;
+  };
+  creditNote: {
+    title: string;
+    number: string;
+    issueDate: string;
+    invoiceNumber: string;
+    currency: string;
+    creditTo: string;
+    reason: string;
+    totalCredit: string;
   };
   receipt: {
     title: string;
@@ -96,8 +107,19 @@ const en: PdfText = {
     vat: (rate) => `VAT ${rate}%`,
     total: 'Total',
     paid: 'Paid',
+    credited: 'Credit notes',
     balance: 'Balance due',
     voided: 'Voided',
+  },
+  creditNote: {
+    title: 'CREDIT NOTE',
+    number: 'Credit note no.',
+    issueDate: 'Issue date',
+    invoiceNumber: 'Against invoice',
+    currency: 'Currency',
+    creditTo: 'Credit to',
+    reason: 'Reason',
+    totalCredit: 'Total credit',
   },
   receipt: {
     title: 'RECEIPT',
@@ -169,8 +191,19 @@ const sw: PdfText = {
     vat: (rate) => `VAT ${rate}%`,
     total: 'Jumla',
     paid: 'Kilicholipwa',
+    credited: 'Hati za punguzo',
     balance: 'Salio linalodaiwa',
     voided: 'Imebatilishwa',
+  },
+  creditNote: {
+    title: 'HATI YA PUNGUZO',
+    number: 'Namba ya hati ya punguzo',
+    issueDate: 'Tarehe ya kutolewa',
+    invoiceNumber: 'Kwa ankara',
+    currency: 'Sarafu',
+    creditTo: 'Punguzo kwa',
+    reason: 'Sababu',
+    totalCredit: 'Jumla ya punguzo',
   },
   receipt: {
     title: 'RISITI',

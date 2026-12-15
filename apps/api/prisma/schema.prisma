@@ -332,6 +332,7 @@ model Branch {
   orders          LaundryOrder[]
   runs            DeliveryRun[]
   invoices        Invoice[]
+  creditNotes     CreditNote[]
   machines        Machine[]
   batches         ProductionBatch[]
   stockLevels     StockLevel[]
@@ -753,6 +754,7 @@ model Customer {
   priceLists         PriceList[]
   orders             LaundryOrder[]
   invoices           Invoice[]
+  creditNotes        CreditNote[]
   payments           Payment[]
   portalUsers        User[]
   collectionRequests CollectionRequest[]
@@ -1156,6 +1158,8 @@ enum InvoiceStatus {
   ISSUED
   PARTIALLY_PAID
   PAID
+  /// Settled entirely by credit notes, with nothing paid.
+  CREDITED
   VOID
 }
 
@@ -1175,6 +1179,8 @@ model Invoice {
   taxTotal       Decimal       @default(0) @db.Decimal(14, 2)
   total          Decimal       @default(0) @db.Decimal(14, 2)
   amountPaid     Decimal       @default(0) @db.Decimal(14, 2)
+  /// Sum of the issued (non-void) credit notes against this invoice.
+  amountCredited Decimal       @default(0) @db.Decimal(14, 2)
   notes          String?       @db.VarChar(1000)
   /// Billing details copied from the customer when the invoice is issued.
   billingName    String?       @db.VarChar(160)
@@ -1197,12 +1203,71 @@ model Invoice {
   complaints  Complaint[]
 
   paymentRequests PaymentRequest[]
+  creditNotes     CreditNote[]
 
   @@unique([tenantId, invoiceNumber])
   @@unique([tenantId, id])
   @@index([tenantId, status, dueDate])
   @@index([tenantId, customerId])
   @@index([tenantId, issueDate])
+}
+
+enum CreditNoteStatus {
+  ISSUED
+  VOID
+}
+
+/// Reduces what a customer owes on one issued invoice, without changing the invoice. Numbered
+/// when created (no drafts); a mistaken credit note is voided with a reason, never edited.
+model CreditNote {
+  id               String           @id @default(cuid())
+  tenantId         String
+  branchId         String
+  customerId       String
+  invoiceId        String
+  creditNoteNumber String           @db.VarChar(30)
+  status           CreditNoteStatus @default(ISSUED)
+  currency         String           @db.Char(3)
+  issueDate        DateTime         @db.Date
+  reason           String           @db.VarChar(255)
+  subtotal         Decimal          @db.Decimal(14, 2)
+  /// The invoice's VAT rate, so the credit reverses tax at the rate it was charged.
+  vatRatePct       Decimal          @db.Decimal(5, 2)
+  taxTotal         Decimal          @db.Decimal(14, 2)
+  total            Decimal          @db.Decimal(14, 2)
+  issuedById       String?
+  issuedAt         DateTime         @default(now())
+  voidedAt         DateTime?
+  voidReason       String?          @db.VarChar(255)
+  voidedById       String?
+  createdAt        DateTime         @default(now())
+
+  branch   Branch           @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  customer Customer         @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  invoice  Invoice          @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict)
+  lines    CreditNoteLine[]
+
+  @@unique([tenantId, creditNoteNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, invoiceId])
+  @@index([tenantId, customerId])
+  @@index([tenantId, issueDate])
+}
+
+model CreditNoteLine {
+  id           String  @id @default(cuid())
+  tenantId     String
+  creditNoteId String
+  description  String  @db.VarChar(255)
+  quantity     Decimal @db.Decimal(12, 3)
+  unit         String  @db.VarChar(10)
+  unitPrice    Decimal @db.Decimal(14, 2)
+  amount       Decimal @db.Decimal(14, 2)
+  sortOrder    Int     @default(0)
+
+  creditNote CreditNote @relation(fields: [tenantId, creditNoteId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, creditNoteId])
 }
 
 model InvoiceLine {

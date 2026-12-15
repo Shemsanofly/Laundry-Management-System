@@ -139,8 +139,11 @@ active subscription with recorded payments and a support request; `pemba-laundry
   photos, real-time notifications and reminders, offline capture for drivers and operators, and
   full Kiswahili) and SaaS commercialisation (Phase 5: platform console for operators, plans,
   subscriptions and limits, workspace billing page, support requests, customer SMS and WhatsApp,
-  the mobile-money collection framework, multi-instance support, runbooks). Credit notes,
-  quotations and recurring invoices are not built.
+  the mobile-money collection framework, multi-instance support, runbooks), plus credit notes.
+  Quotations and recurring invoices are not built.
+- A credit note can only reduce what is still owed on its invoice. Refunds of money already
+  received, and credit carried to later invoices, are not supported; record those outside
+  LinenFlow.
 - Costs are only as good as what is recorded. Energy and water for a batch are estimated from
   machine ratings unless the machine's own meter is read; labour is costed for the period only
   (from salary expenses or attendance × hourly cost), not per batch; overheads are shared by

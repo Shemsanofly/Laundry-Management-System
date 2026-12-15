@@ -1,5 +1,6 @@
 import type {
   ContractStatus,
+  CreditNoteStatus,
   DiscrepancyStatus,
   InvoiceStatus,
   OrderPriority,
@@ -52,6 +53,7 @@ const INVOICE_VARIANT: Record<InvoiceStatus, Variant> = {
   ISSUED: 'info',
   PARTIALLY_PAID: 'warning',
   PAID: 'success',
+  CREDITED: 'secondary',
   VOID: 'destructive',
 };
 
@@ -66,6 +68,15 @@ export function InvoiceStatusBadge({
   if (overdue && (status === 'ISSUED' || status === 'PARTIALLY_PAID'))
     return <Badge variant="destructive">{t('invoiceStatus.OVERDUE')}</Badge>;
   return <Badge variant={INVOICE_VARIANT[status]}>{t(`invoiceStatus.${status}`)}</Badge>;
+}
+
+export function CreditNoteStatusBadge({ status }: { status: CreditNoteStatus }) {
+  const { t } = useTranslation();
+  return (
+    <Badge variant={status === 'VOID' ? 'destructive' : 'info'}>
+      {t(`creditNoteStatus.${status}`)}
+    </Badge>
+  );
 }
 
 const RUN_VARIANT: Record<RunStatus, Variant> = {

@@ -10,6 +10,7 @@ import {
   ClipboardListIcon,
   ContactIcon,
   FactoryIcon,
+  FileMinusIcon,
   FileTextIcon,
   GaugeIcon,
   HomeIcon,
@@ -176,6 +177,12 @@ export const NAV: NavGroup[] = [
         icon: FileTextIcon,
         anyOf: ['invoices.view'],
         shortcut: 'G I',
+      },
+      {
+        to: '/credit-notes',
+        labelKey: 'nav.creditNotes',
+        icon: FileMinusIcon,
+        anyOf: ['invoices.view'],
       },
       {
         to: '/payments',

@@ -7,6 +7,7 @@ export type {
   PortalAccountDto,
   PortalAgreementDto,
   PortalBalanceDto,
+  PortalCreditNoteDto,
   PortalDeliveryDto,
   PortalInvoiceDto,
   PortalIssueDto,

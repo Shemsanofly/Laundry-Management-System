@@ -49,7 +49,8 @@
     "collectionRequests": "Collection requests",
     "complaints": "Complaints",
     "paymentRequests": "Mobile-money requests",
-    "support": "Help & support"
+    "support": "Help & support",
+    "creditNotes": "Credit notes"
   },
   "common": {
     "back": "Back",
@@ -72,7 +73,8 @@
     "unsavedChanges": "You have unsaved changes",
     "unsavedTitle": "Discard unsaved changes?",
     "unsavedDescription": "Your changes on this page will be lost.",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "unknown": "Unknown"
   },
   "errors": {
     "forbidden": "You don't have permission to do this.",
@@ -543,7 +545,8 @@
       "complaint": "Complaints",
       "support": "Support requests",
       "subscription": "Subscription",
-      "platform": "LinenFlow support access"
+      "platform": "LinenFlow support access",
+      "credit_note": "Credit notes"
     },
     "entities": {
       "user": "User",
@@ -584,7 +587,8 @@
       "subscription_plan": "Plan",
       "supplier": "Supplier",
       "support_ticket": "Support request",
-      "utility_reading": "Meter reading"
+      "utility_reading": "Meter reading",
+      "credit_note": "Credit note"
     },
     "actor": {
       "USER": "User",
@@ -811,7 +815,10 @@
       "utility_reading_deleted": "Deleted a meter reading",
       "platform_analytics_viewed": "Viewed platform totals",
       "platform_usage_viewed": "Viewed usage per workspace",
-      "platform_revenue_viewed": "Viewed revenue"
+      "platform_revenue_viewed": "Viewed revenue",
+      "credit_note_exported": "Exported credit notes",
+      "credit_note_issued": "Issued a credit note",
+      "credit_note_voided": "Voided a credit note"
     }
   },
   "settings": {
@@ -1039,7 +1046,8 @@
     "PARTIALLY_PAID": "Partially paid",
     "PAID": "Paid",
     "VOID": "Void",
-    "OVERDUE": "Overdue"
+    "OVERDUE": "Overdue",
+    "CREDITED": "Credited"
   },
   "paymentMethod": {
     "CASH": "Cash",
@@ -1940,7 +1948,8 @@
     "deleteDraft": "Delete draft",
     "deleteTitle": "Delete this draft invoice?",
     "deleteDescription": "Its orders become available to invoice again.",
-    "deleted": "Draft invoice deleted"
+    "deleted": "Draft invoice deleted",
+    "credited": "Credit notes"
   },
   "payments": {
     "title": "Payments",
@@ -2095,7 +2104,8 @@
       "paid": "Paid",
       "outstanding": "Outstanding",
       "invoices": "Invoices",
-      "chartTitle": "Top customers by invoiced value"
+      "chartTitle": "Top customers by invoiced value",
+      "credited": "Credited"
     },
     "aging": {
       "empty": "No open invoices",
@@ -4172,7 +4182,13 @@
     "required": "Required",
     "the_owner_has_already_set_a_password_they_can_use_forgot_pas_2w0jip": "The owner has already set a password. They can use “Forgot password” on the sign-in page.",
     "only_billing_operators_can_start_a_workspace_on_a_paid_perio_cnr046": "Only billing operators can start a workspace on a paid period",
-    "this_plan_has_been_used_by_a_workspace_so_its_currency_canno_qso1a2": "This plan has been used by a workspace, so its currency cannot change. Create a new plan instead."
+    "this_plan_has_been_used_by_a_workspace_so_its_currency_canno_qso1a2": "This plan has been used by a workspace, so its currency cannot change. Create a new plan instead.",
+    "a_credit_note_cannot_be_dated_before_its_invoice": "A credit note cannot be dated before its invoice",
+    "credit_note_not_found": "Credit note not found",
+    "credit_notes_reduce_this_invoice_void_those_credit_notes_fir_1jcve1v": "Credit notes reduce this invoice. Void those credit notes first.",
+    "each_line_must_come_to_more_than_0": "Each line must come to more than 0",
+    "the_credit_note_comes_to_total_with_vat_only_owed_is_still_o_1atvq4e": "The credit note comes to {{total}} with VAT; only {{owed}} is still owed on {{invoiceNumber}}",
+    "this_credit_note_is_already_void": "This credit note is already void"
   },
   "validation": {
     "zod": {
@@ -4751,6 +4767,14 @@
       "invoices": "Invoices issued",
       "invoiced": "Amount invoiced",
       "paid": "Payments received"
+    },
+    "creditNotes": {
+      "title": "Credit notes",
+      "number": "Credit note",
+      "against": "On invoice {{invoice}}",
+      "date": "Date",
+      "reason": "Reason",
+      "amount": "Amount"
     }
   },
   "billing": {
@@ -5667,6 +5691,54 @@
           "description": "Clears the failed sign-in attempts so they can try again now."
         }
       }
+    }
+  },
+  "creditNoteStatus": {
+    "ISSUED": "Issued",
+    "VOID": "Void"
+  },
+  "creditNotes": {
+    "title": "Credit notes",
+    "description": "Reductions of what customers owe on issued invoices. An invoice is never changed once issued: it is corrected with a credit note.",
+    "export": "Export CSV",
+    "searchPlaceholder": "Number, invoice or customer",
+    "noMatches": "No credit notes match these filters",
+    "empty": "No credit notes yet",
+    "emptyDescription": "Issue one from an invoice that is still owed, for example for damaged linen or a price agreed after invoicing.",
+    "detailCrumb": "Credit note",
+    "titleNumber": "Credit note {{number}}",
+    "downloadPdf": "Download PDF",
+    "void": "Void credit note",
+    "voided": "Credit note voided",
+    "voidedOn": "Voided on {{date}}",
+    "voidTitle": "Void credit note {{number}}?",
+    "voidDescription": "The amount becomes owed on invoice {{invoice}} again. The credit note keeps its number and stays on record as void.",
+    "creditTo": "Credit to",
+    "history": "History",
+    "issuedBy": "Issued by {{name}} on {{date}}",
+    "totalCredit": "Total credit",
+    "issue": "Issue credit note",
+    "issued": "Credit note {{number}} issued",
+    "issueTitle": "Credit note for invoice {{number}}",
+    "issueDescription": "Reduces what {{customer}} owes on this invoice. The invoice itself is not changed.",
+    "reasonHint": "Printed on the credit note and stored in the audit log.",
+    "lines": "What is credited",
+    "addLine": "Add line",
+    "fromInvoiceLine": "Copy a line from the invoice…",
+    "removeLine": "Remove line {{n}}",
+    "lineDescription": "Line {{n}} description",
+    "lineQuantity": "Line {{n}} quantity",
+    "lineUnit": "Line {{n}} unit",
+    "lineUnitPrice": "Line {{n}} unit price",
+    "stillOwed": "Still owed on the invoice",
+    "tooMuch": "The credit is more than the {{amount}} still owed. Credit notes cannot exceed the balance.",
+    "permanentNote": "VAT is credited at the invoice's rate. A credit note is numbered when issued and cannot be edited; a mistaken one is voided with a reason.",
+    "fields": {
+      "number": "Credit note no.",
+      "invoice": "Invoice",
+      "issueDate": "Issue date",
+      "reason": "Reason",
+      "unit": "Unit"
     }
   }
 }

@@ -1,5 +1,9 @@
 import {
+  CREDIT_NOTE_STATUSES,
   INVOICE_STATUSES,
+  creditNoteCreateSchema,
+  creditNoteDetailDto,
+  creditNoteSummaryDto,
   PAYMENT_METHODS,
   invoiceCreateSchema,
   invoiceDetailDto,
@@ -19,7 +23,8 @@ import { sendCsv } from '../../lib/csv.js';
 import { paginatedSchema, paginationQuery, searchQuery } from '../../lib/pagination.js';
 import { requestMeta } from '../../lib/request-meta.js';
 import { idParams } from '../auth/auth.schemas.js';
-import { invoicePdf, receiptPdf } from '../documents/documents.service.js';
+import { creditNotePdf, invoicePdf, receiptPdf } from '../documents/documents.service.js';
+import * as creditNotes from './credit-notes.service.js';
 import * as finance from './finance.service.js';
 
 function sendPdf(res: Response, { filename, buffer }: { filename: string; buffer: Buffer }) {
@@ -76,6 +81,7 @@ export const invoicesRouter = new ApiRouter('/invoices', 'Invoicing')
           'currency',
           'total',
           'paid',
+          'credited',
           'balance',
         ],
         page.data.map((i) => [
@@ -89,6 +95,7 @@ export const invoicesRouter = new ApiRouter('/invoices', 'Invoicing')
           i.currency,
           i.total,
           i.amountPaid,
+          i.amountCredited,
           i.balance,
         ]),
       );
@@ -157,6 +164,20 @@ export const invoicesRouter = new ApiRouter('/invoices', 'Invoicing')
       finance.voidInvoice(auth, params.id, body.reason, requestMeta(req)),
   })
   .route({
+    method: 'post',
+    path: '/:id/credit-notes',
+    summary: 'Issue a credit note against an issued invoice',
+    description:
+      'Reduces what is owed on the invoice without changing it. The credit note is numbered at once, takes the invoice’s VAT rate, and cannot exceed the balance still owed (422 `CREDIT_EXCEEDS_BALANCE`).',
+    permission: 'invoices.approve',
+    params: idParams,
+    body: creditNoteCreateSchema,
+    response: creditNoteDetailDto,
+    status: 201,
+    handler: ({ req, auth, params, body }) =>
+      creditNotes.issueCreditNote(auth, params.id, body, requestMeta(req)),
+  })
+  .route({
     method: 'delete',
     path: '/:id',
     summary: 'Delete a draft invoice (its orders become invoiceable again)',
@@ -165,6 +186,107 @@ export const invoicesRouter = new ApiRouter('/invoices', 'Invoicing')
     handler: async ({ req, auth, params }) => {
       await finance.deleteDraft(auth, params.id, requestMeta(req));
     },
+  });
+
+const creditNoteFilters = z.object({
+  search: searchQuery,
+  status: z.enum(CREDIT_NOTE_STATUSES).optional(),
+  customerId: z.string().min(1).max(40).optional(),
+  invoiceId: z.string().min(1).max(40).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+});
+
+export const creditNotesRouter = new ApiRouter('/credit-notes', 'Invoicing')
+  .route({
+    method: 'get',
+    path: '/',
+    summary: 'List credit notes',
+    permission: 'invoices.view',
+    query: creditNoteFilters.extend(paginationQuery),
+    response: paginatedSchema(creditNoteSummaryDto),
+    handler: ({ auth, query }) => creditNotes.listCreditNotes(auth, query),
+  })
+  .route({
+    method: 'get',
+    path: '/export',
+    summary: 'Export the filtered credit notes as CSV',
+    permission: 'invoices.export',
+    query: creditNoteFilters,
+    handler: async ({ req, res, auth, query }) => {
+      const page = await creditNotes.listCreditNotes(auth, { ...query, page: 1, pageSize: 10_000 });
+      await auditByUser(
+        auth.db,
+        auth,
+        requestMeta(req),
+        'credit_note.exported',
+        'credit_note',
+        '-',
+        {
+          rows: page.data.length,
+        },
+      );
+      sendCsv(
+        res,
+        `credit-notes-${new Date().toISOString().slice(0, 10)}.csv`,
+        [
+          'credit_note_number',
+          'status',
+          'issue_date',
+          'invoice_number',
+          'customer_code',
+          'customer',
+          'branch',
+          'currency',
+          'subtotal',
+          'vat',
+          'total',
+          'reason',
+        ],
+        page.data.map((c) => [
+          c.creditNoteNumber,
+          c.status,
+          c.issueDate,
+          c.invoice.invoiceNumber,
+          c.customer.code,
+          c.customer.name,
+          c.branch.code,
+          c.currency,
+          c.subtotal,
+          c.taxTotal,
+          c.total,
+          c.reason,
+        ]),
+      );
+    },
+  })
+  .route({
+    method: 'get',
+    path: '/:id',
+    summary: 'Get a credit note with its lines',
+    permission: 'invoices.view',
+    params: idParams,
+    response: creditNoteDetailDto,
+    handler: ({ auth, params }) => creditNotes.getCreditNote(auth, params.id),
+  })
+  .route({
+    method: 'get',
+    path: '/:id/pdf',
+    summary: 'Credit note (PDF)',
+    permission: 'invoices.view',
+    params: idParams,
+    handler: async ({ res, auth, params }) => sendPdf(res, await creditNotePdf(auth, params.id)),
+  })
+  .route({
+    method: 'post',
+    path: '/:id/void',
+    summary: 'Void a credit note (the amount is owed on the invoice again)',
+    permission: 'invoices.approve',
+    params: idParams,
+    body: voidSchema,
+    response: creditNoteDetailDto,
+    handler: ({ req, auth, params, body }) =>
+      creditNotes.voidCreditNote(auth, params.id, body.reason, requestMeta(req)),
   });
 
 const paymentFilters = z.object({

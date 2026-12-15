@@ -52,6 +52,10 @@ export const AUDIT_ACTIONS = [
   'contract.terminated',
   'contract.updated',
 
+  'credit_note.exported',
+  'credit_note.issued',
+  'credit_note.voided',
+
   'customer.contact_added',
   'customer.contact_consent_changed',
   'customer.contact_removed',
@@ -272,6 +276,7 @@ export const AUDIT_ENTITY_TYPES = [
   'collection_request',
   'complaint',
   'contract',
+  'credit_note',
   'customer',
   'delivery_run',
   'department',

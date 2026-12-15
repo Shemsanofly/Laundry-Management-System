@@ -610,6 +610,8 @@ erDiagram
   Invoice ||--o{ InvoiceLine : ""
   LaundryOrder }o--o| Invoice : "billed on"
   Invoice ||--o{ PaymentAllocation : ""
+  Invoice ||--o{ CreditNote : ""
+  CreditNote ||--o{ CreditNoteLine : ""
   Payment ||--o{ PaymentAllocation : ""
   DeliveryRun {
     string id PK
@@ -630,7 +632,7 @@ erDiagram
   Invoice {
     string id PK
     string invoiceNumber "INV-YYYY-000001, assigned on issue"
-    enum status "DRAFT|ISSUED|PARTIALLY_PAID|PAID|VOID"
+    enum status "DRAFT|ISSUED|PARTIALLY_PAID|PAID|CREDITED|VOID"
     string currency
     date issueDate
     date dueDate "issueDate + payment terms"
@@ -639,7 +641,19 @@ erDiagram
     decimal taxTotal
     decimal total
     decimal amountPaid
+    decimal amountCredited "issued credit notes"
     string billingName "snapshot at issue"
+  }
+  CreditNote {
+    string id PK
+    string creditNoteNumber "CN-YYYY-000001"
+    enum status "ISSUED|VOID"
+    date issueDate
+    string reason
+    decimal subtotal
+    decimal vatRatePct "the invoice's rate"
+    decimal taxTotal
+    decimal total
   }
   Payment {
     string id PK
@@ -669,7 +683,19 @@ erDiagram
   code only when the provider confirms it (`PaymentRequest`, `PaymentProviderEvent`, job
   `payment-requests`). No live provider adapter is shipped or verified, so the feature stays
   hidden until one is registered and configured. See [PAYMENTS.md](PAYMENTS.md).
-- PDFs (invoice, receipt, delivery note) are generated server-side with pdfkit and state that they
+- **Credit notes** correct an issued invoice without changing it. A credit note lists what is
+  credited (description, quantity, unit price), takes VAT at the invoice's rate, and is numbered
+  `CN-YYYY-000001` from its own gapless sequence. Issuing one locks the invoice row and is refused
+  when the invoice is not open (ISSUED or PARTIALLY_PAID) or when the total exceeds what is still
+  owed (total − paid − credited); a database CHECK keeps `amountPaid + amountCredited ≤ total`. An
+  invoice settled by credit notes alone becomes CREDITED; one settled partly by payments becomes
+  PAID. Voiding a credit note needs a reason and gives the amount back to the invoice; an invoice
+  with credit notes cannot be voided until they are. Balances, reminders, aging, the dashboard and
+  the sales report subtract credit notes (revenue by the credit note's issue date), and the
+  customer portal lists them. Issuing and voiding need `invoices.approve`; viewing and the CSV
+  export need `invoices.view` and `invoices.export`. Refunds and credit carried to later invoices
+  are not supported.
+- PDFs (invoice, receipt, delivery note, credit note) are generated server-side with pdfkit and state that they
   are not fiscal (EFD) receipts.
 
 ### 5.5 Production, inventory, people and costing _(Phase 3 — implemented)_
@@ -803,7 +829,8 @@ carries a basis:
 
 Tests (`apps/api/test/costing.test.ts`) check these figures against hand-calculated values.
 
-**Not built yet (moved to later phases):** credit notes, quotations and recurring invoices. Linen
+**Not built yet (moved to later phases):** quotations and recurring invoices. Credit notes were
+added later (§5.4). Linen
 bags, scan events and customer complaints arrived in Phase 4 (§5.6).
 
 ### 5.6 Customer experience: portal, scanning, signatures and offline _(Phase 4 — implemented)_

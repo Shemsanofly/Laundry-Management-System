@@ -617,6 +617,15 @@ async function invoicedRevenue(auth: AuthContext, c: Ctx) {
     total = total.plus(i.subtotal);
     byCustomer.set(i.customerId, (byCustomer.get(i.customerId) ?? ZERO).plus(i.subtotal));
   }
+  // Credit notes issued in the period reduce revenue (before VAT, like the invoices).
+  const credits = await auth.db.creditNote.findMany({
+    where: { status: 'ISSUED', issueDate: dateRange(c), currency: 'TZS', ...inScope(c.branchIds) },
+    select: { customerId: true, subtotal: true },
+  });
+  for (const n of credits) {
+    total = total.minus(n.subtotal);
+    byCustomer.set(n.customerId, (byCustomer.get(n.customerId) ?? ZERO).minus(n.subtotal));
+  }
   return { total, byCustomer, other };
 }
 

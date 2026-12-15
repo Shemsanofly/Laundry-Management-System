@@ -90,8 +90,20 @@ describe('report figures', () => {
       }),
     ]);
     expect(r.totals).toEqual([
-      { currency: 'TZS', invoiced: '1900.00', paid: '200.00', outstanding: '1700.00' },
-      { currency: 'USD', invoiced: '300.00', paid: '300.00', outstanding: '0.00' },
+      {
+        currency: 'TZS',
+        invoiced: '1900.00',
+        credited: '0.00',
+        paid: '200.00',
+        outstanding: '1700.00',
+      },
+      {
+        currency: 'USD',
+        invoiced: '300.00',
+        credited: '0.00',
+        paid: '300.00',
+        outstanding: '0.00',
+      },
     ]);
   });
 

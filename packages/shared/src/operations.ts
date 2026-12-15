@@ -407,7 +407,15 @@ export type RunUpdateInput = z.input<typeof runUpdateSchema>;
 
 // ── Invoicing ──────────────────────────────────────────────────────────────
 
-export const INVOICE_STATUSES = ['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'VOID'] as const;
+/** CREDITED: settled entirely by credit notes, with nothing paid. */
+export const INVOICE_STATUSES = [
+  'DRAFT',
+  'ISSUED',
+  'PARTIALLY_PAID',
+  'PAID',
+  'CREDITED',
+  'VOID',
+] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export const PAYMENT_METHODS = ['CASH', 'BANK_TRANSFER', 'MOBILE_MONEY', 'CHEQUE', 'CARD'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -423,6 +431,42 @@ export const invoiceIssueSchema = z.object({
   issueDate: dateOnlySchema.optional(),
 });
 export const voidSchema = z.object({ reason: z.string().trim().min(3).max(255) });
+
+// ── Credit notes ───────────────────────────────────────────────────────────
+
+export const CREDIT_NOTE_STATUSES = ['ISSUED', 'VOID'] as const;
+export type CreditNoteStatus = (typeof CREDIT_NOTE_STATUSES)[number];
+
+export const creditNoteLineSchema = z.object({
+  description: z
+    .string()
+    .trim()
+    .min(2, 'Must be at least 2 characters')
+    .max(255, 'Must be at most 255 characters'),
+  quantity: z
+    .string()
+    .trim()
+    .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter a quantity with up to 3 decimal places')
+    .refine((v) => Number(v) > 0, 'Must be more than 0'),
+  unit: z.enum(['pcs', 'kg']),
+  unitPrice: positiveMoneySchema,
+});
+export type CreditNoteLineInput = z.input<typeof creditNoteLineSchema>;
+
+/**
+ * Issues a credit note against an issued invoice. The VAT rate is the invoice's; the total
+ * (lines plus VAT) cannot exceed what is still owed on the invoice.
+ */
+export const creditNoteCreateSchema = z.object({
+  issueDate: dateOnlySchema.optional(),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Must be at least 3 characters')
+    .max(255, 'Must be at most 255 characters'),
+  lines: z.array(creditNoteLineSchema).min(1, 'Add at least one line').max(100),
+});
+export type CreditNoteCreateInput = z.input<typeof creditNoteCreateSchema>;
 
 export const paymentCreateSchema = z
   .object({

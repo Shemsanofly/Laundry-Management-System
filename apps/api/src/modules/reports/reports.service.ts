@@ -135,7 +135,7 @@ export async function dashboard(auth: AuthContext) {
         const outstandingWhere = { ...scope, status: { in: ['ISSUED', 'PARTIALLY_PAID'] } };
         // Aggregated in the database (per day and currency, or per currency), so the cost does
         // not grow with the number of invoices.
-        const [issuedByDay, open, overdueSums, payments] = await Promise.all([
+        const [issuedByDay, creditedByDay, open, overdueSums, payments] = await Promise.all([
           auth.db.invoice.groupBy({
             by: ['issueDate', 'currency'],
             where: {
@@ -145,10 +145,20 @@ export async function dashboard(auth: AuthContext) {
             },
             _sum: { total: true },
           }),
+          // Credit notes count against the month they are issued in.
+          auth.db.creditNote.groupBy({
+            by: ['issueDate', 'currency'],
+            where: {
+              ...(scope as Prisma.CreditNoteWhereInput),
+              status: 'ISSUED',
+              issueDate: { gte: sixMonthsAgo },
+            },
+            _sum: { total: true },
+          }),
           auth.db.invoice.groupBy({
             by: ['currency'],
             where: outstandingWhere as Prisma.InvoiceWhereInput,
-            _sum: { total: true, amountPaid: true },
+            _sum: { total: true, amountPaid: true, amountCredited: true },
           }),
           auth.db.invoice.groupBy({
             by: ['currency'],
@@ -156,7 +166,7 @@ export async function dashboard(auth: AuthContext) {
               ...(outstandingWhere as Prisma.InvoiceWhereInput),
               dueDate: { lt: todayDate },
             },
-            _sum: { total: true, amountPaid: true },
+            _sum: { total: true, amountPaid: true, amountCredited: true },
           }),
           can('payments.view')
             ? auth.db.payment.groupBy({
@@ -169,17 +179,31 @@ export async function dashboard(auth: AuthContext) {
               })
             : Promise.resolve([]),
         ]);
-        const issued = issuedByDay.map((g) => ({
-          issueDate: g.issueDate!,
-          currency: g.currency,
-          total: g._sum.total ?? ZERO,
-        }));
+        // Invoiced amounts net of credit notes, by the day each document was issued.
+        const issued = [
+          ...issuedByDay.map((g) => ({
+            issueDate: g.issueDate!,
+            currency: g.currency,
+            total: g._sum.total ?? ZERO,
+          })),
+          ...creditedByDay.map((g) => ({
+            issueDate: g.issueDate,
+            currency: g.currency,
+            total: dec(g._sum.total ?? ZERO).negated(),
+          })),
+        ];
         const balance = (g: {
           currency: string;
-          _sum: { total: Prisma.Decimal | null; amountPaid: Prisma.Decimal | null };
+          _sum: {
+            total: Prisma.Decimal | null;
+            amountPaid: Prisma.Decimal | null;
+            amountCredited: Prisma.Decimal | null;
+          };
         }) => ({
           currency: g.currency,
-          amount: dec(g._sum.total ?? ZERO).minus(g._sum.amountPaid ?? ZERO),
+          amount: dec(g._sum.total ?? ZERO)
+            .minus(g._sum.amountPaid ?? ZERO)
+            .minus(g._sum.amountCredited ?? ZERO),
         });
         const months = Array.from({ length: 6 }, (_, i) =>
           shiftMonths(monthStart(today), i - 5).slice(0, 7),
@@ -303,7 +327,7 @@ export async function salesReport(auth: AuthContext, p: Period) {
       issueDate: { gte: parseDateOnly(p.from), lte: parseDateOnly(p.to) },
     },
     _count: { _all: true },
-    _sum: { total: true, amountPaid: true },
+    _sum: { total: true, amountPaid: true, amountCredited: true },
   });
   const customers = await customerRefs(
     auth,
@@ -312,23 +336,31 @@ export async function salesReport(auth: AuthContext, p: Period) {
   const rows = sums
     .map((g) => {
       const invoiced = dec(g._sum.total ?? ZERO);
+      const credited = dec(g._sum.amountCredited ?? ZERO);
       const paid = dec(g._sum.amountPaid ?? ZERO);
-      return { g, invoiced, paid };
+      return { g, invoiced, credited, paid };
     })
     .sort((a, b) => b.invoiced.comparedTo(a.invoiced))
-    .map(({ g, invoiced, paid }) => ({
+    .map(({ g, invoiced, credited, paid }) => ({
       customer: customers.get(g.customerId)!,
       currency: g.currency,
       invoiceCount: g._count._all,
       invoiced: money(invoiced),
+      credited: money(credited),
       paid: money(paid),
-      outstanding: money(invoiced.minus(paid)),
+      outstanding: money(invoiced.minus(credited).minus(paid)),
     }));
   const totals = [...new Set(rows.map((r) => r.currency))].sort().map((currency) => {
     const of = rows.filter((r) => r.currency === currency);
-    const s = (k: 'invoiced' | 'paid' | 'outstanding') =>
+    const s = (k: 'invoiced' | 'credited' | 'paid' | 'outstanding') =>
       money(of.reduce((t, r) => t.plus(r[k]), ZERO));
-    return { currency, invoiced: s('invoiced'), paid: s('paid'), outstanding: s('outstanding') };
+    return {
+      currency,
+      invoiced: s('invoiced'),
+      credited: s('credited'),
+      paid: s('paid'),
+      outstanding: s('outstanding'),
+    };
   });
   return { from: p.from, to: p.to, rows, totals };
 }
@@ -349,7 +381,14 @@ export async function agingReport(auth: AuthContext, asOf: string) {
       status: { in: ['ISSUED', 'PARTIALLY_PAID'] },
       issueDate: { lte: asOfDate },
     },
-    select: { customerId: true, currency: true, dueDate: true, total: true, amountPaid: true },
+    select: {
+      customerId: true,
+      currency: true,
+      dueDate: true,
+      total: true,
+      amountPaid: true,
+      amountCredited: true,
+    },
   });
   const customers = await customerRefs(
     auth,
@@ -364,7 +403,7 @@ export async function agingReport(auth: AuthContext, asOf: string) {
     >
   >();
   for (const i of invoices) {
-    const balance = dec(i.total).minus(i.amountPaid);
+    const balance = dec(i.total).minus(i.amountPaid).minus(i.amountCredited);
     if (balance.lessThanOrEqualTo(0)) continue;
     const late = i.dueDate
       ? Math.floor((asOfDate.getTime() - i.dueDate.getTime()) / 86_400_000)

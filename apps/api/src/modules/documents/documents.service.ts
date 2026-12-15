@@ -2,13 +2,14 @@ import PDFDocument from 'pdfkit';
 import { notFound } from '../../lib/errors.js';
 import { dec } from '../../lib/money.js';
 import type { AuthContext } from '../../middleware/authenticate.js';
+import { getCreditNote } from '../finance/credit-notes.service.js';
 import { getInvoice, getPayment } from '../finance/finance.service.js';
 import { getOrder } from '../orders/orders.service.js';
 import { stopSignatureImage } from '../scanning/labels.service.js';
 import { pdfLocale, pdfText, type PdfText } from './pdf-text.js';
 
 /**
- * PDF documents (invoice, receipt, delivery note) rendered with the built-in Helvetica fonts.
+ * PDF documents (invoice, credit note, receipt, delivery note) rendered with the built-in Helvetica fonts.
  * These are commercial documents only: LinenFlow is not an EFD and the documents say so.
  * Labels are printed in the requesting user's language (see pdf-text.ts).
  */
@@ -319,6 +320,12 @@ export async function invoicePdf(auth: AuthContext, id: string) {
         : []),
       [T.invoice.total, formatMoney(inv.total, inv.currency), true],
       [T.invoice.paid, formatMoney(inv.amountPaid, inv.currency)],
+      ...(dec(inv.amountCredited).greaterThan(0)
+        ? ([[T.invoice.credited, formatMoney(inv.amountCredited, inv.currency)]] as [
+            string,
+            string,
+          ][])
+        : []),
       [T.invoice.balance, formatMoney(inv.balance, inv.currency), true],
     ]);
     if (inv.notes) block(doc, T.notes, [' ', inv.notes]);
@@ -326,6 +333,56 @@ export async function invoicePdf(auth: AuthContext, id: string) {
       block(doc, T.invoice.voided, [' ', inv.voidReason]);
   });
   return { filename: `${safeName(inv.invoiceNumber ?? `draft-${inv.id}`)}.pdf`, buffer };
+}
+
+export async function creditNotePdf(auth: AuthContext, id: string) {
+  const [cn, lh] = await Promise.all([getCreditNote(auth, id), letterhead(auth)]);
+  const T = lh.text;
+  const buffer = await render(lh, (doc) => {
+    if (cn.status === 'VOID') stamp(doc, T.void, '#dc2626');
+    header(doc, lh, T.creditNote.title, [
+      [T.creditNote.number, cn.creditNoteNumber],
+      [T.creditNote.issueDate, formatDate(cn.issueDate, lh)],
+      [T.creditNote.invoiceNumber, cn.invoice.invoiceNumber ?? '—'],
+      [T.creditNote.currency, cn.currency],
+    ]);
+    block(doc, T.creditNote.creditTo, [
+      cn.billingName ?? cn.customer.name,
+      cn.billingAddress,
+      cn.billingTin ? `TIN ${cn.billingTin}` : null,
+      cn.billingVrn ? `VRN ${cn.billingVrn}` : null,
+      T.customerCode(cn.customer.code),
+    ]);
+    block(doc, T.creditNote.reason, [' ', cn.reason]);
+    table(
+      doc,
+      [
+        { label: T.invoice.description, width: 0.52 },
+        { label: T.invoice.qty, width: 0.12, align: 'right' },
+        { label: T.invoice.unitPrice, width: 0.17, align: 'right' },
+        { label: T.amount, width: 0.19, align: 'right' },
+      ],
+      cn.lines.map((l) => [
+        l.description,
+        `${formatQty(l.quantity)} ${l.unit}`,
+        formatMoney(l.unitPrice, cn.currency),
+        formatMoney(l.amount, cn.currency),
+      ]),
+    );
+    const vat = dec(cn.vatRatePct);
+    totals(doc, [
+      [T.invoice.subtotal, formatMoney(cn.subtotal, cn.currency)],
+      ...(vat.greaterThan(0)
+        ? ([[T.invoice.vat(vat.toString()), formatMoney(cn.taxTotal, cn.currency)]] as [
+            string,
+            string,
+          ][])
+        : []),
+      [T.creditNote.totalCredit, formatMoney(cn.total, cn.currency), true],
+    ]);
+    if (cn.status === 'VOID' && cn.voidReason) block(doc, T.invoice.voided, [' ', cn.voidReason]);
+  });
+  return { filename: `${safeName(cn.creditNoteNumber)}.pdf`, buffer };
 }
 
 export async function receiptPdf(auth: AuthContext, id: string) {

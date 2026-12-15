@@ -358,10 +358,24 @@ export const portalInvoiceDto = z.object({
   dueDate: z.string().nullable(),
   total: z.string(),
   amountPaid: z.string(),
+  amountCredited: z.string(),
   balance: z.string(),
   isOverdue: z.boolean(),
 });
 export type PortalInvoiceDto = z.infer<typeof portalInvoiceDto>;
+
+export const portalCreditNoteDto = z.object({
+  id: z.string(),
+  creditNoteNumber: z.string(),
+  status: z.string(),
+  invoiceId: z.string(),
+  invoiceNumber: z.string().nullable(),
+  currency: z.string(),
+  issueDate: z.string(),
+  reason: z.string(),
+  total: z.string(),
+});
+export type PortalCreditNoteDto = z.infer<typeof portalCreditNoteDto>;
 
 export const portalPaymentDto = z.object({
   id: z.string(),

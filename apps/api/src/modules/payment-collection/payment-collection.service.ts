@@ -250,6 +250,7 @@ export async function createRequest(
         currency: true,
         total: true,
         amountPaid: true,
+        amountCredited: true,
         customerId: true,
       },
     });
@@ -269,6 +270,7 @@ export async function createRequest(
     });
     const available = dec(invoice.total)
       .minus(invoice.amountPaid)
+      .minus(invoice.amountCredited)
       .minus(sum(open.map((o) => o.amount)));
     if (dec(input.amount).greaterThan(available)) {
       if (open.length) {

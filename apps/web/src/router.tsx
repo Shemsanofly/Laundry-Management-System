@@ -98,6 +98,14 @@ const InvoicesPage = React.lazy(() =>
 const InvoiceDetailPage = React.lazy(() =>
   import('@/features/finance/invoice-detail-page').then((m) => ({ default: m.InvoiceDetailPage })),
 );
+const CreditNotesPage = React.lazy(() =>
+  import('@/features/finance/credit-notes-page').then((m) => ({ default: m.CreditNotesPage })),
+);
+const CreditNoteDetailPage = React.lazy(() =>
+  import('@/features/finance/credit-notes-page').then((m) => ({
+    default: m.CreditNoteDetailPage,
+  })),
+);
 const PaymentsPage = React.lazy(() =>
   import('@/features/finance/payments-page').then((m) => ({ default: m.PaymentsPage })),
 );
@@ -280,6 +288,23 @@ export const router = createBrowserRouter([
                     path: ':id',
                     element: <InvoiceDetailPage />,
                     handle: crumb('invoices.detailCrumb'),
+                  },
+                ],
+              },
+              {
+                path: 'credit-notes',
+                handle: crumb('nav.creditNotes'),
+                element: (
+                  <RequirePermission anyOf={['invoices.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <CreditNotesPage /> },
+                  {
+                    path: ':id',
+                    element: <CreditNoteDetailPage />,
+                    handle: crumb('creditNotes.detailCrumb'),
                   },
                 ],
               },

@@ -49,7 +49,8 @@
     "collectionRequests": "Maombi ya ukusanyaji",
     "complaints": "Malalamiko",
     "paymentRequests": "Maombi ya pesa kwa simu",
-    "support": "Msaada"
+    "support": "Msaada",
+    "creditNotes": "Hati za punguzo"
   },
   "common": {
     "back": "Rudi",
@@ -72,7 +73,8 @@
     "unsavedChanges": "Una mabadiliko ambayo hayajahifadhiwa",
     "unsavedTitle": "Achana na mabadiliko ambayo hayajahifadhiwa?",
     "unsavedDescription": "Mabadiliko yako kwenye ukurasa huu yatapotea.",
-    "viewAll": "Tazama yote"
+    "viewAll": "Tazama yote",
+    "unknown": "Haijulikani"
   },
   "errors": {
     "forbidden": "Huna ruhusa ya kufanya hivi.",
@@ -543,7 +545,8 @@
       "complaint": "Malalamiko",
       "support": "Maombi ya msaada",
       "subscription": "Usajili",
-      "platform": "Ufikiaji wa huduma ya LinenFlow"
+      "platform": "Ufikiaji wa huduma ya LinenFlow",
+      "credit_note": "Hati za punguzo"
     },
     "entities": {
       "user": "Mtumiaji",
@@ -584,7 +587,8 @@
       "subscription_plan": "Mpango",
       "supplier": "Msambazaji",
       "support_ticket": "Ombi la msaada",
-      "utility_reading": "Usomaji wa mita"
+      "utility_reading": "Usomaji wa mita",
+      "credit_note": "Hati ya punguzo"
     },
     "actor": {
       "USER": "Mtumiaji",
@@ -811,7 +815,10 @@
       "utility_reading_deleted": "Amefuta usomaji wa mita",
       "platform_analytics_viewed": "Ameangalia jumla za jukwaa",
       "platform_usage_viewed": "Ameangalia matumizi kwa kila eneo la kazi",
-      "platform_revenue_viewed": "Ameangalia mapato"
+      "platform_revenue_viewed": "Ameangalia mapato",
+      "credit_note_exported": "Amehamisha hati za punguzo",
+      "credit_note_issued": "Ametoa hati ya punguzo",
+      "credit_note_voided": "Amebatilisha hati ya punguzo"
     }
   },
   "settings": {
@@ -1039,7 +1046,8 @@
     "PARTIALLY_PAID": "Imelipwa kwa sehemu",
     "PAID": "Imelipwa",
     "VOID": "Imebatilishwa",
-    "OVERDUE": "Imepitwa na muda"
+    "OVERDUE": "Imepitwa na muda",
+    "CREDITED": "Imepunguzwa"
   },
   "paymentMethod": {
     "CASH": "Fedha taslimu",
@@ -1940,7 +1948,8 @@
     "deleteDraft": "Futa rasimu",
     "deleteTitle": "Futa rasimu hii ya ankara?",
     "deleteDescription": "Oda zake zitapatikana kutozwa tena.",
-    "deleted": "Rasimu ya ankara imefutwa"
+    "deleted": "Rasimu ya ankara imefutwa",
+    "credited": "Hati za punguzo"
   },
   "payments": {
     "title": "Malipo",
@@ -2095,7 +2104,8 @@
       "paid": "Kilicholipwa",
       "outstanding": "Kilichobaki",
       "invoices": "Ankara",
-      "chartTitle": "Wateja wakuu kwa thamani ya ankara"
+      "chartTitle": "Wateja wakuu kwa thamani ya ankara",
+      "credited": "Punguzo"
     },
     "aging": {
       "empty": "Hakuna ankara zilizo wazi",
@@ -4172,7 +4182,13 @@
     "required": "Inahitajika",
     "the_owner_has_already_set_a_password_they_can_use_forgot_pas_2w0jip": "Mmiliki ameshaweka nenosiri. Anaweza kutumia “Umesahau nenosiri” kwenye ukurasa wa kuingia.",
     "only_billing_operators_can_start_a_workspace_on_a_paid_perio_cnr046": "Ni waendeshaji wa malipo pekee wanaoweza kuanzisha eneo la kazi kwa kipindi cha kulipia",
-    "this_plan_has_been_used_by_a_workspace_so_its_currency_canno_qso1a2": "Mpango huu umeshatumiwa na eneo la kazi, kwa hiyo sarafu yake haiwezi kubadilishwa. Unda mpango mpya badala yake."
+    "this_plan_has_been_used_by_a_workspace_so_its_currency_canno_qso1a2": "Mpango huu umeshatumiwa na eneo la kazi, kwa hiyo sarafu yake haiwezi kubadilishwa. Unda mpango mpya badala yake.",
+    "a_credit_note_cannot_be_dated_before_its_invoice": "Hati ya punguzo haiwezi kuwa na tarehe kabla ya ankara yake",
+    "credit_note_not_found": "Hati ya punguzo haikupatikana",
+    "credit_notes_reduce_this_invoice_void_those_credit_notes_fir_1jcve1v": "Hati za punguzo zinapunguza ankara hii. Batilisha hati hizo kwanza.",
+    "each_line_must_come_to_more_than_0": "Kila mstari lazima uwe zaidi ya 0",
+    "the_credit_note_comes_to_total_with_vat_only_owed_is_still_o_1atvq4e": "Hati ya punguzo ni {{total}} pamoja na VAT; kinachodaiwa bado kwenye {{invoiceNumber}} ni {{owed}} tu",
+    "this_credit_note_is_already_void": "Hati hii ya punguzo tayari imebatilishwa"
   },
   "validation": {
     "zod": {
@@ -4751,6 +4767,14 @@
       "invoices": "Ankara zilizotolewa",
       "invoiced": "Kiasi kilichotozwa",
       "paid": "Malipo yaliyopokelewa"
+    },
+    "creditNotes": {
+      "title": "Hati za punguzo",
+      "number": "Hati ya punguzo",
+      "against": "Kwa ankara {{invoice}}",
+      "date": "Tarehe",
+      "reason": "Sababu",
+      "amount": "Kiasi"
     }
   },
   "billing": {
@@ -5667,6 +5691,54 @@
           "description": "Inafuta majaribio ya kuingia yaliyoshindwa ili ajaribu tena sasa."
         }
       }
+    }
+  },
+  "creditNoteStatus": {
+    "ISSUED": "Imetolewa",
+    "VOID": "Imebatilishwa"
+  },
+  "creditNotes": {
+    "title": "Hati za punguzo",
+    "description": "Punguzo la kiasi wateja wanachodaiwa kwenye ankara zilizotolewa. Ankara haibadilishwi baada ya kutolewa: inasahihishwa kwa hati ya punguzo.",
+    "export": "Hamisha CSV",
+    "searchPlaceholder": "Namba, ankara au mteja",
+    "noMatches": "Hakuna hati za punguzo zinazolingana na vichujio hivi",
+    "empty": "Bado hakuna hati za punguzo",
+    "emptyDescription": "Toa moja kutoka kwenye ankara ambayo bado inadaiwa, kwa mfano kwa nguo zilizoharibika au bei iliyokubaliwa baada ya ankara.",
+    "detailCrumb": "Hati ya punguzo",
+    "titleNumber": "Hati ya punguzo {{number}}",
+    "downloadPdf": "Pakua PDF",
+    "void": "Batilisha hati ya punguzo",
+    "voided": "Hati ya punguzo imebatilishwa",
+    "voidedOn": "Imebatilishwa tarehe {{date}}",
+    "voidTitle": "Ubatilishe hati ya punguzo {{number}}?",
+    "voidDescription": "Kiasi hicho kitadaiwa tena kwenye ankara {{invoice}}. Hati ya punguzo inabaki na namba yake na kubaki kwenye kumbukumbu kama iliyobatilishwa.",
+    "creditTo": "Punguzo kwa",
+    "history": "Historia",
+    "issuedBy": "Imetolewa na {{name}} tarehe {{date}}",
+    "totalCredit": "Jumla ya punguzo",
+    "issue": "Toa hati ya punguzo",
+    "issued": "Hati ya punguzo {{number}} imetolewa",
+    "issueTitle": "Hati ya punguzo kwa ankara {{number}}",
+    "issueDescription": "Inapunguza kiasi {{customer}} anachodaiwa kwenye ankara hii. Ankara yenyewe haibadilishwi.",
+    "reasonHint": "Inachapishwa kwenye hati ya punguzo na kuhifadhiwa kwenye kumbukumbu za ukaguzi.",
+    "lines": "Kinachopunguzwa",
+    "addLine": "Ongeza mstari",
+    "fromInvoiceLine": "Nakili mstari kutoka kwenye ankara…",
+    "removeLine": "Ondoa mstari {{n}}",
+    "lineDescription": "Maelezo ya mstari {{n}}",
+    "lineQuantity": "Idadi ya mstari {{n}}",
+    "lineUnit": "Kipimo cha mstari {{n}}",
+    "lineUnitPrice": "Bei ya kipimo ya mstari {{n}}",
+    "stillOwed": "Kinachodaiwa bado kwenye ankara",
+    "tooMuch": "Punguzo ni zaidi ya {{amount}} kinachodaiwa bado. Hati ya punguzo haiwezi kuzidi salio.",
+    "permanentNote": "VAT inapunguzwa kwa kiwango cha ankara. Hati ya punguzo hupewa namba inapotolewa na haiwezi kuhaririwa; iliyokosewa hubatilishwa kwa sababu.",
+    "fields": {
+      "number": "Namba ya hati ya punguzo",
+      "invoice": "Ankara",
+      "issueDate": "Tarehe ya kutolewa",
+      "reason": "Sababu",
+      "unit": "Kipimo"
     }
   }
 }

@@ -5,6 +5,7 @@ import {
   BanIcon,
   DownloadIcon,
   FileCheck2Icon,
+  FileMinusIcon,
   InfoIcon,
   ReceiptIcon,
   Trash2Icon,
@@ -43,11 +44,12 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth, useSession } from '@/features/auth/auth-context';
 import { InvoiceMobileMoney } from '@/features/payment-collection/components';
-import { InvoiceStatusBadge, OrderStatusBadge } from '@/features/ops/badges';
+import { CreditNoteStatusBadge, InvoiceStatusBadge, OrderStatusBadge } from '@/features/ops/badges';
 import { invalidateOperations, opsKeys, todayInZone } from '@/features/ops/queries';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api, download } from '@/lib/api';
 import { showApiError } from '@/lib/form-errors';
+import { CreditNoteDialog } from './credit-note-dialog';
 import { dateOnlyAsInstant, minor } from './money';
 import { RecordPaymentDialog } from './payment-dialog';
 import { ReasonDialog } from './reason-dialog';
@@ -70,6 +72,7 @@ export function InvoiceDetailPage() {
   const [issueOpen, setIssueOpen] = React.useState(false);
   const [voidOpen, setVoidOpen] = React.useState(false);
   const [payOpen, setPayOpen] = React.useState(false);
+  const [creditOpen, setCreditOpen] = React.useState(false);
 
   const query = useQuery({
     queryKey: opsKeys.invoice(id),
@@ -109,8 +112,13 @@ export function InvoiceDetailPage() {
 
   const isDraft = inv.status === 'DRAFT';
   const isOpen = inv.status === 'ISSUED' || inv.status === 'PARTIALLY_PAID';
+  // Voiding needs no payments and no credit notes on the invoice (void those first).
   const canVoid =
-    can('invoices.approve') && (isOpen || inv.status === 'PAID') && minor(inv.amountPaid) === 0;
+    can('invoices.approve') &&
+    (isOpen || inv.status === 'PAID') &&
+    minor(inv.amountPaid) === 0 &&
+    minor(inv.amountCredited) === 0;
+  const canCredit = can('invoices.approve') && isOpen && minor(inv.balance) > 0;
   const title = inv.invoiceNumber
     ? t('invoices.titleNumber', { number: inv.invoiceNumber })
     : t('invoices.draftTitle');
@@ -155,6 +163,11 @@ export function InvoiceDetailPage() {
             {isOpen && can('payments.create') && (
               <Button variant="outline" onClick={() => setPayOpen(true)}>
                 <ReceiptIcon /> {t('invoices.recordPayment')}
+              </Button>
+            )}
+            {canCredit && (
+              <Button variant="outline" onClick={() => setCreditOpen(true)}>
+                <FileMinusIcon /> {t('creditNotes.issue')}
               </Button>
             )}
             {isDraft && can('invoices.delete') && (
@@ -293,6 +306,14 @@ export function InvoiceDetailPage() {
                 <>
                   <dt className="text-muted-foreground">{t('invoices.paid')}</dt>
                   <dd className="tabular text-right">{f.money(inv.amountPaid, inv.currency)}</dd>
+                  {minor(inv.amountCredited) > 0 && (
+                    <>
+                      <dt className="text-muted-foreground">{t('invoices.credited')}</dt>
+                      <dd className="tabular text-right">
+                        {f.money(inv.amountCredited, inv.currency)}
+                      </dd>
+                    </>
+                  )}
                   <dt className="font-semibold">{t('invoices.fields.balance')}</dt>
                   <dd className="tabular text-right font-semibold">
                     {f.money(inv.balance, inv.currency)}
@@ -368,6 +389,41 @@ export function InvoiceDetailPage() {
             </CardContent>
           </Card>
 
+          {inv.creditNotes.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('creditNotes.title')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="grid gap-3 text-sm">
+                  {inv.creditNotes.map((c) => (
+                    <li key={c.id} className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <Link
+                            to={`/credit-notes/${c.id}`}
+                            className="text-primary font-medium hover:underline"
+                          >
+                            {c.creditNoteNumber}
+                          </Link>
+                          {c.status === 'VOID' && <CreditNoteStatusBadge status={c.status} />}
+                        </span>
+                        <p className="text-muted-foreground line-clamp-2 text-xs">
+                          {f.date(dateOnlyAsInstant(c.issueDate))} · {c.reason}
+                        </p>
+                      </div>
+                      <span
+                        className={`tabular ${c.status === 'VOID' ? 'text-muted-foreground line-through' : ''}`}
+                      >
+                        {f.money(c.total, inv.currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
           {!isDraft && inv.status !== 'VOID' && (
             <InvoiceMobileMoney
               invoice={{
@@ -416,6 +472,9 @@ export function InvoiceDetailPage() {
           toast.success(t('invoices.voided'));
         }}
       />
+      {canCredit && (
+        <CreditNoteDialog invoice={inv} open={creditOpen} onOpenChange={setCreditOpen} />
+      )}
       {isOpen && can('payments.create') && (
         <RecordPaymentDialog
           open={payOpen}

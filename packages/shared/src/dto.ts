@@ -12,6 +12,7 @@ import {
   CUSTOMER_TYPES,
   DISCREPANCY_STATUSES,
   DISCREPANCY_TYPES,
+  CREDIT_NOTE_STATUSES,
   INVOICE_STATUSES,
   PAYMENT_METHODS,
   PRICING_UNITS,
@@ -347,6 +348,7 @@ export const invoiceSummaryDto = z.object({
   dueDate: z.string().nullable(),
   total: z.string(),
   amountPaid: z.string(),
+  amountCredited: z.string(),
   balance: z.string(),
   isOverdue: z.boolean(),
   createdAt: z.string(),
@@ -386,8 +388,58 @@ export const invoiceDetailDto = invoiceSummaryDto.extend({
       amount: z.string(),
     }),
   ),
+  creditNotes: z.array(
+    z.object({
+      id: z.string(),
+      creditNoteNumber: z.string(),
+      status: z.enum(CREDIT_NOTE_STATUSES),
+      issueDate: z.string(),
+      reason: z.string(),
+      total: z.string(),
+    }),
+  ),
 });
 export type InvoiceDetailDto = z.infer<typeof invoiceDetailDto>;
+
+export const creditNoteSummaryDto = z.object({
+  id: z.string(),
+  creditNoteNumber: z.string(),
+  status: z.enum(CREDIT_NOTE_STATUSES),
+  customer: ref,
+  branch: ref,
+  invoice: z.object({ id: z.string(), invoiceNumber: z.string().nullable() }),
+  currency: z.string(),
+  issueDate: z.string(),
+  reason: z.string(),
+  subtotal: z.string(),
+  vatRatePct: z.string(),
+  taxTotal: z.string(),
+  total: z.string(),
+  createdAt: z.string(),
+});
+export type CreditNoteSummaryDto = z.infer<typeof creditNoteSummaryDto>;
+
+export const creditNoteDetailDto = creditNoteSummaryDto.extend({
+  issuedAt: z.string(),
+  issuedBy: z.string().nullable(),
+  voidedAt: z.string().nullable(),
+  voidReason: z.string().nullable(),
+  billingName: z.string().nullable(),
+  billingAddress: z.string().nullable(),
+  billingTin: z.string().nullable(),
+  billingVrn: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      id: z.string(),
+      description: z.string(),
+      quantity: z.string(),
+      unit: z.string(),
+      unitPrice: z.string(),
+      amount: z.string(),
+    }),
+  ),
+});
+export type CreditNoteDetailDto = z.infer<typeof creditNoteDetailDto>;
 
 export const paymentDto = z.object({
   id: z.string(),
@@ -462,6 +514,8 @@ export const salesReportDto = z.object({
       currency: z.string(),
       invoiceCount: z.number().int(),
       invoiced: z.string(),
+      /** Credit notes against these invoices (issued, not void). */
+      credited: z.string(),
       paid: z.string(),
       outstanding: z.string(),
     }),
@@ -470,6 +524,7 @@ export const salesReportDto = z.object({
     z.object({
       currency: z.string(),
       invoiced: z.string(),
+      credited: z.string(),
       paid: z.string(),
       outstanding: z.string(),
     }),

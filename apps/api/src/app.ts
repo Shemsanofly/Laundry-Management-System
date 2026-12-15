@@ -24,7 +24,11 @@ import { billingRouter } from './modules/billing/billing.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { linenCategoriesRouter, servicesRouter } from './modules/catalog/catalog.routes.js';
 import { contractsRouter, customersRouter } from './modules/customers/customers.routes.js';
-import { invoicesRouter, paymentsRouter } from './modules/finance/finance.routes.js';
+import {
+  creditNotesRouter,
+  invoicesRouter,
+  paymentsRouter,
+} from './modules/finance/finance.routes.js';
 import { runsRouter, vehiclesRouter } from './modules/logistics/logistics.routes.js';
 import { discrepanciesRouter, ordersRouter } from './modules/orders/orders.routes.js';
 import { priceListsRouter } from './modules/pricing/pricing.routes.js';
@@ -94,6 +98,7 @@ const modules: ApiRouter[] = [
   discrepanciesRouter,
   vehiclesRouter,
   runsRouter,
+  creditNotesRouter,
   invoicesRouter,
   paymentsRouter,
   machinesRouter,

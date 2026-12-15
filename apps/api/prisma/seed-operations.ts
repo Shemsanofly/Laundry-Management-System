@@ -12,6 +12,7 @@ import {
   contactInputSchema,
   contractInputSchema,
   customerInputSchema,
+  creditNoteCreateSchema,
   invoiceCreateSchema,
   linenCategoryInputSchema,
   locationInputSchema,
@@ -33,6 +34,7 @@ import { tenantDb } from '../src/lib/tenant-db.js';
 import type { AuthContext } from '../src/middleware/authenticate.js';
 import * as catalog from '../src/modules/catalog/catalog.service.js';
 import * as customers from '../src/modules/customers/customers.service.js';
+import * as creditNotes from '../src/modules/finance/credit-notes.service.js';
 import * as finance from '../src/modules/finance/finance.service.js';
 import * as logistics from '../src/modules/logistics/logistics.service.js';
 import * as orders from '../src/modules/orders/orders.service.js';
@@ -536,6 +538,25 @@ export async function seedOperations(prisma: PrismaClient, tenantId: string) {
     }),
     meta,
   );
+  // A credit note on it: napkins returned torn, credited at the invoiced price.
+  const napkins = (await finance.getInvoice(owner, overdue.id)).lines.at(-1)!;
+  await creditNotes.issueCreditNote(
+    owner,
+    overdue.id,
+    creditNoteCreateSchema.parse({
+      issueDate: isoDate(daysAgo(30)),
+      reason: 'Six napkins returned torn after washing (complaint agreed with the customer)',
+      lines: [
+        {
+          description: napkins.description,
+          quantity: '6',
+          unit: napkins.unit === 'kg' ? 'kg' : 'pcs',
+          unitPrice: napkins.unitPrice,
+        },
+      ],
+    }),
+    meta,
+  );
 
   // 9. Delivered, invoiced and paid in full (completed when invoiced).
   o = await walk(
@@ -577,6 +598,6 @@ export async function seedOperations(prisma: PrismaClient, tenantId: string) {
   );
 
   console.log(
-    '  demo operations data created (catalog, customers, orders, runs, invoices, payments)',
+    '  demo operations data created (catalog, customers, orders, runs, invoices, payments, a credit note)',
   );
 }

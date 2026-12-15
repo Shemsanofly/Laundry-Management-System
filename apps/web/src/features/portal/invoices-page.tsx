@@ -10,13 +10,18 @@ import { EmptyState, ErrorState } from '@/components/common/states';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FilterTabs, FilterTabsList, FilterTabsTrigger } from '@/components/ui/tabs';
-import { InvoiceStatusBadge } from '@/features/ops/badges';
+import { CreditNoteStatusBadge, InvoiceStatusBadge } from '@/features/ops/badges';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
 import type { Paginated } from '@/lib/types';
 import { PdfButton } from './portal-ui';
 import { portalKeys } from './queries';
-import type { PortalBalanceDto, PortalInvoiceDto, PortalPaymentDto } from './types';
+import type {
+  PortalBalanceDto,
+  PortalCreditNoteDto,
+  PortalInvoiceDto,
+  PortalPaymentDto,
+} from './types';
 
 const VIEWS = ['open', 'paid', 'all'] as const;
 type View = (typeof VIEWS)[number];
@@ -150,6 +155,95 @@ function PaymentsCard() {
   );
 }
 
+/** Credit notes against the customer's invoices; shown only once there is one. */
+function CreditNotesCard() {
+  const { t } = useTranslation();
+  const f = useFormatters();
+  const [page, setPage] = React.useState(1);
+  const notes = useQuery({
+    queryKey: [...portalKeys.creditNotes, { page }],
+    queryFn: ({ signal }) =>
+      api<Paginated<PortalCreditNoteDto>>('/portal/credit-notes', {
+        signal,
+        query: { page, pageSize: 10 },
+      }),
+    placeholderData: (prev) => prev,
+  });
+  const columns = React.useMemo<ColumnDef<PortalCreditNoteDto, unknown>[]>(
+    () => [
+      {
+        id: 'number',
+        header: t('portal.creditNotes.number'),
+        cell: ({ row: { original: c } }) => (
+          <div>
+            <div className="tabular font-medium">{c.creditNoteNumber}</div>
+            <div className="text-muted-foreground text-xs">
+              {t('portal.creditNotes.against', { invoice: c.invoiceNumber ?? '' })}
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'date',
+        header: t('portal.creditNotes.date'),
+        cell: ({ row }) => <span className="tabular">{f.date(row.original.issueDate)}</span>,
+      },
+      {
+        id: 'reason',
+        header: t('portal.creditNotes.reason'),
+        cell: ({ row: { original: c } }) => (
+          <div className="flex max-w-sm flex-wrap items-center gap-1.5 whitespace-normal">
+            <span>{c.reason}</span>
+            {c.status === 'VOID' && <CreditNoteStatusBadge status="VOID" />}
+          </div>
+        ),
+      },
+      {
+        id: 'amount',
+        header: () => <span className="block text-right">{t('portal.creditNotes.amount')}</span>,
+        cell: ({ row: { original: c } }) => (
+          <span
+            className={`tabular block text-right ${c.status === 'VOID' ? 'text-muted-foreground line-through' : ''}`}
+          >
+            {f.money(c.total, c.currency)}
+          </span>
+        ),
+      },
+      {
+        id: 'pdf',
+        header: () => <span className="sr-only">{t('portal.common.downloadPdf')}</span>,
+        cell: ({ row: { original: c } }) => (
+          <PdfButton
+            path={`/portal/credit-notes/${c.id}/pdf`}
+            fallbackName={`${c.creditNoteNumber}.pdf`}
+            variant="ghost"
+          />
+        ),
+      },
+    ],
+    [t, f],
+  );
+  if (notes.isError) return <ErrorState error={notes.error} onRetry={() => void notes.refetch()} />;
+  if (!notes.data?.meta.total) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('portal.creditNotes.title')}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <DataTable
+          columns={columns}
+          data={notes.data.data}
+          getRowId={(c) => c.id}
+          loading={notes.isFetching}
+          meta={notes.data.meta}
+          onPageChange={setPage}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
 export function PortalInvoicesPage() {
   const { t } = useTranslation();
   const f = useFormatters();
@@ -269,6 +363,7 @@ export function PortalInvoicesPage() {
           )}
         </section>
         <PaymentsCard />
+        <CreditNotesCard />
       </div>
     </>
   );

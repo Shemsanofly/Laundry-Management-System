@@ -167,9 +167,10 @@ export function SalesReport({ data }: { data: SalesReportDto }) {
         <section
           key={tot.currency}
           aria-label={t('reports.sales.totalsIn', { currency: tot.currency })}
-          className="grid gap-4 sm:grid-cols-3"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <Kpi label={t('reports.sales.invoiced')} value={f.money(tot.invoiced, tot.currency)} />
+          <Kpi label={t('reports.sales.credited')} value={f.money(tot.credited, tot.currency)} />
           <Kpi label={t('reports.sales.paid')} value={f.money(tot.paid, tot.currency)} />
           <Kpi
             label={t('reports.sales.outstanding')}
@@ -252,6 +253,7 @@ export function SalesReport({ data }: { data: SalesReportDto }) {
               <TableHead>{t('reports.customer')}</TableHead>
               <TableHead className="text-right">{t('reports.sales.invoices')}</TableHead>
               <TableHead className="text-right">{t('reports.sales.invoiced')}</TableHead>
+              <TableHead className="text-right">{t('reports.sales.credited')}</TableHead>
               <TableHead className="text-right">{t('reports.sales.paid')}</TableHead>
               <TableHead className="text-right">{t('reports.sales.outstanding')}</TableHead>
             </TableRow>
@@ -265,6 +267,9 @@ export function SalesReport({ data }: { data: SalesReportDto }) {
                 <TableCell className="tabular text-right">{f.number(r.invoiceCount)}</TableCell>
                 <TableCell className="tabular text-right">
                   {f.money(r.invoiced, r.currency)}
+                </TableCell>
+                <TableCell className="tabular text-right">
+                  {f.money(r.credited, r.currency)}
                 </TableCell>
                 <TableCell className="tabular text-right">{f.money(r.paid, r.currency)}</TableCell>
                 <TableCell
@@ -285,6 +290,9 @@ export function SalesReport({ data }: { data: SalesReportDto }) {
                 <TableCell />
                 <TableCell className="tabular text-right">
                   {f.money(tot.invoiced, tot.currency)}
+                </TableCell>
+                <TableCell className="tabular text-right">
+                  {f.money(tot.credited, tot.currency)}
                 </TableCell>
                 <TableCell className="tabular text-right">
                   {f.money(tot.paid, tot.currency)}

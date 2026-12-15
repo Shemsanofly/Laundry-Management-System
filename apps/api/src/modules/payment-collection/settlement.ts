@@ -242,7 +242,7 @@ async function apply(
   // Apply to the invoice what is still owed on it; anything more stays as customer credit.
   await tx.$queryRaw`SELECT id FROM "Invoice" WHERE "tenantId" = ${tenantId} AND id = ${request.invoiceId} FOR UPDATE`;
   const invoice = await tx.invoice.findFirstOrThrow({ where: { id: request.invoiceId } });
-  const balance = dec(invoice.total).minus(invoice.amountPaid);
+  const balance = dec(invoice.total).minus(invoice.amountPaid).minus(invoice.amountCredited);
   const canApply =
     (invoice.status === 'ISSUED' || invoice.status === 'PARTIALLY_PAID') &&
     invoice.currency === request.currency &&

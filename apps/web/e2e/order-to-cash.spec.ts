@@ -3,8 +3,8 @@ import { drawSignature, mainNav, signInAndWait, ZANZIBAR } from './helpers';
 
 /**
  * Phase 2 exit criterion: the whole order-to-cash flow through the real UI and API.
- * An order is dropped off, processed, delivered on a run recorded by the driver, invoiced,
- * issued and paid in full. Uses "Paje Spice Spa" from the demo operations seed.
+ * An order is dropped off, processed, delivered on a run recorded by the driver, invoiced and
+ * issued, partly credited with a credit note, and paid in full. Uses "Paje Spice Spa" from the demo operations seed.
  */
 
 const CUSTOMER = 'Paje Spice Spa';
@@ -19,7 +19,7 @@ async function advance(page: Page, to: string) {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(to);
 }
 
-test('order to cash: drop-off, processing, delivery run, invoice and payment', async ({
+test('order to cash: drop-off, processing, delivery run, invoice, credit note and payment', async ({
   page,
   browser,
 }) => {
@@ -121,11 +121,25 @@ test('order to cash: drop-off, processing, delivery run, invoice and payment', a
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Completed');
   await page.goto(invoiceUrl);
 
-  // 6. The customer pays the balance by bank transfer; the invoice is settled.
+  // 6. Two towels came back torn: a credit note takes them off the bill. The issued invoice
+  // itself is not changed.
+  await page.getByRole('button', { name: 'Issue credit note' }).click();
+  const credit = page.getByRole('dialog', { name: /Credit note for invoice INV-/ });
+  await credit.getByLabel('Reason').fill('Two bath towels returned torn');
+  await credit.getByRole('combobox', { name: 'Copy a line from the invoice…' }).click();
+  await page.getByRole('option').first().click();
+  await credit.getByRole('textbox', { name: 'Line 1 quantity' }).fill('2');
+  await credit.getByRole('button', { name: 'Issue credit note' }).click();
+  await expect(page.getByText(/Credit note CN-\d{4}-\d{6} issued/)).toBeVisible();
+  await expect(credit).toBeHidden();
+  await expect(page.getByRole('link', { name: /^CN-\d{4}-\d{6}$/ })).toBeVisible();
+
+  // 7. The customer pays the balance by bank transfer; the invoice is settled.
   await page.getByRole('button', { name: 'Record payment' }).click();
   const pay = page.getByRole('dialog');
-  // Opened from the invoice, the form suggests paying the whole balance: 40 towels × TZS 1,500.
-  await expect(pay.getByRole('textbox', { name: 'Amount (TZS)' })).toHaveValue('60000');
+  // Opened from the invoice, the form suggests paying the whole balance: 40 towels × TZS 1,500,
+  // less the 2 towels credited.
+  await expect(pay.getByRole('textbox', { name: 'Amount (TZS)' })).toHaveValue('57000');
   await pay.getByLabel('Reference').fill(`E2E-${orderNumber}`);
   await pay.getByRole('button', { name: 'Record payment' }).click();
   await expect(page.getByText(/Payment RCT-\d{4}-\d{6} recorded/)).toBeVisible();
