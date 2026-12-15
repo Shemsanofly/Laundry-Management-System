@@ -178,9 +178,9 @@ active subscription with recorded payments and a support request; `pemba-laundry
   (bank transfer, mobile money, cash); nothing charges a card or wallet automatically, and no
   invoices are issued for subscriptions. Plan changes reach open sessions through a live update,
   or on the next request.
-- The platform console has had no visual or accessibility review beyond the end-to-end test of
-  sign-in, two-step setup and a workspace limit change; its other pages are covered by API tests
-  and typechecking. Operator management actions take no written reason. Operators reading
+- Accessibility is checked automatically (axe-core, WCAG 2.1 A/AA) on every workspace, portal
+  and console page, in both themes for the workspace and portal; there has been no manual
+  screen-reader or keyboard-only review. Operator management actions take no written reason. Operators reading
   aggregate revenue or usage figures is not audited (reading a workspace's detail, audit log,
   payments or support request is).
 - Portal accounts are created by staff, who set the first password and pass it on; no invitation

@@ -27,7 +27,8 @@ test('batch costing: wash a load with chemicals and meter readings, then read it
   // 1. Thirty bath towels are dropped off and sorted.
   await mainNav(page).getByRole('link', { name: 'Orders', exact: true }).click();
   await page.getByRole('link', { name: 'New order' }).click();
-  await page.getByRole('combobox', { name: 'Customer' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New order' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Customer', exact: true }).click();
   await page.getByPlaceholder('Search customers…').fill('Paje');
   await page.getByRole('option', { name: new RegExp(CUSTOMER) }).click();
   await pickOption(page, 'Branch', 'Stone Town');

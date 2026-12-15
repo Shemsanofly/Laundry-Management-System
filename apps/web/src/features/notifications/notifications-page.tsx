@@ -9,7 +9,7 @@ import { notificationKeys, SeverityDot } from '@/components/layout/notification-
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterTabs, FilterTabsList, FilterTabsTrigger } from '@/components/ui/tabs';
 import { useNotificationText } from '@/features/notifications/notification-text';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
@@ -58,7 +58,7 @@ export function NotificationsPage() {
           </Button>
         }
       />
-      <Tabs
+      <FilterTabs
         value={filter}
         onValueChange={(v) => {
           setFilter(v as 'all' | 'unread');
@@ -66,14 +66,14 @@ export function NotificationsPage() {
         }}
         className="mb-4"
       >
-        <TabsList>
-          <TabsTrigger value="all">{t('notifications.all')}</TabsTrigger>
-          <TabsTrigger value="unread">
+        <FilterTabsList>
+          <FilterTabsTrigger value="all">{t('notifications.all')}</FilterTabsTrigger>
+          <FilterTabsTrigger value="unread">
             {t('notifications.unread')}{' '}
             {query.data?.unreadCount ? `(${query.data.unreadCount})` : ''}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+          </FilterTabsTrigger>
+        </FilterTabsList>
+      </FilterTabs>
       <Card className="overflow-hidden">
         {query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />

@@ -282,7 +282,7 @@ function CompleteStopForm({
                 <p className="text-destructive text-xs">{t('logistics.complete.countsInvalid')}</p>
               )}
               {differs && isDelivery && !partial && (
-                <p className="text-warning-foreground bg-warning/15 rounded-md px-3 py-2 text-xs">
+                <p className="bg-warning/15 dark:text-warning rounded-md px-3 py-2 text-xs text-[oklch(0.5_0.12_65)]">
                   {t('logistics.complete.mismatch')}
                 </p>
               )}

@@ -240,7 +240,9 @@ export function CountsDialog({
                           <span
                             className={cn(
                               'block text-xs font-medium',
-                              diff < 0 ? 'text-destructive' : 'text-warning',
+                              diff < 0
+                                ? 'text-destructive'
+                                : 'dark:text-warning text-[oklch(0.5_0.12_65)]',
                             )}
                           >
                             {diff > 0 ? `+${diff}` : diff}

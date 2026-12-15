@@ -523,6 +523,7 @@ export function CollectionRequestsPage() {
           onChange={setCustomer}
           allowClear
           placeholder={t('orders.anyCustomer')}
+          aria-label={t('orders.filterByCustomer')}
           className="sm:w-60"
         />
         {filtersActive && (

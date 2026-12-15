@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterTabs, FilterTabsList, FilterTabsTrigger } from '@/components/ui/tabs';
 import { OrderStatusBadge } from '@/features/ops/badges';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -105,15 +105,15 @@ export function PortalOrdersPage() {
     <>
       <PageHeader title={t('portal.orders.title')} description={t('portal.orders.description')} />
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Tabs value={view} onValueChange={(v) => setParams({ view: v }, { replace: true })}>
-          <TabsList>
+        <FilterTabs value={view} onValueChange={(v) => setParams({ view: v }, { replace: true })}>
+          <FilterTabsList>
             {VIEWS.map((v) => (
-              <TabsTrigger key={v} value={v}>
+              <FilterTabsTrigger key={v} value={v}>
                 {t(`portal.orders.views.${v}`)}
-              </TabsTrigger>
+              </FilterTabsTrigger>
             ))}
-          </TabsList>
-        </Tabs>
+          </FilterTabsList>
+        </FilterTabs>
         <div className="relative sm:ml-auto sm:w-64">
           <SearchIcon className="text-muted-foreground pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2" />
           <Input

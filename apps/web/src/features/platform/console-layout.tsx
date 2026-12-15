@@ -181,9 +181,9 @@ function AccountMenu() {
         <button
           type="button"
           className="focus-visible:ring-ring/40 rounded-full p-0.5 outline-none focus-visible:ring-[3px]"
-          aria-label={t('platform.account.menu')}
         >
-          <Avatar>
+          <span className="sr-only">{t('platform.account.menu')}</span>
+          <Avatar aria-hidden>
             <AvatarFallback className="bg-amber-100 text-amber-900">
               {initials(operator.name)}
             </AvatarFallback>

@@ -472,7 +472,9 @@ function OrderDetail({ order }: { order: OrderDetailDto }) {
                         {i.weightKg ? (
                           `${i.weightKg} kg`
                         ) : i.unit === 'KG' ? (
-                          <span className="text-warning">{t('orders.notWeighed')}</span>
+                          <span className="dark:text-warning text-[oklch(0.5_0.12_65)]">
+                            {t('orders.notWeighed')}
+                          </span>
                         ) : (
                           '—'
                         )}

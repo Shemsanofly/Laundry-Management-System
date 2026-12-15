@@ -53,9 +53,9 @@ export function UserMenu({
         <button
           type="button"
           className="focus-visible:ring-ring/40 flex items-center gap-2 rounded-full p-0.5 outline-none focus-visible:ring-[3px]"
-          aria-label={t('nav.userMenu')}
         >
-          <Avatar>
+          <span className="sr-only">{t('nav.userMenu')}</span>
+          <Avatar aria-hidden>
             {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
             <AvatarFallback>{initials(user.name)}</AvatarFallback>
           </Avatar>

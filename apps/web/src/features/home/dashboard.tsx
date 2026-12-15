@@ -146,7 +146,11 @@ function ThroughputCard({ data }: { data: NonNullable<DashboardDto['throughput']
             />
             <ChartFrame height={220}>
               <ResponsiveContainer>
-                <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+                <BarChart
+                  accessibilityLayer={false}
+                  data={data}
+                  margin={{ top: 4, right: 4, bottom: 0, left: -16 }}
+                >
                   <CartesianGrid vertical={false} stroke={GRID_STROKE} />
                   <XAxis
                     dataKey="date"
@@ -242,7 +246,11 @@ function RevenueByMonthCard({
         ) : (
           <ChartFrame height={220}>
             <ResponsiveContainer>
-              <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+              <BarChart
+                accessibilityLayer={false}
+                data={data}
+                margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+              >
                 <CartesianGrid vertical={false} stroke={GRID_STROKE} />
                 <XAxis
                   dataKey="month"
@@ -325,9 +333,11 @@ function LanesCard({
                     <Link
                       to={`/orders?view=board&lane=${l.lane}`}
                       className="hover:bg-muted focus-visible:ring-ring/40 flex items-center gap-3 rounded-md px-2 py-1.5 focus-visible:outline-none focus-visible:ring-[3px]"
-                      aria-label={t('dashboard.lanes.open', { lane: label, count: l.count })}
                     >
                       {row}
+                      <span className="sr-only">
+                        {t('dashboard.lanes.openSuffix', { count: l.count })}
+                      </span>
                     </Link>
                   ) : (
                     <div className="flex items-center gap-3 px-2 py-1.5">{row}</div>

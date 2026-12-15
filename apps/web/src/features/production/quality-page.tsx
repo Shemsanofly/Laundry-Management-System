@@ -140,11 +140,10 @@ function QualityStats({ branchId }: { branchId?: string }) {
       </h2>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {items.map(([label, value]) => (
-          <Card key={label} className="py-4">
-            <CardContent className="px-4">
-              <dt className="text-muted-foreground text-xs">{label}</dt>
-              <dd className="tabular text-lg font-semibold">{value}</dd>
-            </CardContent>
+          // A <dl> allows one wrapping <div> around each term: the card itself.
+          <Card key={label} className="gap-0 px-4 py-4">
+            <dt className="text-muted-foreground text-xs">{label}</dt>
+            <dd className="tabular text-lg font-semibold">{value}</dd>
           </Card>
         ))}
       </dl>

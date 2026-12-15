@@ -8,7 +8,7 @@ import { DataTable } from '@/components/common/data-table';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterTabs, FilterTabsList, FilterTabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/features/auth/auth-context';
 import { useFormatters } from '@/hooks/use-formatters';
 import { api } from '@/lib/api';
@@ -93,15 +93,15 @@ export function PortalComplaintsPage() {
           )
         }
       />
-      <Tabs value={view} onValueChange={(v) => setView(v as (typeof VIEWS)[number])}>
-        <TabsList className="mb-3">
+      <FilterTabs value={view} onValueChange={(v) => setView(v as (typeof VIEWS)[number])}>
+        <FilterTabsList className="mb-3">
           {VIEWS.map((v) => (
-            <TabsTrigger key={v} value={v}>
+            <FilterTabsTrigger key={v} value={v}>
               {t(`portal.complaints.views.${v}`)}
-            </TabsTrigger>
+            </FilterTabsTrigger>
           ))}
-        </TabsList>
-      </Tabs>
+        </FilterTabsList>
+      </FilterTabs>
       {query.isError ? (
         <ErrorState
           error={query.error}

@@ -39,6 +39,8 @@ export function CustomerCombobox({
   className?: string;
   'aria-invalid'?: true;
   'aria-describedby'?: string;
+  /** Needed when no form label names it (a combobox is not named by its text). */
+  'aria-label'?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);

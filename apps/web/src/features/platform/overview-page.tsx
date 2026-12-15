@@ -52,7 +52,11 @@ function MonthlyBars({
     <Section title={title}>
       <ChartFrame height={200}>
         <ResponsiveContainer>
-          <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+          <BarChart
+            accessibilityLayer={false}
+            data={rows}
+            margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+          >
             <CartesianGrid vertical={false} stroke={GRID_STROKE} />
             <XAxis
               dataKey="month"

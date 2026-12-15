@@ -199,6 +199,7 @@ export function SalesReport({ data }: { data: SalesReportDto }) {
           <ChartFrame height={Math.max(160, chartRows.length * 44)}>
             <ResponsiveContainer>
               <BarChart
+                accessibilityLayer={false}
                 data={chartRows}
                 layout="vertical"
                 margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
@@ -361,7 +362,11 @@ export function AgingReport({ data }: { data: AgingReportDto }) {
         <CardContent>
           <ChartFrame height={220}>
             <ResponsiveContainer>
-              <BarChart data={buckets} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+              <BarChart
+                accessibilityLayer={false}
+                data={buckets}
+                margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+              >
                 <CartesianGrid vertical={false} stroke={GRID_STROKE} />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
                 <YAxis
@@ -502,7 +507,11 @@ export function ProductionReport({ data }: { data: ProductionReportDto }) {
               />
               <ChartFrame height={240}>
                 <ResponsiveContainer>
-                  <BarChart data={data.byDay} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+                  <BarChart
+                    accessibilityLayer={false}
+                    data={data.byDay}
+                    margin={{ top: 4, right: 4, bottom: 0, left: -16 }}
+                  >
                     <CartesianGrid vertical={false} stroke={GRID_STROKE} />
                     <XAxis
                       dataKey="date"
@@ -649,6 +658,7 @@ export function LossReport({ data }: { data: LossReportDto }) {
             <ChartFrame height={Math.max(140, chartRows.length * 36)}>
               <ResponsiveContainer>
                 <BarChart
+                  accessibilityLayer={false}
                   data={chartRows}
                   layout="vertical"
                   margin={{ top: 0, right: 8, bottom: 0, left: 0 }}

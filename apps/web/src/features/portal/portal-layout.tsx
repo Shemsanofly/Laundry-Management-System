@@ -83,8 +83,9 @@ function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={t('language.label')}>
-          <LanguagesIcon />
+        <Button variant="ghost" size="sm">
+          <span className="sr-only">{t('language.label')}</span>
+          <LanguagesIcon aria-hidden />
           <span className="hidden uppercase sm:inline">{i18n.language}</span>
         </Button>
       </DropdownMenuTrigger>

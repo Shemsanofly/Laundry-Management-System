@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterTabs, FilterTabsList, FilterTabsTrigger } from '@/components/ui/tabs';
 import { useBranches } from '@/features/admin-queries';
 import { useAuth, useSession } from '@/features/auth/auth-context';
 import { useWriteAccess } from '@/features/auth/use-subscription';
@@ -317,16 +317,16 @@ export function OrdersPage() {
         description={t('orders.description')}
         actions={
           <>
-            <Tabs value={view} onValueChange={setView}>
-              <TabsList aria-label={t('orders.viewLabel')}>
-                <TabsTrigger value="list">
+            <FilterTabs value={view} onValueChange={setView}>
+              <FilterTabsList aria-label={t('orders.viewLabel')}>
+                <FilterTabsTrigger value="list">
                   <ListIcon /> {t('orders.listView')}
-                </TabsTrigger>
-                <TabsTrigger value="board">
+                </FilterTabsTrigger>
+                <FilterTabsTrigger value="board">
                   <KanbanSquareIcon /> {t('orders.boardView')}
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+                </FilterTabsTrigger>
+              </FilterTabsList>
+            </FilterTabs>
             {view === 'list' && can('orders.export') && (
               <Button variant="outline" onClick={() => void exportCsv()} loading={exporting}>
                 <DownloadIcon /> {t('orders.export')}
@@ -431,6 +431,7 @@ export function OrdersPage() {
                   onChange={setCustomer}
                   allowClear
                   placeholder={t('orders.anyCustomer')}
+                  aria-label={t('orders.filterByCustomer')}
                   className="lg:w-52"
                 />
               </div>

@@ -29,7 +29,8 @@ test('order to cash: drop-off, processing, delivery run, invoice and payment', a
   // 1. A customer drops off 40 bath towels at the Stone Town counter.
   await mainNav(page).getByRole('link', { name: 'Orders', exact: true }).click();
   await page.getByRole('link', { name: 'New order' }).click();
-  await page.getByRole('combobox', { name: 'Customer' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New order' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Customer', exact: true }).click();
   await page.getByPlaceholder('Search customers…').fill('Paje');
   await page.getByRole('option', { name: new RegExp(CUSTOMER) }).click();
   await pickOption(page, 'Branch', 'Stone Town');

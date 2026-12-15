@@ -1630,7 +1630,8 @@
       "receivedAt": "Received",
       "deliveredAt": "Delivered",
       "completedAt": "Completed"
-    }
+    },
+    "filterByCustomer": "Filter by customer"
   },
   "discrepancies": {
     "title": "Linen issues",
@@ -2038,8 +2039,8 @@
     "lanes": {
       "title": "Open orders by stage",
       "description": "Where work is waiting right now",
-      "open_one": "{{lane}}: {{count}} order — open the board",
-      "open_other": "{{lane}}: {{count}} orders — open the board"
+      "openSuffix_one": "order, open the board",
+      "openSuffix_other": "orders, open the board"
     },
     "recent": {
       "title": "Latest orders",
@@ -2412,7 +2413,6 @@
       "noEmployees": "No active employees",
       "noEmployeesDescription": "Add employees before scheduling shifts.",
       "tableCaption": "Shifts from {{from}} to {{to}}, one row per employee",
-      "shiftLabel": "{{name}}, {{start}} to {{end}}, {{status}}",
       "addFor": "Schedule a shift for {{name}} on {{day}}",
       "bulk": {
         "open": "Schedule several",

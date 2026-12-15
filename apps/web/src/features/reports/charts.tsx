@@ -76,6 +76,8 @@ export function ChartFrame({
   children: React.ReactNode;
   className?: string;
 }) {
+  // Hidden from assistive tech: each chart has an SrDataTable alternative. Charts set
+  // accessibilityLayer={false} so nothing inside can take keyboard focus.
   return (
     <div className={cn('w-full', className)} style={{ height }} aria-hidden>
       {children}

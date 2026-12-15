@@ -260,13 +260,8 @@ export function ShiftsPage() {
                                 type="button"
                                 onClick={() => setTarget({ mode: 'edit', shift: s })}
                                 className="hover:bg-accent focus-visible:ring-ring/40 rounded-md border px-2 py-1.5 text-left outline-none focus-visible:ring-[3px]"
-                                aria-label={t('people.shifts.shiftLabel', {
-                                  name: r.name,
-                                  start: timeInZone(s.startsAt, tz),
-                                  end: timeInZone(s.endsAt, tz),
-                                  status: t(`people.shiftStatus.${s.status}`),
-                                })}
                               >
+                                <span className="sr-only">{r.name}, </span>
                                 <span className="tabular block text-xs font-medium">
                                   {timeInZone(s.startsAt, tz)}–{timeInZone(s.endsAt, tz)}
                                 </span>

@@ -29,7 +29,11 @@ Rules:
 - Status colours always come with a text label or icon. Colour is never the only signal.
 - Destructive actions use `variant="destructive"` only inside the confirmation dialog. The menu
   item that opens it uses destructive text, not a filled button.
-- Text on every surface meets WCAG AA contrast (4.5:1 for body text) in both themes.
+- Text on every surface meets WCAG AA contrast (4.5:1 for body text) in both themes. This
+  includes badges (`text-*` on a 12% tint of the same colour), white text on filled `primary`
+  and `destructive` buttons, and their hover states (which darken in the light theme). The light
+  `primary`, `success`, `info` and `destructive` tones were chosen for that; check the ratio
+  before changing one. `warning` is too light for text: use the badge's warning text colour.
 
 ## Typography
 
@@ -90,7 +94,19 @@ overlays, save bars and first paint of a page. Nothing moves on its own or loops
 
 - Every interactive element is reachable and usable by keyboard, with a visible focus ring
   (`ring`). Radix primitives handle focus trapping and restoration in overlays.
-- Icon-only buttons have an `aria-label` (and a tooltip). Controls are at least 32 px high on desktop. Mobile operational screens (driver and operator flows, Phase 4) will use 44 px touch targets.
+- Icon-only buttons have an `aria-label` (and a tooltip). A button that shows text (initials, a
+  count, a language code) is named by screen-reader text (`sr-only`) plus that visible text, not
+  by an `aria-label` that hides it (WCAG 2.5.3, label in name). Controls are at least 32 px high
+  on desktop; mobile operational screens use 44 px touch targets.
+- `Tabs` only when each tab has its own `TabsContent` panel. To filter a list or switch its view,
+  use `FilterTabs` (same look, toggle buttons with `aria-pressed`).
+- A combobox is not named by its text: give it a form label or an `aria-label` (filters).
+- Charts are hidden from assistive tech (`ChartFrame`) and have an `SrDataTable` alternative;
+  set `accessibilityLayer={false}` so nothing inside them can take focus.
+- `apps/web/e2e/accessibility.spec.ts` scans every page of the workspace (both themes), the
+  customer portal (both themes) and the platform console with axe-core against WCAG 2.1 A and
+  AA rules, and fails on any violation. Automated rules cover only part of WCAG; screen-reader
+  wording, focus order and zoom still need a manual check.
 - Form errors are announced through `aria-invalid` and `aria-describedby`, and the first invalid
   field gets focus on submit.
 - Keyboard shortcuts are listed in the shortcuts dialog (`?`).

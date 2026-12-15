@@ -1630,7 +1630,8 @@
       "receivedAt": "Ilipokelewa",
       "deliveredAt": "Ilisambazwa",
       "completedAt": "Ilikamilika"
-    }
+    },
+    "filterByCustomer": "Chuja kwa mteja"
   },
   "discrepancies": {
     "title": "Hitilafu za nguo",
@@ -2038,8 +2039,8 @@
     "lanes": {
       "title": "Oda zilizo wazi kwa hatua",
       "description": "Mahali kazi inasubiri sasa hivi",
-      "open_one": "{{lane}}: oda {{count}} — fungua ubao",
-      "open_other": "{{lane}}: oda {{count}} — fungua ubao"
+      "openSuffix_one": "— fungua ubao",
+      "openSuffix_other": "— fungua ubao"
     },
     "recent": {
       "title": "Oda za hivi karibuni",
@@ -2412,7 +2413,6 @@
       "noEmployees": "Hakuna wafanyakazi walio hai",
       "noEmployeesDescription": "Ongeza wafanyakazi kabla ya kupanga zamu.",
       "tableCaption": "Zamu kuanzia {{from}} hadi {{to}}, safu moja kwa kila mfanyakazi",
-      "shiftLabel": "{{name}}, {{start}} hadi {{end}}, {{status}}",
       "addFor": "Panga zamu ya {{name}} tarehe {{day}}",
       "bulk": {
         "open": "Panga kadhaa",

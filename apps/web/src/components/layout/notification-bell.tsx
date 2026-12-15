@@ -64,15 +64,14 @@ export function NotificationBell({ allHref = '/notifications' }: { allHref?: str
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative"
-          aria-label={t('notifications.open', { count: unread })}
-        >
-          <BellIcon className="size-[18px]" />
+        <Button variant="ghost" size="icon" className="relative">
+          <span className="sr-only">{t('notifications.open', { count: unread })}</span>
+          <BellIcon className="size-[18px]" aria-hidden />
           {unread > 0 && (
-            <span className="bg-destructive tabular absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white">
+            <span
+              aria-hidden="true"
+              className="bg-destructive text-destructive-foreground tabular absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
+            >
               {unread > 99 ? '99+' : unread}
             </span>
           )}
