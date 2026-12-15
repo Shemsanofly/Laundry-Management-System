@@ -24,6 +24,8 @@ const DATABASE_URL =
 
 const email = `e2e.operator.${Date.now()}@linenflow.test`;
 const password = `E2e-operator-${Date.now()}`;
+// A second operator, managed from the console by the first.
+const colleagueEmail = `e2e.colleague.${Date.now()}@linenflow.test`;
 
 function operatorCli(args: string[], input?: string) {
   return execFileSync('pnpm', ['exec', 'tsx', 'src/scripts/operator.ts', ...args], {
@@ -49,11 +51,27 @@ test.beforeAll(() => {
     password,
   );
   expect(out).toContain('Created');
+  expect(
+    operatorCli(
+      [
+        'create',
+        '--email',
+        colleagueEmail,
+        '--name',
+        'E2E Colleague',
+        '--role',
+        'SUPPORT',
+        '--password-stdin',
+      ],
+      `E2e-colleague-${Date.now()}`,
+    ),
+  ).toContain('Created');
 });
 
 test.afterAll(() => {
   // Leave nothing usable behind in the e2e database.
   operatorCli(['disable', '--email', email]);
+  operatorCli(['disable', '--email', colleagueEmail]);
 });
 
 test('an operator enrols two-step verification, opens a workspace and changes it (audited)', async ({
@@ -122,4 +140,34 @@ test('an operator enrols two-step verification, opens a workspace and changes it
   await page.getByRole('button', { name: 'Save limits' }).click();
   await expect(page.getByText('Limits saved').last()).toBeVisible();
   await expect(page.getByLabel('Maximum users')).toHaveValue('');
+
+  // Managing another operator takes a written reason too, and the reason lands in the audit log.
+  await page
+    .getByRole('navigation', { name: 'Console navigation' })
+    .getByRole('link', { name: 'Operators' })
+    .click();
+  const colleague = page.getByRole('row').filter({ hasText: colleagueEmail });
+  await expect(colleague).toContainText('Active');
+  await colleague.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Disable' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Disable E2E Colleague?' });
+  await dialog.getByRole('button', { name: 'Disable' }).click();
+  await expect(dialog.getByText(/at least 3 characters/)).toBeVisible();
+  await dialog.getByLabel('Reason').fill('E2E: access review');
+  await dialog.getByRole('button', { name: 'Disable' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(colleague).toContainText('Disabled');
+
+  await page
+    .getByRole('navigation', { name: 'Console navigation' })
+    .getByRole('link', { name: 'Audit log' })
+    .click();
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: 'platform.operator.disabled' })
+      .filter({ hasText: 'E2E Operator' })
+      .filter({ hasText: 'Reason: E2E: access review' })
+      .first(),
+  ).toBeVisible();
 });

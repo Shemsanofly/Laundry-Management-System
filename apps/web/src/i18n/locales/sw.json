@@ -808,7 +808,10 @@
       "support_message_added": "Amejibu ombi la msaada",
       "support_ticket_created": "Amefungua ombi la msaada",
       "utility_reading_created": "Amerekodi usomaji wa mita",
-      "utility_reading_deleted": "Amefuta usomaji wa mita"
+      "utility_reading_deleted": "Amefuta usomaji wa mita",
+      "platform_analytics_viewed": "Ameangalia jumla za jukwaa",
+      "platform_usage_viewed": "Ameangalia matumizi kwa kila eneo la kazi",
+      "platform_revenue_viewed": "Ameangalia mapato"
     }
   },
   "settings": {

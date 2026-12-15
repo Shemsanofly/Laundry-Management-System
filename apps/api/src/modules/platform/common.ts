@@ -1,11 +1,12 @@
-import type { AuditAction, AuditEntityType } from '@linenflow/shared';
 /**
  * Helpers shared by the platform console modules: audit entries written by operators, small DTO
  * mappers and the "current subscription" query.
  */
+import type { AuditAction, AuditEntityType } from '@linenflow/shared';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { recordAudit, type AuditWriter } from '../../lib/audit.js';
+import { prisma } from '../../lib/prisma.js';
 import type { RequestMeta } from '../../lib/request-meta.js';
 import type { PlatformAuthContext } from './platform-principal.js';
 
@@ -31,6 +32,34 @@ export function operatorAudit(
     changes: entry.changes ?? null,
     meta,
   });
+}
+
+/** A repeat of the same aggregate read by the same operator within this window is not recorded again. */
+export const AGGREGATE_READ_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * Records that an operator read figures spanning many workspaces (platform totals, usage per
+ * workspace, revenue). The console refetches a page when its window regains focus, so the same
+ * read (same action and parameters) by the same operator is recorded once per window.
+ */
+export async function auditAggregateRead(
+  operator: Pick<PlatformAuthContext, 'platformUserId'>,
+  meta: RequestMeta,
+  action: AuditAction,
+  params: Record<string, unknown>,
+): Promise<void> {
+  const changes = JSON.parse(JSON.stringify(params)) as Prisma.InputJsonObject;
+  const recent = await prisma.auditLog.findFirst({
+    where: {
+      actorPlatformUserId: operator.platformUserId,
+      action,
+      createdAt: { gte: new Date(Date.now() - AGGREGATE_READ_WINDOW_MS) },
+      changes: { equals: changes },
+    },
+    select: { id: true },
+  });
+  if (recent) return;
+  await operatorAudit(prisma, operator, meta, action, { changes });
 }
 
 export const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);

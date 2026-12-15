@@ -15,7 +15,15 @@ import { z } from 'zod';
 import { pageArgs, paginated, paginationQuery, searchQuery } from '../../../lib/pagination.js';
 import { PlatformRouter } from '../../../lib/platform-router.js';
 import { prisma } from '../../../lib/prisma.js';
-import { CURRENT_SUBSCRIPTIONS_CTE, iso, monthKeys, monthStart, sqlTimestamp } from '../common.js';
+import { requestMeta } from '../../../lib/request-meta.js';
+import {
+  auditAggregateRead,
+  CURRENT_SUBSCRIPTIONS_CTE,
+  iso,
+  monthKeys,
+  monthStart,
+  sqlTimestamp,
+} from '../common.js';
 import { accessCondition, tenantCounts } from '../tenants/tenants.service.js';
 
 const DAY_MS = 86_400_000;
@@ -156,7 +164,11 @@ export const platformAnalyticsRouter = new PlatformRouter('/analytics', 'Usage a
     path: '/',
     summary: 'Platform totals: workspaces by status, plan and access, growth, activity, orders',
     permission: 'tenants.view',
-    handler: () => platformAnalytics(),
+    handler: async ({ req, operator }) => {
+      const data = await platformAnalytics();
+      await auditAggregateRead(operator, requestMeta(req), 'platform.analytics.viewed', {});
+      return data;
+    },
   })
   .route({
     method: 'get',
@@ -164,5 +176,9 @@ export const platformAnalyticsRouter = new PlatformRouter('/analytics', 'Usage a
     summary: 'Usage per workspace',
     permission: 'tenants.view',
     query: z.object({ search: searchQuery }).extend(paginationQuery),
-    handler: ({ query }) => tenantUsageTable(query),
+    handler: async ({ req, operator, query }) => {
+      const data = await tenantUsageTable(query);
+      await auditAggregateRead(operator, requestMeta(req), 'platform.usage.viewed', query);
+      return data;
+    },
   });

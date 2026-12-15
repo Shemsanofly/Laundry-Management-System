@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   PLATFORM_ROLES,
-  platformOperatorCreateSchema,
-  type PlatformOperatorCreateInput,
+  operatorCreateRequestSchema,
+  type OperatorCreateRequest,
   type PlatformOperatorRow,
   type PlatformRole,
 } from '@linenflow/shared';
@@ -22,7 +22,6 @@ import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useConfirm } from '@/components/common/confirm-dialog';
 import { DataTable } from '@/components/common/data-table';
 import { Field } from '@/components/common/form-field';
 import { PageHeader } from '@/components/common/page-header';
@@ -52,27 +51,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useFormatters } from '@/hooks/use-formatters';
 import { platformApi } from '@/lib/platform-api';
 import { generatePassword } from '@/lib/utils';
 import { usePlatformAuth } from './platform-auth';
-import { showPlatformError } from './platform-ui';
+import { ReasonDialog, showPlatformError } from './platform-ui';
 
 const KEY = ['platform', 'operators'] as const;
 
 function CreateOperatorDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const form = useForm<PlatformOperatorCreateInput>({
-    resolver: zodResolver(platformOperatorCreateSchema),
-    defaultValues: { name: '', email: '', role: 'SUPPORT', password: '' },
+  const form = useForm<OperatorCreateRequest>({
+    resolver: zodResolver(operatorCreateRequestSchema),
+    defaultValues: { name: '', email: '', role: 'SUPPORT', password: '', reason: '' },
   });
   const { errors } = form.formState;
   React.useEffect(() => {
     if (open) form.reset();
   }, [open, form]);
   const create = useMutation({
-    mutationFn: (body: PlatformOperatorCreateInput) =>
+    mutationFn: (body: OperatorCreateRequest) =>
       platformApi<PlatformOperatorRow>('/operators', { method: 'POST', body }),
     onSuccess: (op) => {
       void qc.invalidateQueries({ queryKey: KEY });
@@ -162,6 +162,15 @@ function CreateOperatorDialog({ open, onClose }: { open: boolean; onClose: () =>
               </div>
             )}
           </Field>
+          <Field
+            label={t('platform.reason.label')}
+            htmlFor="op-reason"
+            error={errors.reason?.message}
+            hint={t('platform.reason.hint')}
+            required
+          >
+            <Textarea rows={2} maxLength={255} {...form.register('reason')} />
+          </Field>
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={create.isPending}>
@@ -177,51 +186,42 @@ function CreateOperatorDialog({ open, onClose }: { open: boolean; onClose: () =>
 }
 
 type OperatorAction = 'disable' | 'enable' | 'reset-2fa' | 'unlock';
+/** A change waiting for its reason: one of the actions, or a new role. */
+type PendingChange =
+  | { op: PlatformOperatorRow; action: OperatorAction }
+  | { op: PlatformOperatorRow; action: 'role'; role: PlatformRole };
 
 export function OperatorsPage() {
   const { t } = useTranslation();
   const f = useFormatters();
   const qc = useQueryClient();
   const { session } = usePlatformAuth();
-  const { confirm, dialog } = useConfirm();
   const [creating, setCreating] = React.useState(false);
+  const [pending, setPending] = React.useState<PendingChange | null>(null);
   const query = useQuery({
     queryKey: KEY,
     queryFn: ({ signal }) => platformApi<{ data: PlatformOperatorRow[] }>('/operators', { signal }),
     select: (r) => r.data,
   });
   const act = useMutation({
-    mutationFn: ({
-      id,
-      action,
-      role,
-    }: {
-      id: string;
-      action: OperatorAction | 'role';
-      role?: PlatformRole;
-    }) =>
-      action === 'role'
-        ? platformApi<PlatformOperatorRow>(`/operators/${id}/role`, {
+    mutationFn: ({ change, reason }: { change: PendingChange; reason: string }) =>
+      change.action === 'role'
+        ? platformApi<PlatformOperatorRow>(`/operators/${change.op.id}/role`, {
             method: 'PATCH',
-            body: { role },
+            body: { role: change.role, reason },
           })
-        : platformApi<PlatformOperatorRow>(`/operators/${id}/${action}`, { method: 'POST' }),
+        : platformApi<PlatformOperatorRow>(`/operators/${change.op.id}/${change.action}`, {
+            method: 'POST',
+            body: { reason },
+          }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEY });
       toast.success(t('platform.operators.saved'));
     },
-    onError: (err) => showPlatformError(err),
   });
 
   const columns = React.useMemo<ColumnDef<PlatformOperatorRow, unknown>[]>(() => {
-    const ask = (op: PlatformOperatorRow, action: OperatorAction) =>
-      confirm({
-        title: t(`platform.operators.actions.${action}.title`, { name: op.name }),
-        description: t(`platform.operators.actions.${action}.description`),
-        confirmLabel: t(`platform.operators.actions.${action}.label`),
-        destructive: action === 'disable' || action === 'reset-2fa',
-        onConfirm: () => act.mutateAsync({ id: op.id, action }),
-      });
+    const ask = (op: PlatformOperatorRow, action: OperatorAction) => setPending({ op, action });
     return [
       {
         id: 'name',
@@ -248,15 +248,7 @@ export function OperatorsPage() {
             <Select
               value={op.role}
               onValueChange={(role) =>
-                confirm({
-                  title: t('platform.operators.roleTitle', { name: op.name }),
-                  description: t('platform.operators.roleDescription', {
-                    role: t(`platform.roles.${role}`),
-                  }),
-                  confirmLabel: t('platform.operators.changeRole'),
-                  onConfirm: () =>
-                    act.mutateAsync({ id: op.id, action: 'role', role: role as PlatformRole }),
-                })
+                setPending({ op, action: 'role', role: role as PlatformRole })
               }
             >
               <SelectTrigger className="h-8 w-40" aria-label={t('platform.operators.role')}>
@@ -335,7 +327,7 @@ export function OperatorsPage() {
           ),
       },
     ];
-  }, [t, f, session, confirm, act]);
+  }, [t, f, session]);
 
   return (
     <>
@@ -365,7 +357,37 @@ export function OperatorsPage() {
       )}
       <p className="text-muted-foreground mt-3 text-xs">{t('platform.operators.cliNote')}</p>
       <CreateOperatorDialog open={creating} onClose={() => setCreating(false)} />
-      {dialog}
+      <ReasonDialog
+        open={Boolean(pending)}
+        onClose={() => setPending(null)}
+        title={
+          !pending
+            ? ''
+            : pending.action === 'role'
+              ? t('platform.operators.roleTitle', { name: pending.op.name })
+              : t(`platform.operators.actions.${pending.action}.title`, { name: pending.op.name })
+        }
+        description={
+          !pending
+            ? undefined
+            : pending.action === 'role'
+              ? t('platform.operators.roleDescription', {
+                  role: t(`platform.roles.${pending.role}`),
+                })
+              : t(`platform.operators.actions.${pending.action}.description`)
+        }
+        confirmLabel={
+          !pending
+            ? ''
+            : pending.action === 'role'
+              ? t('platform.operators.changeRole')
+              : t(`platform.operators.actions.${pending.action}.label`)
+        }
+        destructive={pending?.action === 'disable' || pending?.action === 'reset-2fa'}
+        onSubmit={async (reason) => {
+          if (pending) await act.mutateAsync({ change: pending, reason });
+        }}
+      />
     </>
   );
 }

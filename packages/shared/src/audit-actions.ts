@@ -148,6 +148,7 @@ export const AUDIT_ACTIONS = [
   'payment_request.review',
   'payment_request.succeeded',
 
+  'platform.analytics.viewed',
   'platform.auth.2fa_enabled',
   'platform.auth.account_locked',
   'platform.auth.login',
@@ -166,6 +167,7 @@ export const AUDIT_ACTIONS = [
   'platform.plan.deleted',
   'platform.plan.updated',
   'platform.revenue.exported',
+  'platform.revenue.viewed',
   'platform.subscription.cancelled',
   'platform.subscription.payment_recorded',
   'platform.subscription.payment_voided',
@@ -186,6 +188,7 @@ export const AUDIT_ACTIONS = [
   'platform.tenant.reactivated',
   'platform.tenant.suspended',
   'platform.tenant.viewed',
+  'platform.usage.viewed',
 
   'portal_user.created',
   'portal_user.disabled',

@@ -252,23 +252,23 @@ permissions it needs and the router checks them before validation. Roles are fix
 
 Endpoints (all under `/api/platform/v1`; permissions are all required):
 
-| Endpoint                                                                                                    | Permission                                                  |
-| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `GET /tenants`, `GET /tenants/:id`, `GET /analytics`, `GET /analytics/tenants`                              | `tenants.view`                                              |
-| `POST /tenants`, `POST /tenants/:id/{owner-link,suspend,reactivate}`                                        | `tenants.manage` (a paid start also `subscriptions.manage`) |
-| `POST /tenants/:id/cancel`                                                                                  | `tenants.manage` + `subscriptions.manage`                   |
-| `PUT /tenants/:id/limits`, `PUT /tenants/:id/features/:feature`                                             | `tenants.manage`                                            |
-| `GET /tenants/:id/audit`                                                                                    | `tenants.view` + `audit.view`                               |
-| `GET /subscriptions/:tenantId`, `GET /plans`                                                                | `subscriptions.view`                                        |
-| `POST /subscriptions/:tenantId/{plan,extend-trial,payments,payments/:paymentId/void,cancel}`                | `subscriptions.manage`                                      |
-| `POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`                                                      | `plans.manage`                                              |
-| `GET /revenue`, `GET /revenue/export`                                                                       | `revenue.view`                                              |
-| `GET /support`, `GET /support/assignees`, `GET /support/:id`                                                | `support.view`                                              |
-| `POST /support/:id/messages`, `PATCH /support/:id`                                                          | `support.reply`                                             |
-| `GET /flags`, `GET /health`                                                                                 | `health.view`                                               |
-| `PUT /flags/:key`                                                                                           | `flags.manage`                                              |
-| `GET /audit`, `GET /audit/operators`                                                                        | `audit.view`                                                |
-| `GET/POST /operators`, `PATCH /operators/:id/role`, `POST /operators/:id/{disable,enable,reset-2fa,unlock}` | `operators.manage`                                          |
+| Endpoint                                                                                                                                   | Permission                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `GET /tenants`, `GET /tenants/:id`, `GET /analytics`, `GET /analytics/tenants`                                                             | `tenants.view`                                              |
+| `POST /tenants`, `POST /tenants/:id/{owner-link,suspend,reactivate}`                                                                       | `tenants.manage` (a paid start also `subscriptions.manage`) |
+| `POST /tenants/:id/cancel`                                                                                                                 | `tenants.manage` + `subscriptions.manage`                   |
+| `PUT /tenants/:id/limits`, `PUT /tenants/:id/features/:feature`                                                                            | `tenants.manage`                                            |
+| `GET /tenants/:id/audit`                                                                                                                   | `tenants.view` + `audit.view`                               |
+| `GET /subscriptions/:tenantId`, `GET /plans`                                                                                               | `subscriptions.view`                                        |
+| `POST /subscriptions/:tenantId/{plan,extend-trial,payments,payments/:paymentId/void,cancel}`                                               | `subscriptions.manage`                                      |
+| `POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`                                                                                     | `plans.manage`                                              |
+| `GET /revenue`, `GET /revenue/export`                                                                                                      | `revenue.view`                                              |
+| `GET /support`, `GET /support/assignees`, `GET /support/:id`                                                                               | `support.view`                                              |
+| `POST /support/:id/messages`, `PATCH /support/:id`                                                                                         | `support.reply`                                             |
+| `GET /flags`, `GET /health`                                                                                                                | `health.view`                                               |
+| `PUT /flags/:key`                                                                                                                          | `flags.manage`                                              |
+| `GET /audit`, `GET /audit/operators`                                                                                                       | `audit.view`                                                |
+| `GET/POST /operators`, `PATCH /operators/:id/role`, `POST /operators/:id/{disable,enable,reset-2fa,unlock}` (each change takes a `reason`) | `operators.manage`                                          |
 
 **Audit, including privileged reads.** Every change writes an `AuditLog` row with
 `actorType = PLATFORM_USER` (`operatorAudit` in `modules/platform/common.ts`) in the same
@@ -277,8 +277,13 @@ that workspace's own audit trail. Reads that expose a workspace's data are recor
 workspace (`platform.tenant.viewed`), reading its audit log (`platform.tenant.audit_viewed`) and
 exporting revenue CSV (`platform.revenue.exported`), reading a workspace's subscription and payments
 (`platform.subscription.viewed`) and opening a support request (`platform.support.viewed`).
-Aggregate views (revenue totals, usage analytics) are not recorded. Privileged changes to a workspace (status,
-limits, features, cancel subscription, void payment) require a reason, stored in the entry. The
+Aggregate reads are recorded as well: platform totals (`platform.analytics.viewed`), usage per
+workspace (`platform.usage.viewed`) and revenue (`platform.revenue.viewed`), each with its query.
+`auditAggregateRead` skips a read when the same operator made the same read (same query) in the
+last 10 minutes, so a page refetching on focus does not flood the log; a different query or a
+later read is recorded. Privileged changes to a workspace (status, limits, features, cancel
+subscription, void payment) and every change to an operator require a reason, stored in the
+entry. The
 console shows the platform log (`GET /audit`: platform-wide entries and everything done by
 operators) and each workspace's log.
 

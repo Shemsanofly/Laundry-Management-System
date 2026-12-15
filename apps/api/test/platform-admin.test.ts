@@ -227,23 +227,42 @@ describe('operators', () => {
     const { operator: admin, session } = await operatorSession('SUPER_ADMIN');
     const email = `new-op-${Date.now()}@platform.test`;
     const weak = await session.auth(
-      api()
-        .post(`${PLATFORM}/operators`)
-        .send({ name: 'New Op', email, role: 'SUPPORT', password: 'short' }),
+      api().post(`${PLATFORM}/operators`).send({
+        name: 'New Op',
+        email,
+        role: 'SUPPORT',
+        password: 'short',
+        reason: 'Test: access review',
+      }),
     );
     expect(weak.status).toBe(422);
-    const created = await session.auth(
+    // Every change to an operator account needs a written reason.
+    const noReason = await session.auth(
       api()
         .post(`${PLATFORM}/operators`)
         .send({ name: 'New Op', email, role: 'SUPPORT', password: PASSWORD }),
+    );
+    expect(noReason.status).toBe(422);
+    const created = await session.auth(
+      api().post(`${PLATFORM}/operators`).send({
+        name: 'New Op',
+        email,
+        role: 'SUPPORT',
+        password: PASSWORD,
+        reason: 'New support hire',
+      }),
     );
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ email, role: 'SUPPORT', twoFactorEnabled: false });
     expect(JSON.stringify(created.body)).not.toMatch(/password/i);
     const dup = await session.auth(
-      api()
-        .post(`${PLATFORM}/operators`)
-        .send({ name: 'New Op', email, role: 'SUPPORT', password: PASSWORD }),
+      api().post(`${PLATFORM}/operators`).send({
+        name: 'New Op',
+        email,
+        role: 'SUPPORT',
+        password: PASSWORD,
+        reason: 'Test: access review',
+      }),
     );
     expect(dup.status).toBe(409);
     const first = await api().post(`${PLATFORM}/auth/login`).send({ email, password: PASSWORD });
@@ -251,21 +270,35 @@ describe('operators', () => {
 
     const id = created.body.id as string;
     const role = await session.auth(
-      api().patch(`${PLATFORM}/operators/${id}/role`).send({ role: 'BILLING' }),
+      api()
+        .patch(`${PLATFORM}/operators/${id}/role`)
+        .send({ role: 'BILLING', reason: 'Moved to billing' }),
     );
     expect(role.body.role).toBe('BILLING');
 
     // Disable signs them out; enable lets them back in.
     const target = await createOperator('SUPPORT');
     const targetSession = await platformLogin(target);
-    const disabled = await session.auth(api().post(`${PLATFORM}/operators/${target.id}/disable`));
+    const unexplained = await session.auth(
+      api().post(`${PLATFORM}/operators/${target.id}/disable`).send({ reason: ' ' }),
+    );
+    expect(unexplained.status).toBe(422);
+    const disabled = await session.auth(
+      api().post(`${PLATFORM}/operators/${target.id}/disable`).send({ reason: 'Left the company' }),
+    );
     expect(disabled.body.isActive).toBe(false);
     expect((await targetSession.auth(api().get(`${PLATFORM}/auth/me`))).status).toBe(401);
-    await session.auth(api().post(`${PLATFORM}/operators/${target.id}/enable`));
+    await session.auth(
+      api()
+        .post(`${PLATFORM}/operators/${target.id}/enable`)
+        .send({ reason: 'Test: access review' }),
+    );
     await platformLogin(target);
 
     // Reset two-step verification: set up again at the next sign-in.
-    await session.auth(api().post(`${PLATFORM}/operators/${target.id}/reset-2fa`));
+    await session.auth(
+      api().post(`${PLATFORM}/operators/${target.id}/reset-2fa`).send({ reason: 'Lost phone' }),
+    );
     const again = await api()
       .post(`${PLATFORM}/auth/login`)
       .send({ email: target.email, password: PASSWORD });
@@ -278,13 +311,17 @@ describe('operators', () => {
     });
     const list = await session.auth(api().get(`${PLATFORM}/operators`));
     expect(list.body.data.find((o: { id: string }) => o.id === target.id).locked).toBe(true);
-    const unlocked = await session.auth(api().post(`${PLATFORM}/operators/${target.id}/unlock`));
+    const unlocked = await session.auth(
+      api()
+        .post(`${PLATFORM}/operators/${target.id}/unlock`)
+        .send({ reason: 'Test: access review' }),
+    );
     expect(unlocked.body.locked).toBe(false);
 
     const actions = await prisma.auditLog.findMany({
       where: { actorPlatformUserId: admin.id, action: { startsWith: 'platform.operator.' } },
       orderBy: { id: 'asc' },
-      select: { action: true, tenantId: true },
+      select: { action: true, tenantId: true, changes: true },
     });
     expect(actions.map((a) => a.action)).toEqual([
       'platform.operator.created',
@@ -295,14 +332,22 @@ describe('operators', () => {
       'platform.operator.unlocked',
     ]);
     expect(actions.every((a) => a.tenantId === null)).toBe(true);
+    expect(actions.map((a) => (a.changes as { reason?: string }).reason)).toEqual([
+      'New support hire',
+      'Moved to billing',
+      'Left the company',
+      'Test: access review',
+      'Lost phone',
+      'Test: access review',
+    ]);
   });
 
   it('never lets operators change themselves or remove the last active super admin', async () => {
     const { operator: me, session } = await operatorSession('SUPER_ADMIN');
     for (const [method, path, body] of [
-      ['post', `/operators/${me.id}/disable`, {}],
-      ['patch', `/operators/${me.id}/role`, { role: 'SUPPORT' }],
-      ['post', `/operators/${me.id}/reset-2fa`, {}],
+      ['post', `/operators/${me.id}/disable`, { reason: 'Test: access review' }],
+      ['patch', `/operators/${me.id}/role`, { role: 'SUPPORT', reason: 'Test: access review' }],
+      ['post', `/operators/${me.id}/reset-2fa`, { reason: 'Test: access review' }],
     ] as const) {
       const res = await session.auth(api()[method](`${PLATFORM}${path}`).send(body));
       expect(res.status, path).toBe(409);
@@ -312,7 +357,9 @@ describe('operators', () => {
     // Another super admin may demote or disable a super admin while one remains.
     const peer = await createOperator('SUPER_ADMIN');
     const demote = await session.auth(
-      api().patch(`${PLATFORM}/operators/${peer.id}/role`).send({ role: 'SUPPORT' }),
+      api()
+        .patch(`${PLATFORM}/operators/${peer.id}/role`)
+        .send({ role: 'SUPPORT', reason: 'Test: access review' }),
     );
     expect(demote.status).toBe(200);
     expect(demote.body.role).toBe('SUPPORT');

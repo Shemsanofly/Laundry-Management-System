@@ -163,9 +163,13 @@ open public issues for them.
   their own role or access, and the last active super admin cannot be demoted or disabled (checked
   under a row lock).
 - **Audit:** every operator action, and every read of a workspace's detail, audit log,
-  subscription and payments, or support request, and every revenue export, is written to the audit log with the operator, IP, user agent and request ID.
-  Privileged changes to a workspace require a written reason. The workspace sees these entries in
-  its own audit log.
+  subscription and payments, or support request, of revenue or of platform-wide usage, and every
+  revenue export, is written to the audit log with the operator, IP, user agent and request ID.
+  Privileged changes to a workspace, and every change to an operator (adding one, changing a
+  role, disabling, enabling, unlocking, resetting two-step verification), require a written
+  reason, shown in the console's audit log next to the entry. The server-side `pnpm operator`
+  command, which needs shell access to the server, takes no reason and is logged as a system
+  action. The workspace sees the entries that concern it in its own audit log.
 - **No operator ever sees a workspace password.** Onboarding and "owner link" issue a single-use,
   72-hour password-set link (emailed; shown once to the operator only when email is not
   configured). The owner link is refused once the owner has chosen a password or signed in, so
@@ -216,16 +220,17 @@ dist/scripts/operator.js …` in a container) manages operators from the server,
 The new Phase 5 code was reviewed internally, in two separate read-only reviews (the integrations
 and foundation, then the platform console) with proofs of concept, and by targeted tests. This is not the independent review in the checklist below. Fixed as a result:
 
-| Finding                                                                                                                               | Severity | Fix                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| Staff could record a manual payment under a mobile-money request's payment key, so the confirmed payment was silently dropped         | Medium   | `mm-` keys reserved; a key clash raises a `KEY_CONFLICT` review alert (tested)     |
-| Every forged callback was stored, so unsigned requests could fill the events table                                                    | Low      | Forged callbacks are logged, not stored (tested)                                   |
-| Phone numbers sent as plain numbers or as Name/Value pairs were stored in clear                                                       | Low      | Redaction covers both shapes (tested)                                              |
-| The lockout answer (423) revealed which emails had operator or workspace accounts                                                     | Low      | A locked account answers like an unknown one unless the password is right (tested) |
-| A support operator could issue an "owner link" for an owner already using the account and take it over (when email is not configured) | High     | The link is refused once the owner has set a password or signed in (tested)        |
-| The support role could start a workspace on a paid period with no payment, or cancel its subscription, through the workspace routes   | Medium   | Both now also need `subscriptions.manage`; the cancel is version-checked (tested)  |
-| Operator reads of a workspace's payments and of support requests were not audited                                                     | Low      | Both reads are audited (tested)                                                    |
-| Changing a used plan's currency rewrote how past subscriptions and revenue read                                                       | Low      | Refused for plans in use (tested)                                                  |
+| Finding                                                                                                                               | Severity | Fix                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| Staff could record a manual payment under a mobile-money request's payment key, so the confirmed payment was silently dropped         | Medium   | `mm-` keys reserved; a key clash raises a `KEY_CONFLICT` review alert (tested)                          |
+| Every forged callback was stored, so unsigned requests could fill the events table                                                    | Low      | Forged callbacks are logged, not stored (tested)                                                        |
+| Phone numbers sent as plain numbers or as Name/Value pairs were stored in clear                                                       | Low      | Redaction covers both shapes (tested)                                                                   |
+| The lockout answer (423) revealed which emails had operator or workspace accounts                                                     | Low      | A locked account answers like an unknown one unless the password is right (tested)                      |
+| A support operator could issue an "owner link" for an owner already using the account and take it over (when email is not configured) | High     | The link is refused once the owner has set a password or signed in (tested)                             |
+| The support role could start a workspace on a paid period with no payment, or cancel its subscription, through the workspace routes   | Medium   | Both now also need `subscriptions.manage`; the cancel is version-checked (tested)                       |
+| Operator reads of a workspace's payments and of support requests were not audited                                                     | Low      | Both reads are audited (tested)                                                                         |
+| Changing a used plan's currency rewrote how past subscriptions and revenue read                                                       | Low      | Refused for plans in use (tested)                                                                       |
+| Operator management took no written reason, and reads of revenue and of usage across workspaces were not audited                      | Low      | A reason is required and stored; both reads are audited, once per 10 minutes for the same read (tested) |
 
 Known residual risks:
 
@@ -235,9 +240,6 @@ Known residual risks:
 - **Paid periods without a payment.** A billing operator can still start a workspace on a paid
   period without recording a payment (for example, for a contract invoiced elsewhere). It is
   audited, and it counts towards contracted revenue but not collected revenue.
-- **Operator management takes no reason.** Disabling, enabling, unlocking, resetting two-step
-  verification and changing an operator's role are confirmed and audited, but not justified in
-  writing.
 - **Provider callbacks share the global rate limit.** At the proxy, restrict the webhook path to
   the provider's published addresses once a provider is integrated.
 

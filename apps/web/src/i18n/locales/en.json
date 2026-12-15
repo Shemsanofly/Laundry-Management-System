@@ -808,7 +808,10 @@
       "support_message_added": "Replied on a support request",
       "support_ticket_created": "Opened a support request",
       "utility_reading_created": "Recorded a meter reading",
-      "utility_reading_deleted": "Deleted a meter reading"
+      "utility_reading_deleted": "Deleted a meter reading",
+      "platform_analytics_viewed": "Viewed platform totals",
+      "platform_usage_viewed": "Viewed usage per workspace",
+      "platform_revenue_viewed": "Viewed revenue"
     }
   },
   "settings": {

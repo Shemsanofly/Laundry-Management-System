@@ -13,7 +13,7 @@ import { dec, money } from '../../../lib/money.js';
 import { PlatformRouter } from '../../../lib/platform-router.js';
 import { prisma } from '../../../lib/prisma.js';
 import { requestMeta } from '../../../lib/request-meta.js';
-import { monthStart, operatorAudit, sqlTimestamp } from '../common.js';
+import { auditAggregateRead, monthStart, operatorAudit, sqlTimestamp } from '../common.js';
 
 function range(q: { from?: string; to?: string }, now = new Date()) {
   const from = q.from ? new Date(`${q.from}-01T00:00:00.000Z`) : monthStart(now, 11);
@@ -113,7 +113,11 @@ export const platformRevenueRouter = new PlatformRouter('/revenue', 'Revenue')
     description: 'Defaults to the last 12 months. Months are calendar months in UTC.',
     permission: 'revenue.view',
     query: revenueQuerySchema,
-    handler: ({ query }) => revenueReport(query),
+    handler: async ({ req, operator, query }) => {
+      const data = await revenueReport(query);
+      await auditAggregateRead(operator, requestMeta(req), 'platform.revenue.viewed', query);
+      return data;
+    },
   })
   .route({
     method: 'get',

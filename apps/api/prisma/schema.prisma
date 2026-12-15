@@ -570,6 +570,7 @@ model AuditLog {
   @@index([tenantId, entityType, entityId])
   @@index([tenantId, action])
   @@index([actorUserId])
+  @@index([actorPlatformUserId, createdAt])
 }
 
 model Notification {

@@ -4,8 +4,9 @@
  * demote or reset themselves here, and at least one active SUPER_ADMIN always remains.
  */
 import {
+  operatorActionSchema,
+  operatorCreateRequestSchema,
   operatorRoleChangeSchema,
-  platformOperatorCreateSchema,
   type PlatformOperatorRow,
   type PlatformRole,
   type AuditAction,
@@ -72,6 +73,7 @@ async function changeOperator(
   targetId: string,
   meta: RequestMeta,
   action: AuditAction,
+  reason: string,
   change: (tx: Tx, target: PlatformUser) => Promise<Record<string, unknown> | null>,
   removesSuperAdmin: (target: PlatformUser) => boolean = () => false,
 ) {
@@ -84,7 +86,7 @@ async function changeOperator(
     await operatorAudit(tx, operator, meta, action, {
       entityType: 'platform_user',
       entityId: target.id,
-      changes: { email: target.email, ...changes },
+      changes: { email: target.email, ...changes, reason },
     });
     return tx.platformUser.findUniqueOrThrow({ where: { id: target.id } });
   });
@@ -110,7 +112,7 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
     path: '/',
     summary: 'Create an operator (two-step verification is set up at their first sign-in)',
     permission: 'operators.manage',
-    body: platformOperatorCreateSchema,
+    body: operatorCreateRequestSchema,
     status: 201,
     handler: async ({ req, operator, body }) => {
       const passwordHash = await hashPassword(body.password);
@@ -122,7 +124,7 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
           await operatorAudit(tx, operator, requestMeta(req), 'platform.operator.created', {
             entityType: 'platform_user',
             entityId: u.id,
-            changes: { name: u.name, email: u.email, role: u.role },
+            changes: { name: u.name, email: u.email, role: u.role, reason: body.reason },
           });
           return u;
         });
@@ -147,6 +149,7 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
         params.id,
         requestMeta(req),
         'platform.operator.role_changed',
+        body.reason,
         async (tx, target) => {
           if (target.role === body.role) return null;
           await tx.platformUser.update({ where: { id: target.id }, data: { role: body.role } });
@@ -161,12 +164,14 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
     summary: 'Disable an operator (signs them out everywhere)',
     permission: 'operators.manage',
     params: platformIdParams,
-    handler: ({ req, operator, params }) =>
+    body: operatorActionSchema,
+    handler: ({ req, operator, params, body }) =>
       changeOperator(
         operator,
         params.id,
         requestMeta(req),
         'platform.operator.disabled',
+        body.reason,
         async (tx, target) => {
           await tx.platformUser.update({ where: { id: target.id }, data: { isActive: false } });
           await revokeSessions(tx, target.id, 'operator_disabled');
@@ -181,12 +186,14 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
     summary: 'Enable a disabled operator',
     permission: 'operators.manage',
     params: platformIdParams,
-    handler: ({ req, operator, params }) =>
+    body: operatorActionSchema,
+    handler: ({ req, operator, params, body }) =>
       changeOperator(
         operator,
         params.id,
         requestMeta(req),
         'platform.operator.enabled',
+        body.reason,
         async (tx, target) => {
           await tx.platformUser.update({
             where: { id: target.id },
@@ -202,12 +209,14 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
     summary: 'Reset two-step verification (set up again at the next sign-in; signs them out)',
     permission: 'operators.manage',
     params: platformIdParams,
-    handler: ({ req, operator, params }) =>
+    body: operatorActionSchema,
+    handler: ({ req, operator, params, body }) =>
       changeOperator(
         operator,
         params.id,
         requestMeta(req),
         'platform.operator.2fa_reset',
+        body.reason,
         async (tx, target) => {
           await tx.platformUser.update({
             where: { id: target.id },
@@ -228,12 +237,14 @@ export const platformOperatorsRouter = new PlatformRouter('/operators', 'Operato
     summary: 'Unlock an operator locked after failed sign-ins',
     permission: 'operators.manage',
     params: platformIdParams,
-    handler: ({ req, operator, params }) =>
+    body: operatorActionSchema,
+    handler: ({ req, operator, params, body }) =>
       changeOperator(
         operator,
         params.id,
         requestMeta(req),
         'platform.operator.unlocked',
+        body.reason,
         async (tx, target) => {
           await tx.platformUser.update({
             where: { id: target.id },

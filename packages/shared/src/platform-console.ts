@@ -8,6 +8,7 @@ import { moneySchema } from './operations.js';
 import {
   PLATFORM_FLAG_KEYS,
   PLATFORM_ROLES,
+  platformOperatorCreateSchema,
   TENANT_FEATURES,
   planFeaturesSchema,
   type FeatureSet,
@@ -478,7 +479,19 @@ export const platformAuditQuerySchema = z.object({
 
 // ─── Operators ───────────────────────────────────────────────────────────────
 
-export const operatorRoleChangeSchema = z.object({ role: z.enum(PLATFORM_ROLES) });
+// Every change to an operator account carries a written reason, kept in the audit log.
+export const operatorCreateRequestSchema = platformOperatorCreateSchema.extend({
+  reason: operatorReasonSchema,
+});
+export type OperatorCreateRequest = z.input<typeof operatorCreateRequestSchema>;
+
+export const operatorRoleChangeSchema = z.object({
+  role: z.enum(PLATFORM_ROLES),
+  reason: operatorReasonSchema,
+});
+
+/** Disable, enable, unlock or reset two-step verification. */
+export const operatorActionSchema = z.object({ reason: operatorReasonSchema });
 
 export interface PlatformOperatorRow {
   id: string;

@@ -396,15 +396,28 @@ function UsageTab({ tenant }: { tenant: PlatformTenantDetail }) {
 export function AuditChanges({ changes }: { changes: unknown }) {
   const { t } = useTranslation();
   if (changes === null || changes === undefined) return null;
+  // The written reason of a privileged change is what a reviewer reads first: show it in the row.
+  const reason =
+    typeof changes === 'object' && typeof (changes as { reason?: unknown }).reason === 'string'
+      ? (changes as { reason: string }).reason
+      : null;
   return (
-    <details className="text-xs">
-      <summary className="text-muted-foreground cursor-pointer">
-        {t('platform.audit.details')}
-      </summary>
-      <pre className="bg-muted mt-1 max-h-60 max-w-md overflow-auto rounded p-2 text-[11px]">
-        {JSON.stringify(changes, null, 2)}
-      </pre>
-    </details>
+    <div className="grid gap-1 text-xs">
+      {reason && (
+        <p className="max-w-xs">
+          <span className="text-muted-foreground">{t('platform.reason.label')}: </span>
+          {reason}
+        </p>
+      )}
+      <details>
+        <summary className="text-muted-foreground cursor-pointer">
+          {t('platform.audit.details')}
+        </summary>
+        <pre className="bg-muted mt-1 max-h-60 max-w-md overflow-auto rounded p-2 text-[11px]">
+          {JSON.stringify(changes, null, 2)}
+        </pre>
+      </details>
+    </div>
   );
 }
 
