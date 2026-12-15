@@ -1,5 +1,5 @@
 /**
- * The words printed on PDF documents (invoice, credit note, receipt, delivery note), in the languages the app
+ * The words printed on PDF documents (invoice, credit note, statement, receipt, delivery note), in the languages the app
  * offers. A document is rendered in the language of the person who asks for it (their profile
  * language), so a customer who uses the portal in Kiswahili receives a Kiswahili invoice.
  *
@@ -48,6 +48,38 @@ export interface PdfText {
     creditTo: string;
     reason: string;
     totalCredit: string;
+  };
+  statement: {
+    title: string;
+    period: string;
+    dateRange: (from: string, to: string) => string;
+    currency: string;
+    generated: string;
+    account: string;
+    date: string;
+    document: string;
+    details: string;
+    debit: string;
+    credit: string;
+    balance: string;
+    openingBalance: string;
+    closingBalance: string;
+    totalDebits: string;
+    totalCredits: string;
+    noEntries: string;
+    entries: Record<string, string>;
+    against: (invoice: string) => string;
+    due: (date: string) => string;
+    openInvoices: (date: string) => string;
+    noOpenInvoices: string;
+    invoice: string;
+    issued: string;
+    dueDate: string;
+    daysOverdue: string;
+    aging: string;
+    agingBuckets: [string, string, string, string, string];
+    unapplied: string;
+    explanation: string;
   };
   receipt: {
     title: string;
@@ -120,6 +152,46 @@ const en: PdfText = {
     creditTo: 'Credit to',
     reason: 'Reason',
     totalCredit: 'Total credit',
+  },
+  statement: {
+    title: 'STATEMENT',
+    period: 'Period',
+    dateRange: (from, to) => `${from} – ${to}`,
+    currency: 'Currency',
+    generated: 'Generated',
+    account: 'Account',
+    date: 'Date',
+    document: 'Document',
+    details: 'Details',
+    debit: 'Charges',
+    credit: 'Credits',
+    balance: 'Balance',
+    openingBalance: 'Opening balance',
+    closingBalance: 'Closing balance',
+    totalDebits: 'Charges in period',
+    totalCredits: 'Credits in period',
+    noEntries: 'No invoices, credit notes or payments in this period.',
+    entries: {
+      INVOICE: 'Invoice',
+      INVOICE_VOID: 'Invoice voided',
+      CREDIT_NOTE: 'Credit note',
+      CREDIT_NOTE_VOID: 'Credit note voided',
+      PAYMENT: 'Payment',
+      PAYMENT_VOID: 'Payment voided',
+    },
+    against: (invoice) => `Against ${invoice}`,
+    due: (date) => `Due ${date}`,
+    openInvoices: (date) => `Open invoices on ${date}`,
+    noOpenInvoices: 'No open invoices.',
+    invoice: 'Invoice',
+    issued: 'Issued',
+    dueDate: 'Due',
+    daysOverdue: 'Days overdue',
+    aging: 'Aging',
+    agingBuckets: ['Not yet due', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days'],
+    unapplied: 'Unapplied credit',
+    explanation:
+      'Charges increase and credits reduce what you owe. A positive balance is owed to us; a negative balance is credit in your favour.',
   },
   receipt: {
     title: 'RECEIPT',
@@ -204,6 +276,46 @@ const sw: PdfText = {
     creditTo: 'Punguzo kwa',
     reason: 'Sababu',
     totalCredit: 'Jumla ya punguzo',
+  },
+  statement: {
+    title: 'TAARIFA YA AKAUNTI',
+    period: 'Kipindi',
+    dateRange: (from, to) => `${from} – ${to}`,
+    currency: 'Sarafu',
+    generated: 'Imetolewa',
+    account: 'Akaunti',
+    date: 'Tarehe',
+    document: 'Hati',
+    details: 'Maelezo',
+    debit: 'Gharama',
+    credit: 'Punguzo',
+    balance: 'Salio',
+    openingBalance: 'Salio la mwanzo',
+    closingBalance: 'Salio la mwisho',
+    totalDebits: 'Gharama za kipindi',
+    totalCredits: 'Punguzo za kipindi',
+    noEntries: 'Hakuna ankara, hati za punguzo wala malipo katika kipindi hiki.',
+    entries: {
+      INVOICE: 'Ankara',
+      INVOICE_VOID: 'Ankara imebatilishwa',
+      CREDIT_NOTE: 'Hati ya punguzo',
+      CREDIT_NOTE_VOID: 'Hati ya punguzo imebatilishwa',
+      PAYMENT: 'Malipo',
+      PAYMENT_VOID: 'Malipo yamebatilishwa',
+    },
+    against: (invoice) => `Kwa ${invoice}`,
+    due: (date) => `Mwisho ${date}`,
+    openInvoices: (date) => `Ankara zisizolipwa tarehe ${date}`,
+    noOpenInvoices: 'Hakuna ankara zisizolipwa.',
+    invoice: 'Ankara',
+    issued: 'Imetolewa',
+    dueDate: 'Mwisho',
+    daysOverdue: 'Siku zilizopita',
+    aging: 'Umri wa madeni',
+    agingBuckets: ['Bado haijafika', 'Siku 1–30', 'Siku 31–60', 'Siku 61–90', 'Zaidi ya siku 90'],
+    unapplied: 'Salio la ziada',
+    explanation:
+      'Gharama huongeza na punguzo hupunguza kiasi unachodaiwa. Salio chanya ni deni kwetu; salio hasi ni salio lako la ziada.',
   },
   receipt: {
     title: 'RISITI',

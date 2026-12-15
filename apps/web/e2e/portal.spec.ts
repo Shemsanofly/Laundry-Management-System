@@ -72,6 +72,19 @@ test('a customer follows a complaint but never sees the staff internal note', as
   await expect(page.getByText(/ironer belt/)).toHaveCount(0);
 });
 
+test('a customer reads their account statement and downloads it', async ({ page }) => {
+  await signInPortal(page);
+  await portalNav(page).getByRole('link', { name: 'Statement', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Account statement' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Statement summary' })).toContainText(
+    'Closing balance',
+  );
+  await expect(page.getByRole('heading', { name: /^Open invoices on / })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^statement-.+\.pdf$/);
+});
+
 test('portal users are confined to the portal and their own organisation', async ({ page }) => {
   await signInPortal(page);
 
@@ -96,6 +109,15 @@ test('portal users are confined to the portal and their own organisation', async
     customer: { name: string };
   };
   expect(account.customer.name).toBe('Shangani Heritage Hotel');
+
+  // The statement is always the signed-in customer's own; the back-office one is refused.
+  const statement = (await (
+    await page.request.get('/api/v1/portal/statement', { headers })
+  ).json()) as { customer: { name: string } };
+  expect(statement.customer.name).toBe('Shangani Heritage Hotel');
+  expect((await page.request.get('/api/v1/customers/any/statement', { headers })).status()).toBe(
+    403,
+  );
 
   // An id from another customer is not found, not forbidden (no existence leak).
   const foreign = await page.request.get('/api/v1/portal/orders/does-not-belong-here', { headers });

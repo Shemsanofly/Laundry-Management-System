@@ -15,7 +15,7 @@ import {
   positiveMoneySchema,
   voidSchema,
 } from '@linenflow/shared';
-import type { Response } from 'express';
+import { sendPdf } from '../../lib/pdf-response.js';
 import { z } from 'zod';
 import { ApiRouter } from '../../lib/api-router.js';
 import { auditByUser } from '../../lib/audit.js';
@@ -26,13 +26,6 @@ import { idParams } from '../auth/auth.schemas.js';
 import { creditNotePdf, invoicePdf, receiptPdf } from '../documents/documents.service.js';
 import * as creditNotes from './credit-notes.service.js';
 import * as finance from './finance.service.js';
-
-function sendPdf(res: Response, { filename, buffer }: { filename: string; buffer: Buffer }) {
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(buffer);
-}
 
 const invoiceFilters = z.object({
   search: searchQuery,

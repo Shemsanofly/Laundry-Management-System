@@ -19,6 +19,7 @@ import {
   RUN_STATUSES,
   STOP_STATUSES,
   STOP_TYPES,
+  currencySchema,
 } from './operations.js';
 
 import { orderBagDto, stopPhotoDto } from './scanning.js';
@@ -590,3 +591,98 @@ export const lossReportDto = z.object({
   ),
 });
 export type LossReportDto = z.infer<typeof lossReportDto>;
+
+// ── Customer account statements ─────────────────────────────────────────────
+
+/**
+ * What moved a customer's account. Voids appear as their own entries on the day they happened, so
+ * a statement printed earlier stays true: nothing on it is rewritten later.
+ */
+export const STATEMENT_ENTRY_TYPES = [
+  'INVOICE',
+  'INVOICE_VOID',
+  'CREDIT_NOTE',
+  'CREDIT_NOTE_VOID',
+  'PAYMENT',
+  'PAYMENT_VOID',
+] as const;
+export type StatementEntryType = (typeof STATEMENT_ENTRY_TYPES)[number];
+
+/** The longest period one statement may cover. */
+export const STATEMENT_MAX_DAYS = 1830;
+
+export const statementQuerySchema = z
+  .object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    currency: currencySchema.optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    path: ['to'],
+    message: 'The end date must be on or after the start date',
+  });
+
+export const statementEntryDto = z.object({
+  date: z.string(),
+  type: z.enum(STATEMENT_ENTRY_TYPES),
+  /** The invoice, credit note or payment the entry belongs to. */
+  documentId: z.string(),
+  number: z.string(),
+  /** Invoice the credit note is against. */
+  relatedNumber: z.string().nullable(),
+  dueDate: z.string().nullable(),
+  method: z.string().nullable(),
+  reference: z.string().nullable(),
+  debit: z.string(),
+  credit: z.string(),
+  /** Running balance after this entry: positive means the customer owes. */
+  balance: z.string(),
+});
+export type StatementEntryDto = z.infer<typeof statementEntryDto>;
+
+export const statementAgingDto = z.object({
+  current: z.string(),
+  days1to30: z.string(),
+  days31to60: z.string(),
+  days61to90: z.string(),
+  over90: z.string(),
+});
+
+export const customerStatementDto = z.object({
+  customer: z.object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    billingAddress: z.string().nullable(),
+    city: z.string().nullable(),
+    tin: z.string().nullable(),
+    vrn: z.string().nullable(),
+  }),
+  currency: z.string(),
+  /** Currencies the customer has issued invoices or payments in. */
+  currencies: z.array(z.string()),
+  from: z.string(),
+  to: z.string(),
+  generatedAt: z.string(),
+  openingBalance: z.string(),
+  totalDebits: z.string(),
+  totalCredits: z.string(),
+  closingBalance: z.string(),
+  entries: z.array(statementEntryDto),
+  /** Open invoices and aging today (the `asOf` date), whatever the statement period. */
+  asOf: z.string(),
+  openInvoices: z.array(
+    z.object({
+      id: z.string(),
+      invoiceNumber: z.string(),
+      issueDate: z.string(),
+      dueDate: z.string().nullable(),
+      total: z.string(),
+      balance: z.string(),
+      daysOverdue: z.number().int(),
+    }),
+  ),
+  aging: statementAgingDto,
+  unapplied: z.string(),
+});
+export type CustomerStatementDto = z.infer<typeof customerStatementDto>;

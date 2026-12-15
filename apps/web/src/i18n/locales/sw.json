@@ -1186,7 +1186,8 @@
       "pricing": "Bei",
       "orders": "Oda",
       "invoices": "Ankara",
-      "portal": "Ufikiaji wa lango"
+      "portal": "Ufikiaji wa lango",
+      "statement": "Taarifa ya akaunti"
     },
     "locations": {
       "description": "Maeneo ambapo nguo zinakusanywa na kusambazwa.",
@@ -4188,7 +4189,10 @@
     "credit_notes_reduce_this_invoice_void_those_credit_notes_fir_1jcve1v": "Hati za punguzo zinapunguza ankara hii. Batilisha hati hizo kwanza.",
     "each_line_must_come_to_more_than_0": "Kila mstari lazima uwe zaidi ya 0",
     "the_credit_note_comes_to_total_with_vat_only_owed_is_still_o_1atvq4e": "Hati ya punguzo ni {{total}} pamoja na VAT; kinachodaiwa bado kwenye {{invoiceNumber}} ni {{owed}} tu",
-    "this_credit_note_is_already_void": "Hati hii ya punguzo tayari imebatilishwa"
+    "this_credit_note_is_already_void": "Hati hii ya punguzo tayari imebatilishwa",
+    "a_statement_can_cover_at_most_five_years_choose_a_later_star_1c809kj": "Taarifa inaweza kuhusu hadi miaka mitano; chagua tarehe ya kuanzia iliyo karibu zaidi",
+    "a_statement_cannot_end_after_today": "Taarifa haiwezi kuishia baada ya leo",
+    "a_statement_covers_every_branch_ask_a_user_with_access_to_al_1pu6kw": "Taarifa inahusu matawi yote; muombe mtumiaji mwenye ruhusa ya matawi yote"
   },
   "validation": {
     "zod": {
@@ -4529,7 +4533,8 @@
       "issues": "Matatizo ya nguo",
       "invoices": "Ankara",
       "agreements": "Mikataba",
-      "reports": "Ripoti"
+      "reports": "Ripoti",
+      "statement": "Taarifa ya akaunti"
     },
     "common": {
       "anyStatus": "Hali yoyote",
@@ -4775,6 +4780,10 @@
       "date": "Tarehe",
       "reason": "Sababu",
       "amount": "Kiasi"
+    },
+    "statement": {
+      "title": "Taarifa ya akaunti",
+      "description": "Ankara, hati za punguzo na malipo kwenye akaunti yako kwa kipindi chochote, pamoja na salio linaloendelea."
     }
   },
   "billing": {
@@ -5740,5 +5749,47 @@
       "reason": "Sababu",
       "unit": "Kipimo"
     }
+  },
+  "statements": {
+    "from": "Kuanzia",
+    "to": "Hadi",
+    "currency": "Sarafu",
+    "downloadPdf": "Pakua PDF",
+    "summary": "Muhtasari wa taarifa",
+    "openingBalance": "Salio la mwanzo",
+    "totalDebits": "Gharama za kipindi",
+    "totalCredits": "Punguzo za kipindi",
+    "closingBalance": "Salio la mwisho",
+    "entriesTitle": "Shughuli za akaunti",
+    "period": "{{from}} – {{to}}, kwa {{currency}}",
+    "noEntries": "Hakuna shughuli katika kipindi hiki",
+    "noEntriesDescription": "Hakuna ankara, hati za punguzo wala malipo katika kipindi hiki. Salio linabaki {{balance}}.",
+    "date": "Tarehe",
+    "document": "Hati",
+    "details": "Maelezo",
+    "debit": "Gharama",
+    "credit": "Punguzo",
+    "balance": "Salio",
+    "against": "Kwa {{number}}",
+    "due": "Mwisho {{date}}",
+    "entry": {
+      "INVOICE": "Ankara",
+      "INVOICE_VOID": "Ankara imebatilishwa",
+      "CREDIT_NOTE": "Hati ya punguzo",
+      "CREDIT_NOTE_VOID": "Hati ya punguzo imebatilishwa",
+      "PAYMENT": "Malipo",
+      "PAYMENT_VOID": "Malipo yamebatilishwa"
+    },
+    "openInvoices": "Ankara zisizolipwa tarehe {{date}}",
+    "openInvoicesHint": "Kisichokuwa kimelipwa leo, bila kujali kipindi cha taarifa.",
+    "noOpenInvoices": "Hakuna ankara zisizolipwa.",
+    "invoice": "Ankara",
+    "issued": "Imetolewa",
+    "dueDate": "Mwisho",
+    "daysOverdue": "Siku zilizopita",
+    "unapplied": "Salio la ziada la {{amount}} bado halijatumika kwenye ankara.",
+    "explanation": "Gharama huongeza na punguzo hupunguza salio. Salio chanya ni deni la mteja; salio hasi ni salio la ziada la mteja. Hati iliyobatilishwa hubaki kwenye taarifa na hupata ingizo la kuirudisha siku ilipobatilishwa.",
+    "allBranchesTitle": "Taarifa inahusu matawi yote",
+    "allBranchesDescription": "Malipo ni ya mteja, si ya tawi, kwa hiyo taarifa huonyesha akaunti yote. Muombe mtumiaji mwenye ruhusa ya matawi yote."
   }
 }

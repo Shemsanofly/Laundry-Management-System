@@ -4,7 +4,7 @@ import { drawSignature, mainNav, signInAndWait, ZANZIBAR } from './helpers';
 /**
  * Phase 2 exit criterion: the whole order-to-cash flow through the real UI and API.
  * An order is dropped off, processed, delivered on a run recorded by the driver, invoiced and
- * issued, partly credited with a credit note, and paid in full. Uses "Paje Spice Spa" from the demo operations seed.
+ * issued, partly credited with a credit note, paid in full, and shown on the customer's statement. Uses "Paje Spice Spa" from the demo operations seed.
  */
 
 const CUSTOMER = 'Paje Spice Spa';
@@ -145,4 +145,26 @@ test('order to cash: drop-off, processing, delivery run, invoice, credit note an
   await expect(page.getByText(/Payment RCT-\d{4}-\d{6} recorded/)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Paid');
   await expect(page.getByText('No payments applied yet.')).toHaveCount(0);
+  const invoiceNumber = /INV-\d{4}-\d{6}/.exec(
+    (await page.getByRole('heading', { level: 1 }).textContent()) ?? '',
+  )![0];
+  const creditNoteNumber = (await page.getByRole('link', { name: /^CN-/ }).textContent())!.trim();
+
+  // 8. The customer's account statement lists the invoice, the credit note and the payment, each
+  // linking back to its document, and the PDF downloads.
+  await mainNav(page).getByRole('link', { name: 'Customers', exact: true }).click();
+  await page.getByRole('row', { name: new RegExp(CUSTOMER) }).click();
+  await page.getByRole('tab', { name: 'Statement' }).click();
+  await expect(page.getByRole('heading', { name: 'Account activity' })).toBeVisible();
+  for (const number of [invoiceNumber, creditNoteNumber]) {
+    await expect(page.getByRole('link', { name: number, exact: true }).first()).toBeVisible();
+  }
+  await expect(
+    page.getByRole('row', { name: /Payment.*RCT-\d{4}-\d{6}.*Bank transfer/ }).first(),
+  ).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^statement-.+-TZS-\d{4}-\d{2}-\d{2}\.pdf$/);
+  await page.getByRole('link', { name: creditNoteNumber, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(creditNoteNumber);
 });

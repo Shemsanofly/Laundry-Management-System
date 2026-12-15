@@ -1186,7 +1186,8 @@
       "pricing": "Pricing",
       "orders": "Orders",
       "invoices": "Invoices",
-      "portal": "Portal access"
+      "portal": "Portal access",
+      "statement": "Statement"
     },
     "locations": {
       "description": "Sites where linen is collected and delivered.",
@@ -4188,7 +4189,10 @@
     "credit_notes_reduce_this_invoice_void_those_credit_notes_fir_1jcve1v": "Credit notes reduce this invoice. Void those credit notes first.",
     "each_line_must_come_to_more_than_0": "Each line must come to more than 0",
     "the_credit_note_comes_to_total_with_vat_only_owed_is_still_o_1atvq4e": "The credit note comes to {{total}} with VAT; only {{owed}} is still owed on {{invoiceNumber}}",
-    "this_credit_note_is_already_void": "This credit note is already void"
+    "this_credit_note_is_already_void": "This credit note is already void",
+    "a_statement_can_cover_at_most_five_years_choose_a_later_star_1c809kj": "A statement can cover at most five years; choose a later start date",
+    "a_statement_cannot_end_after_today": "A statement cannot end after today",
+    "a_statement_covers_every_branch_ask_a_user_with_access_to_al_1pu6kw": "A statement covers every branch; ask a user with access to all branches"
   },
   "validation": {
     "zod": {
@@ -4529,7 +4533,8 @@
       "issues": "Linen issues",
       "invoices": "Invoices",
       "agreements": "Agreements",
-      "reports": "Reports"
+      "reports": "Reports",
+      "statement": "Statement"
     },
     "common": {
       "anyStatus": "Any status",
@@ -4775,6 +4780,10 @@
       "date": "Date",
       "reason": "Reason",
       "amount": "Amount"
+    },
+    "statement": {
+      "title": "Account statement",
+      "description": "Invoices, credit notes and payments on your account for any period, with the running balance."
     }
   },
   "billing": {
@@ -5740,5 +5749,47 @@
       "reason": "Reason",
       "unit": "Unit"
     }
+  },
+  "statements": {
+    "from": "From",
+    "to": "To",
+    "currency": "Currency",
+    "downloadPdf": "Download PDF",
+    "summary": "Statement summary",
+    "openingBalance": "Opening balance",
+    "totalDebits": "Charges in period",
+    "totalCredits": "Credits in period",
+    "closingBalance": "Closing balance",
+    "entriesTitle": "Account activity",
+    "period": "{{from}} – {{to}}, in {{currency}}",
+    "noEntries": "No activity in this period",
+    "noEntriesDescription": "No invoices, credit notes or payments are dated in this period. The balance stays at {{balance}}.",
+    "date": "Date",
+    "document": "Document",
+    "details": "Details",
+    "debit": "Charges",
+    "credit": "Credits",
+    "balance": "Balance",
+    "against": "Against {{number}}",
+    "due": "Due {{date}}",
+    "entry": {
+      "INVOICE": "Invoice",
+      "INVOICE_VOID": "Invoice voided",
+      "CREDIT_NOTE": "Credit note",
+      "CREDIT_NOTE_VOID": "Credit note voided",
+      "PAYMENT": "Payment",
+      "PAYMENT_VOID": "Payment voided"
+    },
+    "openInvoices": "Open invoices on {{date}}",
+    "openInvoicesHint": "What is unpaid today, whatever period the statement covers.",
+    "noOpenInvoices": "No open invoices.",
+    "invoice": "Invoice",
+    "issued": "Issued",
+    "dueDate": "Due",
+    "daysOverdue": "Days overdue",
+    "unapplied": "Unapplied credit of {{amount}} is not yet applied to an invoice.",
+    "explanation": "Charges increase and credits reduce the balance. A positive balance is owed by the customer; a negative balance is credit in the customer's favour. A voided document keeps its entry and gets a reversing one on the day it was voided.",
+    "allBranchesTitle": "Statements cover every branch",
+    "allBranchesDescription": "Payments belong to the customer, not to a branch, so a statement shows the whole account. Ask a user with access to all branches."
   }
 }

@@ -226,6 +226,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
         await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
         found.push(...(await scan(page, `${list} detail`)));
+        if (list === '/customers') {
+          await page.getByRole('tab', { name: 'Statement' }).click();
+          await expect(page.getByRole('heading', { name: 'Account activity' })).toBeVisible();
+          found.push(...(await scan(page, 'customer statement')));
+        }
       }
       // The credit note dialog, on the seeded part-paid invoice.
       await open(page, '/invoices?status=PARTIALLY_PAID');
@@ -251,6 +256,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '/portal/requests',
         '/portal/deliveries',
         '/portal/invoices',
+        '/portal/statement',
         '/portal/issues',
         '/portal/complaints',
         '/portal/agreements',

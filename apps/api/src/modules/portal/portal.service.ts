@@ -604,18 +604,23 @@ export async function assertOwnInvoice(auth: AuthContext, id: string) {
 
 export async function getBalance(auth: AuthContext): Promise<PortalBalanceDto> {
   const customerId = cid(auth);
-  const [customer, open, payments, allocations, tz] = await Promise.all([
-    auth.db.customer.findFirst({ where: { id: customerId }, select: { currency: true } }),
+  const customer = await auth.db.customer.findFirst({
+    where: { id: customerId },
+    select: { currency: true },
+  });
+  // Figures in the customer's own currency; other currencies show on the statement.
+  const currency = customer?.currency ?? 'TZS';
+  const [open, payments, allocations, tz] = await Promise.all([
     auth.db.invoice.findMany({
-      where: { customerId, status: { in: [...OPEN_INVOICE] } },
+      where: { customerId, currency, status: { in: [...OPEN_INVOICE] } },
       select: { total: true, amountPaid: true, amountCredited: true, dueDate: true },
     }),
     auth.db.payment.aggregate({
-      where: { customerId, status: 'RECORDED' },
+      where: { customerId, currency, status: 'RECORDED' },
       _sum: { amount: true },
     }),
     auth.db.paymentAllocation.aggregate({
-      where: { payment: { customerId, status: 'RECORDED' } },
+      where: { payment: { customerId, currency, status: 'RECORDED' } },
       _sum: { amount: true },
     }),
     timeZoneOf(auth),
@@ -651,7 +656,7 @@ export async function getBalance(auth: AuthContext): Promise<PortalBalanceDto> {
     ...buckets.over90,
   ]);
   return {
-    currency: customer?.currency ?? 'TZS',
+    currency,
     outstanding: money(outstanding),
     overdue: money(overdue),
     unapplied: money(dec(payments._sum.amount).minus(dec(allocations._sum.amount))),

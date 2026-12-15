@@ -18,6 +18,7 @@ export const opsKeys = {
   priceList: (id: string) => ['price-lists', id] as const,
   customers: ['customers'] as const,
   customer: (id: string) => ['customers', id] as const,
+  customerStatement: (id: string) => ['customers', id, 'statement'] as const,
   contracts: ['contracts'] as const,
   orders: ['orders'] as const,
   order: (id: string) => ['orders', id] as const,

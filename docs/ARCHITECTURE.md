@@ -695,7 +695,21 @@ erDiagram
   customer portal lists them. Issuing and voiding need `invoices.approve`; viewing and the CSV
   export need `invoices.view` and `invoices.export`. Refunds and credit carried to later invoices
   are not supported.
-- PDFs (invoice, receipt, delivery note, credit note) are generated server-side with pdfkit and state that they
+- **Customer account statements** are computed from the documents, not stored. For one customer,
+  currency and period (default: the last three calendar months to today; at most five years;
+  never past today) a statement gives the opening balance, every entry dated in the period with a
+  running balance, and the closing balance. Invoices and credit notes are dated by their issue
+  date, payments by the day received, and voids by the day they happened (workspace timezone). A
+  voided document keeps its original entry and gains a reversing one, so a statement for an
+  earlier period never changes after the fact (tested). Balance = invoices − credit notes −
+  payments; for a period ending today it equals the open invoices less unapplied credit. Today's
+  open invoices and aging are shown alongside, as of today. Staff need `invoices.view` and
+  `payments.view` and access to every branch (payments are not per branch, so a branch-limited
+  user gets 403 `STATEMENT_NEEDS_ALL_BRANCHES`); portal users get only their own account
+  (`portal_billing.view`). Both can download the PDF, printed in the reader's language. Balances
+  on the customer page, the customer list and the portal are in the customer's own currency;
+  other currencies appear on the statement.
+- PDFs (invoice, receipt, delivery note, credit note, statement) are generated server-side with pdfkit and state that they
   are not fiscal (EFD) receipts.
 
 ### 5.5 Production, inventory, people and costing _(Phase 3 — implemented)_

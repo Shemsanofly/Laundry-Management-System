@@ -21,8 +21,10 @@ import {
   portalOrderSummaryDto,
   portalOverviewDto,
   portalPaymentDto,
+  customerStatementDto,
+  statementQuerySchema,
 } from '@linenflow/shared';
-import type { Response } from 'express';
+import { sendPdf } from '../../lib/pdf-response.js';
 import { z } from 'zod';
 import { fileStorage } from '../../integrations/storage/storage.js';
 import { ApiRouter } from '../../lib/api-router.js';
@@ -34,7 +36,13 @@ import type { AuthContext } from '../../middleware/authenticate.js';
 import { idParams } from '../auth/auth.schemas.js';
 import * as requests from '../collection-requests/requests.service.js';
 import * as complaints from '../complaints/complaints.service.js';
-import { creditNotePdf, deliveryNotePdf, invoicePdf } from '../documents/documents.service.js';
+import {
+  creditNotePdf,
+  deliveryNotePdf,
+  invoicePdf,
+  statementPdf,
+} from '../documents/documents.service.js';
+import { portalStatement } from '../finance/statements.service.js';
 import * as portal from './portal.service.js';
 import { monthlyReportPdf } from './report-pdf.js';
 
@@ -42,13 +50,6 @@ import { monthlyReportPdf } from './report-pdf.js';
  * The B2B customer portal. Only customer-portal accounts may call these routes
  * (`audience: 'CUSTOMER'`), and every handler is scoped to the account's own organisation.
  */
-
-function sendPdf(res: Response, file: { filename: string; buffer: Buffer }) {
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(file.buffer);
-}
 
 async function userLocale(auth: AuthContext): Promise<'en' | 'sw'> {
   const user = await auth.db.user.findFirst({
@@ -333,6 +334,28 @@ export const portalRouter = new ApiRouter('/portal', 'Customer portal')
       await portal.assertOwnCreditNote(auth, params.id);
       sendPdf(res, await creditNotePdf(auth, params.id));
     },
+  })
+  .route({
+    method: 'get',
+    path: '/statement',
+    summary: 'Account statement for a period and currency',
+    description:
+      'Opening balance, invoices, credit notes and payments in the period (voids as reversing entries), closing balance, and today’s open invoices with aging. Defaults: the last three calendar months to today, in the customer’s currency.',
+    audience: 'CUSTOMER',
+    permission: 'portal_billing.view',
+    query: statementQuerySchema,
+    response: customerStatementDto,
+    handler: ({ auth, query }) => portalStatement(auth, query),
+  })
+  .route({
+    method: 'get',
+    path: '/statement.pdf',
+    summary: 'Download the account statement (PDF, in the user’s language)',
+    audience: 'CUSTOMER',
+    permission: 'portal_billing.view',
+    query: statementQuerySchema,
+    handler: async ({ res, auth, query }) =>
+      sendPdf(res, await statementPdf(auth, await portalStatement(auth, query))),
   })
   .route({
     method: 'get',

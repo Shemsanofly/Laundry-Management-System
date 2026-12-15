@@ -12,10 +12,12 @@ import {
   customerDto,
   customerInputSchema,
   customerSummaryDto,
+  customerStatementDto,
   customerUpdateSchema,
   locationDto,
   locationInputSchema,
   locationUpdateSchema,
+  statementQuerySchema,
 } from '@linenflow/shared';
 import { z } from 'zod';
 import { ApiRouter } from '../../lib/api-router.js';
@@ -24,6 +26,9 @@ import { auditByUser } from '../../lib/audit.js';
 import { paginatedSchema, paginationQuery, searchQuery, sortOrder } from '../../lib/pagination.js';
 import { requestMeta } from '../../lib/request-meta.js';
 import { idParams } from '../auth/auth.schemas.js';
+import { sendPdf } from '../../lib/pdf-response.js';
+import { statementPdf } from '../documents/documents.service.js';
+import { staffStatement } from '../finance/statements.service.js';
 import * as customers from './customers.service.js';
 
 const childParams = z.object({ id: z.string().min(1).max(40), childId: z.string().min(1).max(40) });
@@ -106,6 +111,28 @@ export const customersRouter = new ApiRouter('/customers', 'Customers')
     params: idParams,
     response: customerDto,
     handler: ({ auth, params }) => customers.getCustomer(auth, params.id),
+  })
+  .route({
+    method: 'get',
+    path: '/:id/statement',
+    summary: 'Account statement for a period and currency',
+    description:
+      'Opening balance, every invoice, credit note and payment dated in the period (voids as reversing entries on the day they happened), closing balance, and today’s open invoices with aging. Defaults: the last three calendar months to today, in the customer’s currency. Users limited to some branches get 403 STATEMENT_NEEDS_ALL_BRANCHES.',
+    permission: ['invoices.view', 'payments.view'],
+    params: idParams,
+    query: statementQuerySchema,
+    response: customerStatementDto,
+    handler: ({ auth, params, query }) => staffStatement(auth, params.id, query),
+  })
+  .route({
+    method: 'get',
+    path: '/:id/statement.pdf',
+    summary: 'Account statement (PDF, in the user’s language)',
+    permission: ['invoices.view', 'payments.view'],
+    params: idParams,
+    query: statementQuerySchema,
+    handler: async ({ res, auth, params, query }) =>
+      sendPdf(res, await statementPdf(auth, await staffStatement(auth, params.id, query))),
   })
   .route({
     method: 'patch',

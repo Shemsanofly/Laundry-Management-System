@@ -1,3 +1,4 @@
+import type { CustomerStatementDto } from '@linenflow/shared';
 import PDFDocument from 'pdfkit';
 import { notFound } from '../../lib/errors.js';
 import { dec } from '../../lib/money.js';
@@ -9,7 +10,7 @@ import { stopSignatureImage } from '../scanning/labels.service.js';
 import { pdfLocale, pdfText, type PdfText } from './pdf-text.js';
 
 /**
- * PDF documents (invoice, credit note, receipt, delivery note) rendered with the built-in Helvetica fonts.
+ * PDF documents (invoice, credit note, statement, receipt, delivery note) rendered with the built-in Helvetica fonts.
  * These are commercial documents only: LinenFlow is not an EFD and the documents say so.
  * Labels are printed in the requesting user's language (see pdf-text.ts).
  */
@@ -110,6 +111,10 @@ function footer(doc: Doc, text: PdfText) {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
+    // The footer sits inside the bottom margin; without lifting the margin pdfkit would move the
+    // text onto a new, otherwise blank page.
+    const bottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
     const y = doc.page.height - MARGIN + 14;
     doc
       .font('Helvetica')
@@ -124,6 +129,7 @@ function footer(doc: Doc, text: PdfText) {
         align: 'right',
         lineBreak: false,
       });
+    doc.page.margins.bottom = bottom;
   }
 }
 
@@ -383,6 +389,114 @@ export async function creditNotePdf(auth: AuthContext, id: string) {
     if (cn.status === 'VOID' && cn.voidReason) block(doc, T.invoice.voided, [' ', cn.voidReason]);
   });
   return { filename: `${safeName(cn.creditNoteNumber)}.pdf`, buffer };
+}
+
+export async function statementPdf(auth: AuthContext, st: CustomerStatementDto) {
+  const lh = await letterhead(auth);
+  const T = lh.text;
+  const S = T.statement;
+  const m = (v: string) => formatMoney(v, st.currency);
+  const d = (v: string | null) => formatDate(v, lh);
+  const buffer = await render(lh, (doc) => {
+    header(doc, lh, S.title, [
+      [S.period, S.dateRange(d(st.from), d(st.to))],
+      [S.currency, st.currency],
+      [S.generated, d(st.generatedAt)],
+    ]);
+    block(doc, S.account, [
+      st.customer.name,
+      [st.customer.billingAddress, st.customer.city].filter(Boolean).join(', ') || null,
+      st.customer.tin ? `TIN ${st.customer.tin}` : null,
+      st.customer.vrn ? `VRN ${st.customer.vrn}` : null,
+      T.customerCode(st.customer.code),
+    ]);
+    totals(doc, [
+      [S.openingBalance, m(st.openingBalance)],
+      [S.totalDebits, m(st.totalDebits)],
+      [S.totalCredits, m(st.totalCredits)],
+      [S.closingBalance, m(st.closingBalance), true],
+    ]);
+    const details = (e: CustomerStatementDto['entries'][number]) =>
+      [
+        S.entries[e.type] ?? e.type,
+        e.relatedNumber ? S.against(e.relatedNumber) : null,
+        e.dueDate && e.type === 'INVOICE' ? S.due(d(e.dueDate)) : null,
+        e.method ? (T.receipt.methods[e.method] ?? e.method) : null,
+        e.reference,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    table(
+      doc,
+      [
+        { label: S.date, width: 0.12 },
+        { label: S.document, width: 0.17 },
+        { label: S.details, width: 0.29 },
+        { label: S.debit, width: 0.14, align: 'right' },
+        { label: S.credit, width: 0.14, align: 'right' },
+        { label: S.balance, width: 0.14, align: 'right' },
+      ],
+      [
+        [d(st.from), '', S.openingBalance, '', '', m(st.openingBalance)],
+        ...st.entries.map((e) => [
+          d(e.date),
+          e.number,
+          details(e),
+          dec(e.debit).isZero() ? '' : m(e.debit),
+          dec(e.credit).isZero() ? '' : m(e.credit),
+          m(e.balance),
+        ]),
+        [d(st.to), '', S.closingBalance, '', '', m(st.closingBalance)],
+      ],
+    );
+    if (!st.entries.length) block(doc, ' ', [' ', S.noEntries]);
+
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(10)
+      .fillColor(INK)
+      .text(S.openInvoices(d(st.asOf)), MARGIN, doc.y);
+    doc.moveDown(0.5);
+    if (st.openInvoices.length) {
+      table(
+        doc,
+        [
+          { label: S.invoice, width: 0.2 },
+          { label: S.issued, width: 0.15 },
+          { label: S.dueDate, width: 0.15 },
+          { label: S.daysOverdue, width: 0.14, align: 'right' },
+          { label: T.invoice.total, width: 0.18, align: 'right' },
+          { label: S.balance, width: 0.18, align: 'right' },
+        ],
+        st.openInvoices.map((i) => [
+          i.invoiceNumber,
+          d(i.issueDate),
+          d(i.dueDate),
+          i.daysOverdue > 0 ? String(i.daysOverdue) : '—',
+          m(i.total),
+          m(i.balance),
+        ]),
+      );
+    } else {
+      block(doc, ' ', [' ', S.noOpenInvoices]);
+    }
+    const a = st.aging;
+    table(
+      doc,
+      S.agingBuckets.map((label) => ({ label, width: 0.2, align: 'right' as const })),
+      [[m(a.current), m(a.days1to30), m(a.days31to60), m(a.days61to90), m(a.over90)]],
+    );
+    if (dec(st.unapplied).greaterThan(0)) totals(doc, [[S.unapplied, m(st.unapplied)]]);
+    doc
+      .font('Helvetica')
+      .fontSize(8.5)
+      .fillColor(MUTED)
+      .text(S.explanation, MARGIN, doc.y, {
+        width: doc.page.width - MARGIN * 2,
+      });
+  });
+  const name = `statement-${safeName(st.customer.code)}-${st.currency}-${st.to}.pdf`;
+  return { filename: name, buffer };
 }
 
 export async function receiptPdf(auth: AuthContext, id: string) {

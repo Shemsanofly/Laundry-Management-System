@@ -224,6 +224,8 @@ export async function monthlyReportPdf(
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
+      // Lift the bottom margin so the footer does not spill onto a new page.
+      doc.page.margins.bottom = 0;
       const yy = doc.page.height - MARGIN + 14;
       doc
         .font('Helvetica')

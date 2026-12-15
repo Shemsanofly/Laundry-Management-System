@@ -18,6 +18,7 @@ export const portalKeys = {
   payments: ['portal', 'payments'] as const,
   // Under 'invoices', so refreshing invoices refreshes credit notes too.
   creditNotes: ['portal', 'invoices', 'credit-notes'] as const,
+  statement: ['portal', 'invoices', 'statement'] as const,
   report: (month: string) => ['portal', 'report', month] as const,
 };
 

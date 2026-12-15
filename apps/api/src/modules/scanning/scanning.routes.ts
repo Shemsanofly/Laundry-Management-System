@@ -7,7 +7,7 @@ import {
   scanResolveDto,
   scanResolveQuery,
 } from '@linenflow/shared';
-import type { Response } from 'express';
+import { sendPdf } from '../../lib/pdf-response.js';
 import { z } from 'zod';
 import { ApiRouter } from '../../lib/api-router.js';
 import { idempotent } from '../../lib/idempotency.js';
@@ -15,13 +15,6 @@ import { requestMeta } from '../../lib/request-meta.js';
 import { idParams } from '../auth/auth.schemas.js';
 import { batchLabelPdf, collectionReceiptPdf, orderLabelsPdf } from './labels.service.js';
 import * as scanning from './scanning.service.js';
-
-function sendPdf(res: Response, file: { filename: string; buffer: Buffer }) {
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(file.buffer);
-}
 
 const bagParams = z.object({ id: z.string().min(1).max(40), bagId: z.string().min(1).max(40) });
 

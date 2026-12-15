@@ -83,20 +83,26 @@ function summary(c: Customer, openOrders: number, outstanding: Prisma.Decimal) {
   };
 }
 
-/** Outstanding, overdue and unapplied amounts for one customer. */
+/** Outstanding, overdue and unapplied amounts for one customer, in the customer's currency. */
 export async function customerBalance(db: TenantDb | TenantTx, customer: Customer) {
   const today = parseDateOnly(formatDateOnly(new Date()));
   const [open, payments, allocations] = await Promise.all([
     db.invoice.findMany({
-      where: { customerId: customer.id, status: { in: [...OPEN_INVOICE] } },
+      where: {
+        customerId: customer.id,
+        currency: customer.currency,
+        status: { in: [...OPEN_INVOICE] },
+      },
       select: { total: true, amountPaid: true, amountCredited: true, dueDate: true },
     }),
     db.payment.aggregate({
-      where: { customerId: customer.id, status: 'RECORDED' },
+      where: { customerId: customer.id, currency: customer.currency, status: 'RECORDED' },
       _sum: { amount: true },
     }),
     db.paymentAllocation.aggregate({
-      where: { payment: { customerId: customer.id, status: 'RECORDED' } },
+      where: {
+        payment: { customerId: customer.id, currency: customer.currency, status: 'RECORDED' },
+      },
       _sum: { amount: true },
     }),
   ]);
@@ -163,17 +169,21 @@ export async function listCustomers(auth: AuthContext, q: CustomerListQuery) {
       _count: { _all: true },
     }),
     auth.db.invoice.groupBy({
-      by: ['customerId'],
+      by: ['customerId', 'currency'],
       where: { customerId: { in: ids }, status: { in: [...OPEN_INVOICE] } },
       _sum: { total: true, amountPaid: true, amountCredited: true },
     }),
   ]);
   const openBy = new Map(orders.map((o) => [o.customerId, o._count._all]));
+  // What is owed in the customer's own currency; other currencies show on the statement.
+  const currencyOf = new Map(rows.map((r) => [r.id, r.currency]));
   const owedBy = new Map(
-    invoices.map((i) => [
-      i.customerId,
-      dec(i._sum.total).minus(dec(i._sum.amountPaid)).minus(dec(i._sum.amountCredited)),
-    ]),
+    invoices
+      .filter((i) => i.currency === currencyOf.get(i.customerId))
+      .map((i) => [
+        i.customerId,
+        dec(i._sum.total).minus(dec(i._sum.amountPaid)).minus(dec(i._sum.amountCredited)),
+      ]),
   );
   return paginated(
     rows.map((c) => summary(c, openBy.get(c.id) ?? 0, owedBy.get(c.id) ?? ZERO)),

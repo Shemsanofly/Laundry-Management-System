@@ -29,6 +29,8 @@ function pdf(res: { status: number; headers: Record<string, string>; body: Buffe
   expect(res.status).toBe(200);
   expect(res.headers['content-type']).toContain('application/pdf');
   expect(res.body.subarray(0, 5).toString()).toBe('%PDF-');
+  // Short documents fit on one page (the footer once pushed out two blank extra pages).
+  expect(res.body.toString('latin1').match(/\/Type \/Page\b(?!s)/g)).toHaveLength(1);
 }
 
 const binary = (r: request.Test) =>

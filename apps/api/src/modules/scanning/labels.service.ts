@@ -390,6 +390,8 @@ export async function collectionReceiptPdf(auth: AuthContext, orderId: string) {
       .fontSize(10)
       .fillColor(INK)
       .text(collection?.run.driver.name ?? '', x2, y + 12, { width: half });
+    // Lift the bottom margin so the footer does not spill onto a new page.
+    doc.page.margins.bottom = 0;
     doc
       .font('Helvetica')
       .fontSize(7.5)
