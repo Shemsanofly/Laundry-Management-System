@@ -9,7 +9,8 @@ import { prisma } from '../../lib/prisma.js';
 import { realtime } from '../../realtime/realtime.js';
 import { notifyUsers } from '../notifications/notification.service.js';
 
-export type PortalChangeKind = 'order' | 'request' | 'complaint' | 'invoice' | 'payment';
+export type PortalChangeKind =
+  'order' | 'request' | 'complaint' | 'invoice' | 'payment' | 'quotation';
 
 /** Tells the customer's open portal pages to refresh. */
 export function portalChanged(

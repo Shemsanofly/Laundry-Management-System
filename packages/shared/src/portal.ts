@@ -484,3 +484,31 @@ export const portalMonthlyReportDto = z.object({
     .nullable(),
 });
 export type PortalMonthlyReportDto = z.infer<typeof portalMonthlyReportDto>;
+
+export const portalQuotationDto = z.object({
+  id: z.string(),
+  quotationNumber: z.string(),
+  status: z.enum(['SENT', 'ACCEPTED', 'DECLINED', 'CANCELLED']),
+  expired: z.boolean(),
+  title: z.string(),
+  currency: z.string(),
+  issueDate: z.string(),
+  validUntil: z.string(),
+  subtotal: z.string(),
+  vatRatePct: z.string(),
+  taxTotal: z.string(),
+  total: z.string(),
+  notes: z.string().nullable(),
+  respondedAt: z.string().nullable(),
+  responseNote: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      description: z.string(),
+      quantity: z.string(),
+      unit: z.enum(['PIECE', 'KG']),
+      unitPrice: z.string(),
+      amount: z.string(),
+    }),
+  ),
+});
+export type PortalQuotationDto = z.infer<typeof portalQuotationDto>;

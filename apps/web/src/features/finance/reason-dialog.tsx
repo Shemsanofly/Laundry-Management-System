@@ -26,6 +26,7 @@ export function ReasonDialog({
   title,
   description,
   confirmLabel,
+  label,
   onConfirm,
 }: {
   open: boolean;
@@ -33,6 +34,8 @@ export function ReasonDialog({
   title: string;
   description?: React.ReactNode;
   confirmLabel: string;
+  /** The field's label; defaults to "Reason". */
+  label?: string;
   onConfirm: (reason: string) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
@@ -66,7 +69,7 @@ export function ReasonDialog({
         </DialogHeader>
         <form id="reason-form" noValidate onSubmit={submit}>
           <Field
-            label={t('invoices.voidReason')}
+            label={label ?? t('invoices.voidReason')}
             htmlFor="void-reason"
             error={form.formState.errors.reason?.message}
             required

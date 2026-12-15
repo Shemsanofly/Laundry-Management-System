@@ -85,6 +85,60 @@ test('a customer reads their account statement and downloads it', async ({ page 
   expect((await download).suggestedFilename()).toMatch(/^statement-.+\.pdf$/);
 });
 
+test('the laundry sends a quotation and the customer accepts it in the portal', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const subject = `e2e: spa towels ${Date.now()}`;
+
+  // Staff drafts a quotation for Shangani Heritage Hotel and sends it.
+  const staffContext = await browser.newContext();
+  const staff = await staffContext.newPage();
+  await signInAndWait(staff, ZANZIBAR, 'owner@zanzibar-linen.test');
+  await staff.goto('/quotations/new');
+  await expect(staff.getByRole('heading', { level: 1, name: 'New quotation' })).toBeVisible();
+  await staff.getByRole('combobox', { name: 'Customer' }).click();
+  await staff.getByPlaceholder('Search customers…').fill('Shangani');
+  await staff.getByRole('option', { name: /Shangani Heritage Hotel/ }).click();
+  await staff.getByLabel('Subject').fill(subject);
+  await staff.getByRole('combobox', { name: 'Service' }).click();
+  await staff.getByRole('option', { name: 'Wash & iron' }).click();
+  await staff.getByRole('combobox', { name: 'Linen type' }).click();
+  await staff.getByRole('option', { name: 'Bath towel' }).click();
+  // The line takes its description and the customer's current price from the catalog.
+  await expect(staff.getByLabel('Description')).toHaveValue('Bath towel · Wash & iron');
+  await expect(staff.getByLabel(/^Unit price/)).not.toHaveValue('');
+  await staff.getByLabel('Quantity').fill('250');
+  await staff.getByRole('button', { name: 'Save draft' }).click();
+  await expect(staff.getByRole('heading', { level: 1, name: /Draft quotation/ })).toBeVisible();
+  await staff.getByRole('button', { name: 'Send', exact: true }).click();
+  await staff.getByRole('alertdialog').getByRole('button', { name: 'Send' }).click();
+  const sent = staff.getByText(/^Quotation QUO-\S+ sent$/);
+  await expect(sent).toBeVisible();
+  const number = (await sent.textContent())!.replace(/^Quotation (\S+) sent$/, '$1');
+  await expect(staff.getByRole('heading', { level: 1, name: `Quotation ${number}` })).toBeVisible();
+
+  // The customer finds it in the portal and accepts it.
+  await signInPortal(page);
+  await portalNav(page).getByRole('link', { name: 'Quotations', exact: true }).click();
+  const card = page.getByRole('article').filter({ hasText: subject });
+  await expect(card.getByText('Awaiting answer', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Accept' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Note').fill('e2e: start next Monday');
+  await dialog.getByRole('button', { name: 'Accept quotation' }).click();
+  await expect(page.getByText('Quotation accepted. The laundry has been told.')).toBeVisible();
+  await expect(card.getByText('Accepted', { exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Accept' })).toHaveCount(0);
+
+  // Staff sees the answer, recorded as given in the portal.
+  await staff.reload();
+  await expect(staff.getByText('The customer accepted this quotation.')).toBeVisible();
+  await expect(staff.getByText(/in the customer portal/)).toBeVisible();
+  await staffContext.close();
+});
+
 test('portal users are confined to the portal and their own organisation', async ({ page }) => {
   await signInPortal(page);
 

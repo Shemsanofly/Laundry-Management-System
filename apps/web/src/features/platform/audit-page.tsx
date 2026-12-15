@@ -55,6 +55,10 @@ export function AuditPage() {
         },
       }),
     placeholderData: keepPreviousData,
+    // The trail must show what just happened (e.g. an operator disabled a moment ago), not a
+    // copy cached on an earlier visit.
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   const columns = useAuditColumns(true);
   const filtersActive = Boolean(action) || operatorId !== ALL || Boolean(from) || Boolean(to);

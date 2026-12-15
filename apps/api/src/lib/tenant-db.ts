@@ -20,6 +20,8 @@ export const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'Contract',
   'CreditNote',
   'CreditNoteLine',
+  'Quotation',
+  'QuotationLine',
   'Customer',
   'CustomerContact',
   'CustomerLocation',

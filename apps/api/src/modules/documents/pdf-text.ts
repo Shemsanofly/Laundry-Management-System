@@ -1,5 +1,5 @@
 /**
- * The words printed on PDF documents (invoice, credit note, statement, receipt, delivery note), in the languages the app
+ * The words printed on PDF documents (invoice, credit note, quotation, statement, receipt, delivery note), in the languages the app
  * offers. A document is rendered in the language of the person who asks for it (their profile
  * language), so a customer who uses the portal in Kiswahili receives a Kiswahili invoice.
  *
@@ -48,6 +48,23 @@ export interface PdfText {
     creditTo: string;
     reason: string;
     totalCredit: string;
+  };
+  quotation: {
+    title: string;
+    draftTitle: string;
+    number: string;
+    notSent: string;
+    issueDate: string;
+    validUntil: string;
+    currency: string;
+    preparedFor: string;
+    subject: string;
+    terms: string;
+    estimate: string;
+    units: Record<string, string>;
+    statuses: Record<string, string>;
+    expired: string;
+    disclaimer: string;
   };
   statement: {
     title: string;
@@ -152,6 +169,24 @@ const en: PdfText = {
     creditTo: 'Credit to',
     reason: 'Reason',
     totalCredit: 'Total credit',
+  },
+  quotation: {
+    title: 'QUOTATION',
+    draftTitle: 'DRAFT QUOTATION',
+    number: 'Quotation no.',
+    notSent: 'Not sent',
+    issueDate: 'Date',
+    validUntil: 'Valid until',
+    currency: 'Currency',
+    preparedFor: 'Prepared for',
+    subject: 'Subject',
+    terms: 'Terms and notes',
+    estimate: 'Estimated total',
+    units: { PIECE: 'pcs', KG: 'kg' },
+    statuses: { ACCEPTED: 'ACCEPTED', DECLINED: 'DECLINED', CANCELLED: 'CANCELLED' },
+    expired: 'EXPIRED',
+    disclaimer:
+      'Quantities are estimates; invoices are based on the linen actually counted. This quotation is not an invoice and requests no payment.',
   },
   statement: {
     title: 'STATEMENT',
@@ -276,6 +311,24 @@ const sw: PdfText = {
     creditTo: 'Punguzo kwa',
     reason: 'Sababu',
     totalCredit: 'Jumla ya punguzo',
+  },
+  quotation: {
+    title: 'NUKUU YA BEI',
+    draftTitle: 'RASIMU YA NUKUU YA BEI',
+    number: 'Namba ya nukuu',
+    notSent: 'Haijatumwa',
+    issueDate: 'Tarehe',
+    validUntil: 'Inatumika hadi',
+    currency: 'Sarafu',
+    preparedFor: 'Imeandaliwa kwa',
+    subject: 'Kuhusu',
+    terms: 'Masharti na maelezo',
+    estimate: 'Jumla inayokadiriwa',
+    units: { PIECE: 'vipande', KG: 'kg' },
+    statuses: { ACCEPTED: 'IMEKUBALIWA', DECLINED: 'IMEKATALIWA', CANCELLED: 'IMEFUTWA' },
+    expired: 'MUDA UMEISHA',
+    disclaimer:
+      'Idadi ni makadirio; ankara hutokana na nguo zilizohesabiwa kweli. Nukuu hii si ankara na haiombi malipo.',
   },
   statement: {
     title: 'TAARIFA YA AKAUNTI',

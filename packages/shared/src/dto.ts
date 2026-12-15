@@ -19,6 +19,7 @@ import {
   RUN_STATUSES,
   STOP_STATUSES,
   STOP_TYPES,
+  QUOTATION_STATUSES,
   currencySchema,
 } from './operations.js';
 
@@ -686,3 +687,67 @@ export const customerStatementDto = z.object({
   unapplied: z.string(),
 });
 export type CustomerStatementDto = z.infer<typeof customerStatementDto>;
+
+// ── Quotations ──────────────────────────────────────────────────────────────
+
+export const quotationSummaryDto = z.object({
+  id: z.string(),
+  /** Assigned when the quotation is sent. */
+  quotationNumber: z.string().nullable(),
+  status: z.enum(QUOTATION_STATUSES),
+  /** Sent, unanswered and past its validity date. */
+  expired: z.boolean(),
+  customer: ref,
+  title: z.string(),
+  currency: z.string(),
+  issueDate: z.string().nullable(),
+  validUntil: z.string(),
+  subtotal: z.string(),
+  vatRatePct: z.string(),
+  taxTotal: z.string(),
+  total: z.string(),
+  priceList: z.object({ id: z.string(), name: z.string() }).nullable(),
+  createdAt: z.string(),
+});
+export type QuotationSummaryDto = z.infer<typeof quotationSummaryDto>;
+
+export const quotationLineDto = z.object({
+  id: z.string(),
+  service: z.object({ id: z.string(), name: z.string() }).nullable(),
+  linenCategory: z.object({ id: z.string(), name: z.string() }).nullable(),
+  description: z.string(),
+  quantity: z.string(),
+  unit: z.enum(PRICING_UNITS),
+  unitPrice: z.string(),
+  amount: z.string(),
+});
+
+export const quotationDetailDto = quotationSummaryDto.extend({
+  notes: z.string().nullable(),
+  lines: z.array(quotationLineDto),
+  createdBy: z.string().nullable(),
+  sentAt: z.string().nullable(),
+  sentBy: z.string().nullable(),
+  respondedAt: z.string().nullable(),
+  /** Who answered for the customer: a staff member recording it, or a portal user. */
+  responseChannel: z.enum(['STAFF', 'PORTAL']).nullable(),
+  respondedBy: z.string().nullable(),
+  responseNote: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+  cancelReason: z.string().nullable(),
+  convertedAt: z.string().nullable(),
+  copiedFrom: z.object({ id: z.string(), quotationNumber: z.string().nullable() }).nullable(),
+  /** Lines priced for a service and linen type (the ones a price list can be made from). */
+  priceableLines: z.number().int(),
+  customerCurrency: z.string(),
+});
+export type QuotationDetailDto = z.infer<typeof quotationDetailDto>;
+
+/** What a new quotation starts from: the workspace's today, a default validity and its VAT. */
+export const quotationDefaultsDto = z.object({
+  today: z.string(),
+  validUntil: z.string(),
+  /** 0 when VAT is turned off for the workspace. */
+  vatRatePct: z.string(),
+});
+export type QuotationDefaultsDto = z.infer<typeof quotationDefaultsDto>;

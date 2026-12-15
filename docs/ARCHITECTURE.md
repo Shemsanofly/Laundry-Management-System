@@ -613,6 +613,10 @@ erDiagram
   Invoice ||--o{ CreditNote : ""
   CreditNote ||--o{ CreditNoteLine : ""
   Payment ||--o{ PaymentAllocation : ""
+  Customer ||--o{ Quotation : ""
+  Quotation ||--o{ QuotationLine : ""
+  Quotation }o--o| PriceList : "converted into"
+  Quotation }o--o| Quotation : "copied from"
   DeliveryRun {
     string id PK
     string runNumber "RUN-YYYY-000001"
@@ -654,6 +658,30 @@ erDiagram
     decimal vatRatePct "the invoice's rate"
     decimal taxTotal
     decimal total
+  }
+  Quotation {
+    string id PK
+    string quotationNumber "QUO-YYYY-000001, assigned on send"
+    enum status "DRAFT|SENT|ACCEPTED|DECLINED|CANCELLED"
+    string title
+    string currency
+    date issueDate
+    date validUntil "expired = SENT and past this date (derived)"
+    decimal subtotal
+    decimal vatRatePct
+    decimal taxTotal
+    decimal total
+    enum responseChannel "STAFF|PORTAL"
+    datetime convertedAt
+  }
+  QuotationLine {
+    string serviceId FK "optional, with linenCategoryId"
+    string linenCategoryId FK
+    string description
+    decimal quantity
+    enum unit "PIECE|KG"
+    decimal unitPrice
+    decimal amount
   }
   Payment {
     string id PK
@@ -709,7 +737,25 @@ erDiagram
   (`portal_billing.view`). Both can download the PDF, printed in the reader's language. Balances
   on the customer page, the customer list and the portal are in the customer's own currency;
   other currencies appear on the statement.
-- PDFs (invoice, receipt, delivery note, credit note, statement) are generated server-side with pdfkit and state that they
+- **Quotations** offer a customer prices before or between contracts. A draft (customer,
+  subject, validity date, terms and up to 100 lines) can be edited or deleted; VAT follows the
+  workspace setting and the currency the customer's. A line may name a service and linen type
+  (the form then fills in the description and the customer's current price), or describe any
+  other charge. Sending assigns `QUO-YYYY-000001` from a gapless sequence (a concurrent second
+  send is refused and rolled back, so no number is skipped) and freezes it; a database CHECK
+  keeps a number on every sent quotation and none on drafts. The customer accepts or declines it
+  in the portal (`portal_billing.view` and `portal.approve`), or staff record the answer they got
+  by phone or email; either way the change is a conditional update on a SENT, still-valid row, so
+  two answers cannot both win. A sent quotation past its validity date shows as expired (derived,
+  not stored) and can only be cancelled or copied into a new draft; quotations are revised by
+  copying, never by changing a sent one. An accepted quotation whose priced lines are in the
+  customer's currency can be turned, once, into a customer price list valid from today
+  (`quotations.approve` and `pricing.create`); that list prices the customer's new orders unless
+  an active contract names another. Sending notifies the customer's portal users; a portal answer
+  notifies staff with `quotations.approve`. Quotations are not emailed and are not branch-scoped
+  (they belong to the customer). Branch managers and accountants get the `quotations.*`
+  permissions by default.
+- PDFs (invoice, receipt, delivery note, credit note, statement, quotation) are generated server-side with pdfkit and state that they
   are not fiscal (EFD) receipts.
 
 ### 5.5 Production, inventory, people and costing _(Phase 3 — implemented)_
@@ -843,8 +889,8 @@ carries a basis:
 
 Tests (`apps/api/test/costing.test.ts`) check these figures against hand-calculated values.
 
-**Not built yet (moved to later phases):** quotations and recurring invoices. Credit notes were
-added later (§5.4). Linen
+**Not built yet (moved to later phases):** recurring invoices. Credit notes, customer account
+statements and quotations were added later (§5.4). Linen
 bags, scan events and customer complaints arrived in Phase 4 (§5.6).
 
 ### 5.6 Customer experience: portal, scanning, signatures and offline _(Phase 4 — implemented)_

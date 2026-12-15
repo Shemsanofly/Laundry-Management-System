@@ -639,6 +639,7 @@ model Service {
 
   tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   priceListItems PriceListItem[]
+  quotationLines QuotationLine[]
   orderItems     OrderItem[]
 
   @@unique([tenantId, code])
@@ -661,6 +662,7 @@ model LinenCategory {
 
   tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   priceListItems         PriceListItem[]
+  quotationLines         QuotationLine[]
   orderItems             OrderItem[]
   collectionRequestLines CollectionRequestLine[]
 
@@ -683,10 +685,11 @@ model PriceList {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  customer  Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  items     PriceListItem[]
-  contracts Contract[]
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer   Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items      PriceListItem[]
+  quotations Quotation[]
+  contracts  Contract[]
 
   @@unique([tenantId, id])
   @@index([tenantId, customerId])
@@ -755,6 +758,7 @@ model Customer {
   orders             LaundryOrder[]
   invoices           Invoice[]
   creditNotes        CreditNote[]
+  quotations         Quotation[]
   payments           Payment[]
   portalUsers        User[]
   collectionRequests CollectionRequest[]
@@ -2442,4 +2446,90 @@ model SocketIoAttachment {
   payload   Bytes?
 
   @@map("socket_io_attachments")
+}
+
+// ── Quotations ─────────────────────────────────────────────────────────────
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum QuotationResponseChannel {
+  STAFF
+  PORTAL
+}
+
+/// A priced offer to a customer. Drafts can change; once sent it is numbered and frozen, and the
+/// customer's answer (or a cancellation) is recorded beside it, never over it.
+model Quotation {
+  id              String                    @id @default(cuid())
+  tenantId        String
+  customerId      String
+  /// Assigned when the quotation is sent, so sent numbers have no gaps.
+  quotationNumber String?                   @db.VarChar(30)
+  status          QuotationStatus           @default(DRAFT)
+  title           String                    @db.VarChar(160)
+  currency        String                    @db.Char(3)
+  issueDate       DateTime?                 @db.Date
+  validUntil      DateTime                  @db.Date
+  notes           String?                   @db.VarChar(2000)
+  subtotal        Decimal                   @default(0) @db.Decimal(14, 2)
+  vatRatePct      Decimal                   @default(0) @db.Decimal(5, 2)
+  taxTotal        Decimal                   @default(0) @db.Decimal(14, 2)
+  total           Decimal                   @default(0) @db.Decimal(14, 2)
+  createdById     String?
+  sentAt          DateTime?
+  sentById        String?
+  respondedAt     DateTime?
+  responseChannel QuotationResponseChannel?
+  respondedById   String?
+  responseNote    String?                   @db.VarChar(255)
+  cancelledAt     DateTime?
+  cancelReason    String?                   @db.VarChar(255)
+  cancelledById   String?
+  /// The price list made from this quotation once it was accepted.
+  priceListId     String?
+  convertedAt     DateTime?
+  /// The quotation this one was copied from (a revision).
+  copiedFromId    String?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  customer   Customer        @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  priceList  PriceList?      @relation(fields: [priceListId], references: [id], onDelete: SetNull)
+  copiedFrom Quotation?      @relation("QuotationCopies", fields: [copiedFromId], references: [id], onDelete: SetNull)
+  copies     Quotation[]     @relation("QuotationCopies")
+  lines      QuotationLine[]
+
+  @@unique([tenantId, quotationNumber])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, validUntil])
+  @@index([tenantId, customerId])
+}
+
+model QuotationLine {
+  id              String      @id @default(cuid())
+  tenantId        String
+  quotationId     String
+  serviceId       String?
+  linenCategoryId String?
+  description     String      @db.VarChar(255)
+  /// Estimated quantity, for the quotation's total.
+  quantity        Decimal     @db.Decimal(12, 3)
+  unit            PricingUnit
+  unitPrice       Decimal     @db.Decimal(14, 2)
+  amount          Decimal     @db.Decimal(14, 2)
+  sortOrder       Int         @default(0)
+
+  quotation     Quotation      @relation(fields: [tenantId, quotationId], references: [tenantId, id], onDelete: Cascade)
+  service       Service?       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  linenCategory LinenCategory? @relation(fields: [linenCategoryId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, quotationId])
+  @@index([serviceId])
+  @@index([linenCategoryId])
 }

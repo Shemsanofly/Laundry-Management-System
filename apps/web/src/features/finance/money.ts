@@ -56,3 +56,31 @@ export function toDateTimeLocal(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+const QUANTITY_RE = /^\d{1,8}(\.\d{1,3})?$/;
+
+/** Divides by a power of ten, rounding half away from zero (as the API's ROUND_HALF_UP does). */
+function divRound(value: bigint, divisor: bigint): bigint {
+  return (value + divisor / 2n) / divisor;
+}
+
+/**
+ * Quantity (up to 3 decimals) × unit price, in cents, rounded like the API. BigInt keeps the
+ * product exact: thousandths of a unit times cents can pass Number.MAX_SAFE_INTEGER.
+ * Invalid input → null.
+ */
+export function lineAmountMinor(quantity: string, unitPrice: string): number | null {
+  const q = quantity.trim();
+  const price = toMinor(unitPrice);
+  if (!QUANTITY_RE.test(q) || price === null) return null;
+  const [whole, frac = ''] = q.split('.');
+  const thousandths = BigInt(whole!) * 1000n + BigInt(frac.padEnd(3, '0'));
+  return Number(divRound(thousandths * BigInt(price), 1000n));
+}
+
+/** VAT in cents on an amount in cents at a rate such as "18.00", rounded like the API. */
+export function taxMinor(amountMinor: number, ratePct: string): number {
+  const rate = Math.round(Number(ratePct) * 100);
+  if (!Number.isFinite(rate) || rate <= 0) return 0;
+  return Number(divRound(BigInt(amountMinor) * BigInt(rate), 10000n));
+}

@@ -53,6 +53,8 @@ export function useRealtime(): ConnectionState {
     });
     socket.on('notification:new', (n: NotificationDto) => {
       void qc.invalidateQueries({ queryKey: ['notifications'] });
+      // A customer answered a quotation in the portal: refresh the quotation screens.
+      if (n.type.startsWith('quotation.')) void qc.invalidateQueries({ queryKey: ['quotations'] });
       announceNotification(n, (link) => void navigateRef.current(link), settingsRef.current);
     });
     socket.on('role:changed', (p: { roleId: string }) => {

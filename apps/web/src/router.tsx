@@ -106,6 +106,22 @@ const CreditNoteDetailPage = React.lazy(() =>
     default: m.CreditNoteDetailPage,
   })),
 );
+const QuotationsPage = React.lazy(() =>
+  import('@/features/finance/quotations-page').then((m) => ({ default: m.QuotationsPage })),
+);
+const QuotationDetailPage = React.lazy(() =>
+  import('@/features/finance/quotations-page').then((m) => ({
+    default: m.QuotationDetailPage,
+  })),
+);
+const QuotationNewPage = React.lazy(() =>
+  import('@/features/finance/quotation-form-page').then((m) => ({ default: m.QuotationNewPage })),
+);
+const QuotationEditPage = React.lazy(() =>
+  import('@/features/finance/quotation-form-page').then((m) => ({
+    default: m.QuotationEditPage,
+  })),
+);
 const PaymentsPage = React.lazy(() =>
   import('@/features/finance/payments-page').then((m) => ({ default: m.PaymentsPage })),
 );
@@ -305,6 +321,43 @@ export const router = createBrowserRouter([
                     path: ':id',
                     element: <CreditNoteDetailPage />,
                     handle: crumb('creditNotes.detailCrumb'),
+                  },
+                ],
+              },
+              {
+                path: 'quotations',
+                handle: crumb('nav.quotations'),
+                element: (
+                  <RequirePermission anyOf={['quotations.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <QuotationsPage /> },
+                  {
+                    path: 'new',
+                    handle: crumb('quotations.newCrumb'),
+                    element: (
+                      <RequirePermission anyOf={['quotations.create']}>
+                        <QuotationNewPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: ':id',
+                    handle: crumb('quotations.detailCrumb'),
+                    children: [
+                      { index: true, element: <QuotationDetailPage /> },
+                      {
+                        path: 'edit',
+                        handle: crumb('quotations.editCrumb'),
+                        element: (
+                          <RequirePermission anyOf={['quotations.edit']}>
+                            <QuotationEditPage />
+                          </RequirePermission>
+                        ),
+                      },
+                    ],
                   },
                 ],
               },

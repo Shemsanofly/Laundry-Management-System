@@ -20,6 +20,7 @@ const ComplaintDetailPage = lazy(
 const IssuesPage = lazy(() => import('./issues-page'), 'PortalIssuesPage');
 const InvoicesPage = lazy(() => import('./invoices-page'), 'PortalInvoicesPage');
 const StatementPage = lazy(() => import('./statement-page'), 'PortalStatementPage');
+const QuotationsPage = lazy(() => import('./quotations-page'), 'PortalQuotationsPage');
 const AgreementsPage = lazy(() => import('./agreements-page'), 'PortalAgreementsPage');
 const ReportsPage = lazy(() => import('./reports-page'), 'PortalReportsPage');
 const NotificationsPage = lazy(
@@ -58,6 +59,14 @@ export const portalRoutes: RouteObject = {
           element: (
             <RequirePermission anyOf={['portal_billing.view']}>
               <StatementPage />
+            </RequirePermission>
+          ),
+        },
+        {
+          path: 'quotations',
+          element: (
+            <RequirePermission anyOf={['portal_billing.view']}>
+              <QuotationsPage />
             </RequirePermission>
           ),
         },

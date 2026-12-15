@@ -86,6 +86,15 @@ export const RESOURCES = [
     actions: ['view', 'create', 'edit', 'approve', 'export', 'delete'],
   },
   { key: 'payments', module: 'finance', actions: ['view', 'create', 'approve', 'export'] },
+  /**
+   * Quotations. `approve`: send a draft (it gets its number), record the customer's answer,
+   * cancel, and turn an accepted quotation into a price list (which also needs `pricing.create`).
+   */
+  {
+    key: 'quotations',
+    module: 'finance',
+    actions: ['view', 'create', 'edit', 'approve', 'export', 'delete'],
+  },
   { key: 'expenses', module: 'finance', actions: ['view', 'create', 'edit', 'approve', 'delete'] },
 
   { key: 'employees', module: 'people', actions: ['view', 'create', 'edit', 'delete'] },

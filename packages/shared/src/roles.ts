@@ -69,6 +69,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
         'suppliers',
         'purchase_orders',
         'employees',
+        'quotations',
       ),
       ...pick(
         'invoices.view',
@@ -180,7 +181,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = [
     permissions: [
       ...pick('dashboard.view', 'customers.view', 'contracts.view', 'pricing.view', 'orders.view'),
       ...pick('complaints.view', 'complaints.edit'),
-      ...allOf('reports', 'invoices', 'payments', 'expenses'),
+      ...allOf('reports', 'invoices', 'payments', 'expenses', 'quotations'),
       ...pick('suppliers.view', 'purchase_orders.view', 'inventory.view', 'audit_logs.view'),
     ],
   },

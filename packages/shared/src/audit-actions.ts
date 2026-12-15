@@ -211,6 +211,16 @@ export const AUDIT_ACTIONS = [
   'purchase_order.goods_received',
   'purchase_order.updated',
 
+  'quotation.accepted',
+  'quotation.cancelled',
+  'quotation.converted',
+  'quotation.created',
+  'quotation.declined',
+  'quotation.deleted',
+  'quotation.exported',
+  'quotation.sent',
+  'quotation.updated',
+
   'report.exported',
 
   'role.created',
@@ -296,6 +306,7 @@ export const AUDIT_ENTITY_TYPES = [
   'price_list',
   'production_batch',
   'purchase_order',
+  'quotation',
   'report',
   'role',
   'service',

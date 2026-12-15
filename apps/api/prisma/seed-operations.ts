@@ -1,7 +1,8 @@
 /**
  * DEVELOPMENT / DEMO SEED — operations data for the "zanzibar-linen" demo workspace: catalog,
  * price lists, customers with locations, contacts and a contract, vehicles, and orders spread
- * across the workflow with runs, an automatic discrepancy, invoices and payments.
+ * across the workflow with runs, an automatic discrepancy, invoices, payments, a credit note and
+ * quotations (a draft, one awaiting an answer and one accepted).
  *
  * All names are fictional demo data. Records are created through the same service functions the
  * API uses, so numbering, counts, discrepancies, balances and the audit trail are consistent.
@@ -20,6 +21,7 @@ import {
   orderTransitionSchema,
   paymentCreateSchema,
   priceListInputSchema,
+  quotationInputSchema,
   priceListItemsSchema,
   runCreateSchema,
   serviceInputSchema,
@@ -36,6 +38,7 @@ import * as catalog from '../src/modules/catalog/catalog.service.js';
 import * as customers from '../src/modules/customers/customers.service.js';
 import * as creditNotes from '../src/modules/finance/credit-notes.service.js';
 import * as finance from '../src/modules/finance/finance.service.js';
+import * as quotations from '../src/modules/finance/quotations.service.js';
 import * as logistics from '../src/modules/logistics/logistics.service.js';
 import * as orders from '../src/modules/orders/orders.service.js';
 import * as pricing from '../src/modules/pricing/pricing.service.js';
@@ -597,7 +600,71 @@ export async function seedOperations(prisma: PrismaClient, tenantId: string) {
     meta,
   );
 
+  // Quotations: a draft, one waiting for the customer's answer, and one the customer accepted.
+  const line = (
+    svc: string,
+    cat: string,
+    description: string,
+    quantity: string,
+    price: string,
+  ) => ({
+    serviceId: services[svc],
+    linenCategoryId: categories[cat],
+    description,
+    quantity,
+    unit: cat === 'MIXED' ? 'KG' : 'PIECE',
+    unitPrice: price,
+  });
+  await quotations.createQuotation(
+    owner,
+    quotationInputSchema.parse({
+      customerId: cust.PSS!.id,
+      title: 'Spa towels and mats, collected twice a week',
+      validUntil: isoDate(daysAgo(-30)),
+      notes: 'Collection on Mondays and Thursdays. Prices include folding and bagging.',
+      lines: [
+        line('WF', 'TOWEL-B', 'Bath towel · Wash & fold', '320', '1000'),
+        line('WF', 'TOWEL-P', 'Pool towel · Wash & fold', '160', '1200'),
+        line('WF', 'BATHMAT', 'Bath mat · Wash & fold', '80', '650'),
+      ],
+    }),
+    meta,
+  );
+  const tableLinen = await quotations.createQuotation(
+    owner,
+    quotationInputSchema.parse({
+      customerId: cust.DSK!.id,
+      title: 'Table linen for the restaurant, weekly',
+      validUntil: isoDate(daysAgo(-21)),
+      notes: 'Starched table cloths. Stains treated before washing at no extra charge.',
+      lines: [
+        line('WI', 'TABLE', 'Table cloth · Wash & iron', '60', '1700'),
+        line('WI', 'NAPKIN', 'Napkin · Wash & iron', '400', '320'),
+        {
+          description: 'Monthly delivery charge',
+          quantity: '1',
+          unit: 'PIECE',
+          unitPrice: '20000',
+        },
+      ],
+    }),
+    meta,
+  );
+  await quotations.sendQuotation(owner, tableLinen.id, meta);
+  const villas = await quotations.createQuotation(
+    owner,
+    quotationInputSchema.parse({
+      customerId: cust.KDV!.id,
+      title: 'Villa linen by weight for the high season',
+      validUntil: isoDate(daysAgo(-14)),
+      lines: [line('WF', 'MIXED', 'Mixed linen (by weight) · Wash & fold', '600', '2200')],
+    }),
+    meta,
+  );
+  await quotations.sendQuotation(owner, villas.id, meta);
+  await quotations.recordAcceptance(owner, villas.id, 'Accepted by phone with the manager', meta);
+
   console.log(
-    '  demo operations data created (catalog, customers, orders, runs, invoices, payments, a credit note)',
+    '  demo operations data created (catalog, customers, orders, runs, invoices, payments, a credit note, quotations)',
   );
 }

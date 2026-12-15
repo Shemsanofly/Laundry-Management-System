@@ -16,6 +16,7 @@ export type {
   PortalOrderSummaryDto,
   PortalOverviewDto,
   PortalPaymentDto,
+  PortalQuotationDto,
   PortalUserDto,
 } from '@linenflow/shared';
 

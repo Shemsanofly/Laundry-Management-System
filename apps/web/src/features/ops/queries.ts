@@ -33,6 +33,8 @@ export const opsKeys = {
   creditNotes: ['invoices', 'credit-notes'] as const,
   creditNote: (id: string) => ['invoices', 'credit-notes', id] as const,
   payments: ['payments'] as const,
+  quotations: ['quotations'] as const,
+  quotation: (id: string) => ['quotations', id] as const,
   dashboard: ['dashboard'] as const,
   reports: ['reports'] as const,
 };

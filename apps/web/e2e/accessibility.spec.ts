@@ -39,13 +39,44 @@ async function open(page: Page, url: string) {
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
 }
 
-/** Scans the page and returns one readable line per violation (rule, impact, first targets). */
-async function scan(page: Page, where: string): Promise<string[]> {
-  // Let entrance animations finish: axe would otherwise measure half-faded colours.
+/** The part of the browser's Animation API used below (the e2e config has no DOM types). */
+interface RunningAnimation {
+  effect: { getComputedTiming(): { iterations?: number } } | null;
+  finished: Promise<unknown>;
+}
+
+/** Waits for finite animations and transitions (fades, slides) to end; spinners are skipped. */
+async function settle(page: Page) {
   await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const doc = (globalThis as unknown as { document: { getAnimations(): RunningAnimation[] } })
+      .document;
+    return Promise.all(
+      doc
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    );
+  });
+}
+
+async function violationsOn(page: Page) {
+  await settle(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
+  return violations;
+}
+
+/**
+ * Scans the page and returns one readable line per violation (rule, impact, first targets).
+ * Axe measures colours as they are at that instant, so a notification toast that slides in during
+ * a scan can show up half faded; a page with findings is scanned once more after it settles, and
+ * only what is still there is reported.
+ */
+async function scan(page: Page, where: string): Promise<string[]> {
+  let violations = await violationsOn(page);
+  if (violations.length > 0) violations = await violationsOn(page);
   return violations.map(
     (v) =>
       `${where}: ${v.id} (${v.impact}) ${v.help} — ${v.nodes
@@ -193,6 +224,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '/catalog',
         '/invoices',
         '/credit-notes',
+        '/quotations',
+        '/quotations/new',
         '/payments',
         '/reports',
         '/production',
@@ -218,8 +251,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await open(page, url);
         found.push(...(await scan(page, url)));
       }
-      // Detail pages: the first order, customer, invoice and credit note (the seed has one).
-      for (const list of ['/orders', '/customers', '/invoices', '/credit-notes']) {
+      // Detail pages: the first order, customer, invoice, credit note and quotation (all seeded).
+      for (const list of ['/orders', '/customers', '/invoices', '/credit-notes', '/quotations']) {
         await open(page, list);
         await page.getByRole('row').nth(1).click();
         await expect(page).toHaveURL(new RegExp(`${list}/[a-z0-9]+$`));
@@ -257,6 +290,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '/portal/deliveries',
         '/portal/invoices',
         '/portal/statement',
+        '/portal/quotations',
         '/portal/issues',
         '/portal/complaints',
         '/portal/agreements',

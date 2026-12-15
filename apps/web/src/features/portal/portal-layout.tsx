@@ -3,6 +3,7 @@ import {
   CheckIcon,
   ClipboardListIcon,
   FileSignatureIcon,
+  FileTextIcon,
   LanguagesIcon,
   LayoutDashboardIcon,
   MenuIcon,
@@ -64,6 +65,12 @@ const PORTAL_NAV: PortalNavItem[] = [
     to: '/portal/statement',
     labelKey: 'portal.nav.statement',
     icon: ScrollTextIcon,
+    permission: 'portal_billing.view',
+  },
+  {
+    to: '/portal/quotations',
+    labelKey: 'portal.nav.quotations',
+    icon: FileTextIcon,
     permission: 'portal_billing.view',
   },
   { to: '/portal/agreements', labelKey: 'portal.nav.agreements', icon: FileSignatureIcon },
@@ -202,7 +209,7 @@ export function PortalLayout() {
         </div>
         <nav
           aria-label={t('nav.main')}
-          className="mx-auto hidden w-full max-w-6xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6 lg:flex"
+          className="mx-auto hidden w-full max-w-6xl flex-wrap gap-1 px-4 pb-2 sm:px-6 lg:flex"
         >
           <NavItems items={items} />
         </nav>

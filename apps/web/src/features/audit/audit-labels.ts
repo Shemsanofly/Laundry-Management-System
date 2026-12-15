@@ -35,6 +35,7 @@ export const AUDIT_ACTION_FILTERS = [
   'inventory_item.',
   'supplier.',
   'purchase_order.',
+  'quotation.',
   'invoice.',
   'credit_note.',
   'payment.',

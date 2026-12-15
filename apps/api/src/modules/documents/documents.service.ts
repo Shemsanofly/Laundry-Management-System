@@ -5,12 +5,13 @@ import { dec } from '../../lib/money.js';
 import type { AuthContext } from '../../middleware/authenticate.js';
 import { getCreditNote } from '../finance/credit-notes.service.js';
 import { getInvoice, getPayment } from '../finance/finance.service.js';
+import { getQuotation } from '../finance/quotations.service.js';
 import { getOrder } from '../orders/orders.service.js';
 import { stopSignatureImage } from '../scanning/labels.service.js';
 import { pdfLocale, pdfText, type PdfText } from './pdf-text.js';
 
 /**
- * PDF documents (invoice, credit note, statement, receipt, delivery note) rendered with the built-in Helvetica fonts.
+ * PDF documents (invoice, credit note, quotation, statement, receipt, delivery note) rendered with the built-in Helvetica fonts.
  * These are commercial documents only: LinenFlow is not an EFD and the documents say so.
  * Labels are printed in the requesting user's language (see pdf-text.ts).
  */
@@ -389,6 +390,72 @@ export async function creditNotePdf(auth: AuthContext, id: string) {
     if (cn.status === 'VOID' && cn.voidReason) block(doc, T.invoice.voided, [' ', cn.voidReason]);
   });
   return { filename: `${safeName(cn.creditNoteNumber)}.pdf`, buffer };
+}
+
+export async function quotationPdf(auth: AuthContext, id: string) {
+  const [q, lh, customer] = await Promise.all([
+    getQuotation(auth, id),
+    letterhead(auth),
+    auth.db.quotation
+      .findFirst({ where: { id }, select: { customer: true } })
+      .then((r) => r?.customer ?? null),
+  ]);
+  const T = lh.text;
+  const Q = T.quotation;
+  const m = (v: string) => formatMoney(v, q.currency);
+  const buffer = await render(lh, (doc) => {
+    if (q.status === 'DRAFT') stamp(doc, T.draft, MUTED);
+    else if (q.expired) stamp(doc, Q.expired, MUTED);
+    else if (Q.statuses[q.status]) {
+      stamp(doc, Q.statuses[q.status]!, q.status === 'ACCEPTED' ? ACCENT : '#dc2626');
+    }
+    header(doc, lh, q.status === 'DRAFT' ? Q.draftTitle : Q.title, [
+      [Q.number, q.quotationNumber ?? Q.notSent],
+      [Q.issueDate, formatDate(q.issueDate, lh)],
+      [Q.validUntil, formatDate(q.validUntil, lh)],
+      [Q.currency, q.currency],
+    ]);
+    block(doc, Q.preparedFor, [
+      q.customer.name,
+      [customer?.billingAddress, customer?.city].filter(Boolean).join(', ') || null,
+      customer?.tin ? `TIN ${customer.tin}` : null,
+      customer?.vrn ? `VRN ${customer.vrn}` : null,
+      T.customerCode(q.customer.code),
+    ]);
+    block(doc, Q.subject, [' ', q.title]);
+    table(
+      doc,
+      [
+        { label: T.invoice.description, width: 0.52 },
+        { label: T.invoice.qty, width: 0.12, align: 'right' },
+        { label: T.invoice.unitPrice, width: 0.17, align: 'right' },
+        { label: T.amount, width: 0.19, align: 'right' },
+      ],
+      q.lines.map((l) => [
+        l.description,
+        `${formatQty(l.quantity)} ${Q.units[l.unit] ?? l.unit}`,
+        m(l.unitPrice),
+        m(l.amount),
+      ]),
+    );
+    const vat = dec(q.vatRatePct);
+    totals(doc, [
+      [T.invoice.subtotal, m(q.subtotal)],
+      ...(vat.greaterThan(0)
+        ? ([[T.invoice.vat(vat.toString()), m(q.taxTotal)]] as [string, string][])
+        : []),
+      [Q.estimate, m(q.total), true],
+    ]);
+    if (q.notes) block(doc, Q.terms, [' ', q.notes]);
+    doc
+      .font('Helvetica')
+      .fontSize(8.5)
+      .fillColor(MUTED)
+      .text(Q.disclaimer, MARGIN, doc.y, {
+        width: doc.page.width - MARGIN * 2,
+      });
+  });
+  return { filename: `${safeName(q.quotationNumber ?? `draft-quotation-${q.id}`)}.pdf`, buffer };
 }
 
 export async function statementPdf(auth: AuthContext, st: CustomerStatementDto) {

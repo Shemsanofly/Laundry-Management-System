@@ -5,6 +5,7 @@ import type {
   InvoiceStatus,
   OrderPriority,
   OrderStatus,
+  QuotationStatus,
   RunStatus,
   StopStatus,
 } from '@linenflow/shared';
@@ -77,6 +78,28 @@ export function CreditNoteStatusBadge({ status }: { status: CreditNoteStatus }) 
       {t(`creditNoteStatus.${status}`)}
     </Badge>
   );
+}
+
+const QUOTATION_VARIANT: Record<QuotationStatus, Variant> = {
+  DRAFT: 'secondary',
+  SENT: 'info',
+  ACCEPTED: 'success',
+  DECLINED: 'destructive',
+  CANCELLED: 'outline',
+};
+
+/** A sent quotation past its validity date shows as expired (the stored status stays SENT). */
+export function QuotationStatusBadge({
+  status,
+  expired,
+}: {
+  status: QuotationStatus;
+  expired?: boolean;
+}) {
+  const { t } = useTranslation();
+  if (expired && status === 'SENT')
+    return <Badge variant="warning">{t('quotationStatus.EXPIRED')}</Badge>;
+  return <Badge variant={QUOTATION_VARIANT[status]}>{t(`quotationStatus.${status}`)}</Badge>;
 }
 
 const RUN_VARIANT: Record<RunStatus, Variant> = {

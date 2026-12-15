@@ -468,6 +468,84 @@ export const creditNoteCreateSchema = z.object({
 });
 export type CreditNoteCreateInput = z.input<typeof creditNoteCreateSchema>;
 
+// ── Quotations ─────────────────────────────────────────────────────────────
+
+/**
+ * DRAFT can be changed or deleted; SENT has a number and is frozen; the customer then ACCEPTS or
+ * DECLINES it, or the laundry CANCELS it. A sent quotation past its validity date is shown as
+ * expired (it is not changed in the database) and can no longer be accepted.
+ */
+export const QUOTATION_STATUSES = ['DRAFT', 'SENT', 'ACCEPTED', 'DECLINED', 'CANCELLED'] as const;
+export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
+/** List filter: the stored statuses plus EXPIRED (sent and past its validity date). */
+export const QUOTATION_FILTERS = [...QUOTATION_STATUSES, 'EXPIRED'] as const;
+
+export const quotationLineSchema = z
+  .object({
+    /** A line priced for a service and linen type can become a price-list entry. */
+    serviceId: z.string().min(1).max(40).nullable().optional(),
+    linenCategoryId: z.string().min(1).max(40).nullable().optional(),
+    description: z
+      .string()
+      .trim()
+      .min(2, 'Must be at least 2 characters')
+      .max(255, 'Must be at most 255 characters'),
+    quantity: z
+      .string()
+      .trim()
+      .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter a quantity with up to 3 decimal places')
+      .refine((v) => Number(v) > 0, 'Must be more than 0'),
+    unit: z.enum(PRICING_UNITS),
+    unitPrice: positiveMoneySchema,
+  })
+  .refine((l) => !!l.serviceId === !!l.linenCategoryId, {
+    path: ['linenCategoryId'],
+    message: 'Choose both a service and a linen type, or neither',
+  });
+export type QuotationLineInput = z.input<typeof quotationLineSchema>;
+
+/** Creates or replaces a draft quotation. VAT follows the workspace setting at the time. */
+export const quotationInputSchema = z
+  .object({
+    customerId: z.string().min(1, 'Select a customer').max(40),
+    title: z
+      .string()
+      .trim()
+      .min(3, 'Must be at least 3 characters')
+      .max(160, 'Must be at most 160 characters'),
+    currency: currencySchema.optional(),
+    validUntil: dateOnlySchema,
+    /** Terms and notes printed on the quotation. */
+    notes: optionalText(2000),
+    lines: z.array(quotationLineSchema).min(1, 'Add at least one line').max(100),
+  })
+  .superRefine((q, ctx) => {
+    const seen = new Set<string>();
+    q.lines.forEach((l, i) => {
+      if (!l.serviceId || !l.linenCategoryId) return;
+      const key = `${l.serviceId}:${l.linenCategoryId}`;
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['lines', i, 'linenCategoryId'],
+          message: 'This service and linen type is already quoted on another line',
+        });
+      }
+      seen.add(key);
+    });
+  });
+export type QuotationInput = z.input<typeof quotationInputSchema>;
+
+/** Staff record that the customer accepted (by email, phone, signed copy …). */
+export const quotationAcceptSchema = z.object({ note: optionalText(255) });
+export const quotationDeclineSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Must be at least 3 characters')
+    .max(255, 'Must be at most 255 characters'),
+});
+
 export const paymentCreateSchema = z
   .object({
     customerId: z.string().min(1, 'Select a customer'),

@@ -22,6 +22,9 @@ import {
   portalOverviewDto,
   portalPaymentDto,
   customerStatementDto,
+  portalQuotationDto,
+  quotationAcceptSchema,
+  quotationDeclineSchema,
   statementQuerySchema,
 } from '@linenflow/shared';
 import { sendPdf } from '../../lib/pdf-response.js';
@@ -40,8 +43,14 @@ import {
   creditNotePdf,
   deliveryNotePdf,
   invoicePdf,
+  quotationPdf,
   statementPdf,
 } from '../documents/documents.service.js';
+import {
+  assertOwnQuotation,
+  listPortalQuotations,
+  portalAnswer,
+} from '../finance/quotations.service.js';
 import { portalStatement } from '../finance/statements.service.js';
 import * as portal from './portal.service.js';
 import { monthlyReportPdf } from './report-pdf.js';
@@ -334,6 +343,57 @@ export const portalRouter = new ApiRouter('/portal', 'Customer portal')
       await portal.assertOwnCreditNote(auth, params.id);
       sendPdf(res, await creditNotePdf(auth, params.id));
     },
+  })
+  .route({
+    method: 'get',
+    path: '/quotations',
+    summary: 'Quotations sent to the customer, with their lines',
+    audience: 'CUSTOMER',
+    permission: 'portal_billing.view',
+    query: z.object(paginationQuery),
+    response: paginatedSchema(portalQuotationDto),
+    handler: ({ auth, query }) => listPortalQuotations(auth, query),
+  })
+  .route({
+    method: 'get',
+    path: '/quotations/:id/pdf',
+    summary: 'Download a quotation (PDF)',
+    audience: 'CUSTOMER',
+    permission: 'portal_billing.view',
+    params: idParams,
+    handler: async ({ res, auth, params }) => {
+      await assertOwnQuotation(auth, params.id);
+      sendPdf(res, await quotationPdf(auth, params.id));
+    },
+  })
+  .route({
+    method: 'post',
+    path: '/quotations/:id/accept',
+    summary: 'Accept a quotation that is still valid',
+    audience: 'CUSTOMER',
+    permission: ['portal_billing.view', 'portal.approve'],
+    params: idParams,
+    body: quotationAcceptSchema,
+    response: portalQuotationDto,
+    handler: ({ req, auth, params, body }) =>
+      portalAnswer(
+        auth,
+        params.id,
+        { status: 'ACCEPTED', note: body.note ?? null },
+        requestMeta(req),
+      ),
+  })
+  .route({
+    method: 'post',
+    path: '/quotations/:id/decline',
+    summary: 'Decline a quotation, with a reason',
+    audience: 'CUSTOMER',
+    permission: ['portal_billing.view', 'portal.approve'],
+    params: idParams,
+    body: quotationDeclineSchema,
+    response: portalQuotationDto,
+    handler: ({ req, auth, params, body }) =>
+      portalAnswer(auth, params.id, { status: 'DECLINED', note: body.reason }, requestMeta(req)),
   })
   .route({
     method: 'get',
