@@ -51,7 +51,8 @@
     "paymentRequests": "Maombi ya pesa kwa simu",
     "support": "Msaada",
     "creditNotes": "Hati za punguzo",
-    "quotations": "Nukuu za bei"
+    "quotations": "Nukuu za bei",
+    "recurringInvoices": "Ankara za kujirudia"
   },
   "common": {
     "back": "Rudi",
@@ -549,7 +550,8 @@
       "subscription": "Usajili",
       "platform": "Ufikiaji wa huduma ya LinenFlow",
       "credit_note": "Hati za punguzo",
-      "quotation": "Nukuu za bei"
+      "quotation": "Nukuu za bei",
+      "recurring_invoice": "Ankara za kujirudia"
     },
     "entities": {
       "user": "Mtumiaji",
@@ -592,7 +594,8 @@
       "support_ticket": "Ombi la msaada",
       "utility_reading": "Usomaji wa mita",
       "credit_note": "Hati ya punguzo",
-      "quotation": "Nukuu ya bei"
+      "quotation": "Nukuu ya bei",
+      "recurring_invoice": "Ankara ya kujirudia"
     },
     "actor": {
       "USER": "Mtumiaji",
@@ -831,7 +834,13 @@
       "quotation_deleted": "Aliondoa rasimu ya nukuu",
       "quotation_exported": "Alihamisha nukuu",
       "quotation_sent": "Alituma nukuu",
-      "quotation_updated": "Alisasisha rasimu ya nukuu"
+      "quotation_updated": "Alisasisha rasimu ya nukuu",
+      "recurring_invoice_created": "Ankara ya kujirudia imeundwa",
+      "recurring_invoice_updated": "Ankara ya kujirudia imebadilishwa",
+      "recurring_invoice_paused": "Ankara ya kujirudia imesitishwa",
+      "recurring_invoice_resumed": "Ankara ya kujirudia imeendelezwa",
+      "recurring_invoice_ended": "Ankara ya kujirudia imemalizwa",
+      "recurring_invoice_run": "Kipindi cha ankara ya kujirudia kimetozwa"
     }
   },
   "settings": {
@@ -1963,7 +1972,8 @@
     "deleteTitle": "Futa rasimu hii ya ankara?",
     "deleteDescription": "Oda zake zitapatikana kutozwa tena.",
     "deleted": "Rasimu ya ankara imefutwa",
-    "credited": "Hati za punguzo"
+    "credited": "Hati za punguzo",
+    "fromRecurring": "Imetengenezwa na ratiba ya kujirudia kwa {{start}} – {{end}}:"
   },
   "payments": {
     "title": "Malipo",
@@ -3676,6 +3686,16 @@
         "title": "{{customer}} amekataa nukuu {{quotationNumber}}",
         "body": "{{note}}"
       }
+    },
+    "recurring_invoice": {
+      "drafted": {
+        "title": "Rasimu ya ankara ya {{customer}} iko tayari kukaguliwa",
+        "body": "{{schedule}} · {{period}}"
+      },
+      "failed": {
+        "title": "Ankara ya kujirudia “{{schedule}}” haikuweza kutengenezwa",
+        "body": "{{message}}"
+      }
     }
   },
   "messages": {
@@ -4234,7 +4254,30 @@
     "the_validity_date_has_passed_change_it_before_sending": "Tarehe ya mwisho imepita; ibadilishe kabla ya kutuma",
     "this_quotation_was_already_sent": "Nukuu hii ilishatumwa",
     "this_service_and_linen_type_is_already_quoted_on_another_lin_5v5bpb": "Huduma na aina hii ya nguo tayari ziko kwenye mstari mwingine",
-    "quotationnumber_expired_on_validuntil_ask_for_a_new_quotatio_1ynlma4": "Muda wa {{quotationNumber}} uliisha tarehe {{validUntil}}; omba nukuu mpya"
+    "quotationnumber_expired_on_validuntil_ask_for_a_new_quotatio_1ynlma4": "Muda wa {{quotationNumber}} uliisha tarehe {{validUntil}}; omba nukuu mpya",
+    "add_a_fixed_charge_or_include_delivered_orders": "Ongeza gharama ya kudumu au jumuisha oda zilizowasilishwa",
+    "issuing_invoices_automatically_needs_permission_to_issue_inv_3c1738": "Kutoa ankara kiotomatiki kunahitaji ruhusa ya kutoa ankara",
+    "left_as_a_draft_err": "Imeachwa kama rasimu: {{err}}",
+    "must_be_at_most_120_characters": "Lisizidi herufi 120",
+    "only_a_paused_schedule_can_be_resumed": "Ratiba iliyositishwa pekee ndiyo inaweza kuendelezwa",
+    "only_an_active_schedule_can_be_paused": "Ratiba inayoendelea pekee ndiyo inaweza kusitishwa",
+    "only_an_active_schedule_can_bill": "Ratiba inayoendelea pekee ndiyo inaweza kutoza",
+    "recurring_invoice_not_found": "Ankara ya kujirudia haikupatikana",
+    "the_customer_frequency_and_start_date_cannot_change_once_a_p_1dfua4u": "Mteja, marudio na tarehe ya kuanza haviwezi kubadilika baada ya kipindi kutozwa; maliza ratiba hii na uanzishe mpya",
+    "the_end_date_cannot_be_before_the_start_date": "Tarehe ya mwisho haiwezi kuwa kabla ya tarehe ya kuanza",
+    "the_schedule_changed_meanwhile_reload_it_and_try_again": "Ratiba ilibadilika wakati huo; ipakie upya kisha ujaribu tena",
+    "the_start_date_can_be_at_most_92_days_ago": "Tarehe ya kuanza isiwe zaidi ya siku 92 zilizopita",
+    "this_period_has_already_been_billed": "Kipindi hiki tayari kimetozwa",
+    "this_schedule_has_already_ended": "Ratiba hii tayari imekwisha",
+    "this_schedule_has_ended_and_cannot_be_changed": "Ratiba hii imekwisha na haiwezi kubadilishwa",
+    "no_delivered_orders_to_bill_in_this_period": "Hakuna oda zilizowasilishwa za kutoza katika kipindi hiki",
+    "count_delivered_order_s_left_out_until_their_per_kg_items_ar_1vjwhui": "Oda {{count}} zilizowasilishwa zimeachwa hadi bidhaa zake za kwa-kilo zipimwe",
+    "the_invoice_could_not_be_made_because_of_an_unexpected_error": "Ankara haikuweza kutengenezwa kwa sababu ya hitilafu isiyotarajiwa",
+    "the_workspace_is_read_only_until_its_subscription_is_renewed": "Eneo la kazi ni la kusoma tu hadi usajili wake utakapofanywa upya",
+    "the_person_this_schedule_runs_as_can_no_longer_sign_in_save_1hiowhi": "Mtu ambaye ratiba hii inaendeshwa kwa jina lake hawezi tena kuingia; hifadhi ratiba tena ili iendeshwe kwa jina lako",
+    "the_person_this_schedule_runs_as_can_no_longer_create_invoic_p0ju1u": "Mtu ambaye ratiba hii inaendeshwa kwa jina lake hawezi tena kutengeneza ankara; hifadhi ratiba tena ili iendeshwe kwa jina lako",
+    "the_person_this_schedule_runs_as_can_no_longer_issue_invoice_q643vb": "Mtu ambaye ratiba hii inaendeshwa kwa jina lake hawezi tena kutoa ankara; hifadhi ratiba tena ili iendeshwe kwa jina lako",
+    "the_person_this_schedule_runs_as_no_longer_works_at_its_bran_kmsodh": "Mtu ambaye ratiba hii inaendeshwa kwa jina lake hafanyi kazi tena kwenye tawi lake; hifadhi ratiba tena ili iendeshwe kwa jina lako"
   },
   "validation": {
     "zod": {
@@ -5970,5 +6013,105 @@
       "declinedStaff": "Kukataliwa kulirekodiwa na {{name}} tarehe {{date}}",
       "declinedPortal": "Ilikataliwa na {{name}} kwenye tovuti ya wateja tarehe {{date}}"
     }
+  },
+  "recurringStatus": {
+    "ACTIVE": "Inaendelea",
+    "PAUSED": "Imesitishwa",
+    "ENDED": "Imekwisha"
+  },
+  "recurringRunStatus": {
+    "CREATED": "Rasimu imetengenezwa",
+    "ISSUED": "Imetolewa",
+    "SKIPPED": "Hakuna cha kutoza",
+    "FAILED": "Imeshindwa"
+  },
+  "recurringFrequency": {
+    "WEEKLY": "Kila wiki",
+    "MONTHLY": "Kila mwezi",
+    "QUARTERLY": "Kila robo mwaka"
+  },
+  "recurringInvoices": {
+    "title": "Ankara za kujirudia",
+    "description": "Toza wateja kila wiki, mwezi au robo mwaka kwa gharama za kudumu na oda zilizowasilishwa.",
+    "create": "Ratiba mpya",
+    "searchPlaceholder": "Ratiba au mteja",
+    "noMatches": "Hakuna ratiba inayolingana",
+    "empty": "Bado hakuna ankara za kujirudia",
+    "emptyDescription": "Weka ratiba ili kumtoza mteja mara kwa mara bila kutengeneza kila ankara kwa mkono.",
+    "plusOrders": "+ oda zilizowasilishwa",
+    "newCrumb": "Mpya",
+    "detailCrumb": "Ratiba",
+    "editCrumb": "Hariri",
+    "fields": {
+      "name": "Ratiba",
+      "frequency": "Marudio",
+      "nextBilling": "Utozaji ujao",
+      "nextPeriod": "Kipindi kijacho",
+      "fixedCharges": "Gharama za kudumu",
+      "startDate": "Tarehe ya kuanza",
+      "endDate": "Tarehe ya mwisho",
+      "orders": "Oda zilizowasilishwa",
+      "issuing": "Ankara",
+      "notes": "Maelezo ya ankara",
+      "period": "Kipindi",
+      "invoice": "Ankara"
+    },
+    "edit": "Hariri",
+    "billNow": "Toza sasa",
+    "pause": "Sitisha",
+    "resume": "Endeleza",
+    "end": "Maliza ratiba",
+    "endTitle": "Maliza ratiba hii?",
+    "endDescription": "“{{name}}” haitatengeneza ankara zaidi. Ankara ilizokwisha tengeneza hazibadiliki. Hili haliwezi kutenduliwa.",
+    "ended": "Ratiba imemalizwa",
+    "paused": "Ratiba imesitishwa",
+    "resumed": "Ratiba imeendelezwa",
+    "billed": "Utozaji umefanyika kwa vipindi vilivyokwisha",
+    "nothingDue": "Hakuna kipindi kilichokwisha bado: hakuna cha kutoza",
+    "failedBanner": "Utozaji wa mwisho ulishindwa na utajaribiwa tena",
+    "noEnd": "Hakuna tarehe ya mwisho",
+    "ordersIncluded": "Huongezwa kwenye kila ankara",
+    "ordersExcluded": "Hazijumuishwi",
+    "issueAutomatically": "Hutolewa kiotomatiki",
+    "leaveDraft": "Huachwa kama rasimu kwa ukaguzi",
+    "fixedTitle": "Gharama za kudumu",
+    "fixedDescription": "Huongezwa kwenye kila ankara, kama kodi ya nguo au ada ya huduma. Kipindi huongezwa kwenye kila maelezo.",
+    "noFixed": "Hakuna gharama za kudumu.",
+    "fixedSubtotal": "Gharama za kudumu kwa kila kipindi:",
+    "runsTitle": "Historia ya utozaji",
+    "runsDescription": "Vipindi vya karibuni, cha mwisho kwanza.",
+    "noRuns": "Bado hakuna kipindi kilichotozwa.",
+    "ordersCount_one": "Oda {{count}}",
+    "ordersCount_other": "Oda {{count}}",
+    "howItWorks": "Jinsi inavyofanya kazi",
+    "inArrears": "Kila kipindi hutozwa siku inayofuata baada ya kukwisha.",
+    "runsAs": "Ankara hutengenezwa kwa jina la {{name}}, aliyehifadhi au kuendeleza ratiba hii mara ya mwisho, na tu wakati ana ruhusa ya kutengeneza ankara.",
+    "ordersRule": "Oda za tawi hili zilizowasilishwa kabla ya siku ya utozaji na bado hazijatozwa huongezwa. Oda za kwa-kilo husubiri hadi zipimwe.",
+    "createdOn": "Imeundwa {{date}}",
+    "newTitle": "Ankara mpya ya kujirudia",
+    "editTitle": "Hariri ankara ya kujirudia",
+    "formDescription": "Chagua unayemtoza, mara ngapi na kila ankara itakuwa na nini.",
+    "notEditable": "Ratiba hii imekwisha na haiwezi kubadilishwa tena.",
+    "backToSchedule": "Rudi kwenye ratiba",
+    "sections": {
+      "schedule": "Ratiba",
+      "billing": "Kila ankara inajumuisha nini"
+    },
+    "lockedHint": "Kipindi kimeshatozwa, kwa hiyo mteja, marudio na tarehe ya kuanza haviwezi kubadilika. Maliza ratiba na uanzishe mpya ili kuvibadilisha.",
+    "nameHint": "Kwa ajili ya timu yako, mf. “Kodi ya nguo ya kila mwezi”.",
+    "startHint": "Siku ya kwanza ya kipindi cha kwanza. Inaweza kuwa hadi siku 92 zilizopita.",
+    "endHint": "Si lazima. Hakuna kipindi kinachoanza baada ya siku hii kitakachotozwa.",
+    "includeOrders": "Jumuisha oda zilizowasilishwa",
+    "includeOrdersHint": "Ongeza oda za mteja za tawi hili zilizowasilishwa ambazo bado hazijatozwa.",
+    "autoIssue": "Toa kiotomatiki",
+    "autoIssueHint": "Toa kila ankara mara moja badala ya kuacha rasimu kwa ukaguzi.",
+    "autoIssueNeedsPermission": "Inahitaji ruhusa ya kutoa ankara. Rasimu huachwa kwa mwenye ruhusa.",
+    "addCharge": "Ongeza gharama",
+    "removeCharge": "Ondoa gharama {{number}}",
+    "notesLabel": "Maelezo kwenye kila ankara",
+    "notesHint": "Huchapishwa chini ya kipindi cha utozaji kwenye kila ankara.",
+    "saveRunsAsYou": "Kuhifadhi kunakufanya wewe kuwa mtu ambaye ratiba hii inatoza kwa jina lake.",
+    "saved": "Ratiba imehifadhiwa",
+    "created": "Ratiba imeundwa"
   }
 }

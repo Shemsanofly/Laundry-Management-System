@@ -51,7 +51,8 @@
     "paymentRequests": "Mobile-money requests",
     "support": "Help & support",
     "creditNotes": "Credit notes",
-    "quotations": "Quotations"
+    "quotations": "Quotations",
+    "recurringInvoices": "Recurring invoices"
   },
   "common": {
     "back": "Back",
@@ -549,7 +550,8 @@
       "subscription": "Subscription",
       "platform": "LinenFlow support access",
       "credit_note": "Credit notes",
-      "quotation": "Quotations"
+      "quotation": "Quotations",
+      "recurring_invoice": "Recurring invoices"
     },
     "entities": {
       "user": "User",
@@ -592,7 +594,8 @@
       "support_ticket": "Support request",
       "utility_reading": "Meter reading",
       "credit_note": "Credit note",
-      "quotation": "Quotation"
+      "quotation": "Quotation",
+      "recurring_invoice": "Recurring invoice"
     },
     "actor": {
       "USER": "User",
@@ -831,7 +834,13 @@
       "quotation_deleted": "Deleted a draft quotation",
       "quotation_exported": "Exported quotations",
       "quotation_sent": "Sent a quotation",
-      "quotation_updated": "Updated a draft quotation"
+      "quotation_updated": "Updated a draft quotation",
+      "recurring_invoice_created": "Recurring invoice created",
+      "recurring_invoice_updated": "Recurring invoice changed",
+      "recurring_invoice_paused": "Recurring invoice paused",
+      "recurring_invoice_resumed": "Recurring invoice resumed",
+      "recurring_invoice_ended": "Recurring invoice ended",
+      "recurring_invoice_run": "Recurring invoice period billed"
     }
   },
   "settings": {
@@ -1963,7 +1972,8 @@
     "deleteTitle": "Delete this draft invoice?",
     "deleteDescription": "Its orders become available to invoice again.",
     "deleted": "Draft invoice deleted",
-    "credited": "Credit notes"
+    "credited": "Credit notes",
+    "fromRecurring": "Made by a recurring schedule for {{start}} – {{end}}:"
   },
   "payments": {
     "title": "Payments",
@@ -3676,6 +3686,16 @@
         "title": "{{customer}} declined quotation {{quotationNumber}}",
         "body": "{{note}}"
       }
+    },
+    "recurring_invoice": {
+      "drafted": {
+        "title": "Draft invoice for {{customer}} is ready to review",
+        "body": "{{schedule}} · {{period}}"
+      },
+      "failed": {
+        "title": "Recurring invoice “{{schedule}}” could not be made",
+        "body": "{{message}}"
+      }
     }
   },
   "messages": {
@@ -4234,7 +4254,30 @@
     "the_validity_date_has_passed_change_it_before_sending": "The validity date has passed; change it before sending",
     "this_quotation_was_already_sent": "This quotation was already sent",
     "this_service_and_linen_type_is_already_quoted_on_another_lin_5v5bpb": "This service and linen type is already quoted on another line",
-    "quotationnumber_expired_on_validuntil_ask_for_a_new_quotatio_1ynlma4": "{{quotationNumber}} expired on {{validUntil}}; ask for a new quotation"
+    "quotationnumber_expired_on_validuntil_ask_for_a_new_quotatio_1ynlma4": "{{quotationNumber}} expired on {{validUntil}}; ask for a new quotation",
+    "add_a_fixed_charge_or_include_delivered_orders": "Add a fixed charge or include delivered orders",
+    "issuing_invoices_automatically_needs_permission_to_issue_inv_3c1738": "Issuing invoices automatically needs permission to issue invoices",
+    "left_as_a_draft_err": "Left as a draft: {{err}}",
+    "must_be_at_most_120_characters": "Must be at most 120 characters",
+    "only_a_paused_schedule_can_be_resumed": "Only a paused schedule can be resumed",
+    "only_an_active_schedule_can_be_paused": "Only an active schedule can be paused",
+    "only_an_active_schedule_can_bill": "Only an active schedule can bill",
+    "recurring_invoice_not_found": "Recurring invoice not found",
+    "the_customer_frequency_and_start_date_cannot_change_once_a_p_1dfua4u": "The customer, frequency and start date cannot change once a period has been billed; end this schedule and start a new one",
+    "the_end_date_cannot_be_before_the_start_date": "The end date cannot be before the start date",
+    "the_schedule_changed_meanwhile_reload_it_and_try_again": "The schedule changed meanwhile; reload it and try again",
+    "the_start_date_can_be_at_most_92_days_ago": "The start date can be at most 92 days ago",
+    "this_period_has_already_been_billed": "This period has already been billed",
+    "this_schedule_has_already_ended": "This schedule has already ended",
+    "this_schedule_has_ended_and_cannot_be_changed": "This schedule has ended and cannot be changed",
+    "no_delivered_orders_to_bill_in_this_period": "No delivered orders to bill in this period",
+    "count_delivered_order_s_left_out_until_their_per_kg_items_ar_1vjwhui": "{{count}} delivered order(s) left out until their per-kg items are weighed",
+    "the_invoice_could_not_be_made_because_of_an_unexpected_error": "The invoice could not be made because of an unexpected error",
+    "the_workspace_is_read_only_until_its_subscription_is_renewed": "The workspace is read-only until its subscription is renewed",
+    "the_person_this_schedule_runs_as_can_no_longer_sign_in_save_1hiowhi": "The person this schedule runs as can no longer sign in; save the schedule again to run it as yourself",
+    "the_person_this_schedule_runs_as_can_no_longer_create_invoic_p0ju1u": "The person this schedule runs as can no longer create invoices; save the schedule again to run it as yourself",
+    "the_person_this_schedule_runs_as_can_no_longer_issue_invoice_q643vb": "The person this schedule runs as can no longer issue invoices; save the schedule again to run it as yourself",
+    "the_person_this_schedule_runs_as_no_longer_works_at_its_bran_kmsodh": "The person this schedule runs as no longer works at its branch; save the schedule again to run it as yourself"
   },
   "validation": {
     "zod": {
@@ -5970,5 +6013,105 @@
       "declinedStaff": "Decline recorded by {{name}} on {{date}}",
       "declinedPortal": "Declined by {{name}} in the customer portal on {{date}}"
     }
+  },
+  "recurringStatus": {
+    "ACTIVE": "Active",
+    "PAUSED": "Paused",
+    "ENDED": "Ended"
+  },
+  "recurringRunStatus": {
+    "CREATED": "Draft made",
+    "ISSUED": "Issued",
+    "SKIPPED": "Nothing to bill",
+    "FAILED": "Failed"
+  },
+  "recurringFrequency": {
+    "WEEKLY": "Weekly",
+    "MONTHLY": "Monthly",
+    "QUARTERLY": "Quarterly"
+  },
+  "recurringInvoices": {
+    "title": "Recurring invoices",
+    "description": "Bill customers every week, month or quarter for fixed charges and delivered orders.",
+    "create": "New schedule",
+    "searchPlaceholder": "Schedule or customer",
+    "noMatches": "No schedules match",
+    "empty": "No recurring invoices yet",
+    "emptyDescription": "Set up a schedule to bill a customer regularly without building each invoice by hand.",
+    "plusOrders": "+ delivered orders",
+    "newCrumb": "New",
+    "detailCrumb": "Schedule",
+    "editCrumb": "Edit",
+    "fields": {
+      "name": "Schedule",
+      "frequency": "Frequency",
+      "nextBilling": "Next billing",
+      "nextPeriod": "Next period",
+      "fixedCharges": "Fixed charges",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "orders": "Delivered orders",
+      "issuing": "Invoices",
+      "notes": "Invoice notes",
+      "period": "Period",
+      "invoice": "Invoice"
+    },
+    "edit": "Edit",
+    "billNow": "Bill now",
+    "pause": "Pause",
+    "resume": "Resume",
+    "end": "End schedule",
+    "endTitle": "End this schedule?",
+    "endDescription": "“{{name}}” will make no more invoices. Invoices it already made are not changed. This cannot be undone.",
+    "ended": "Schedule ended",
+    "paused": "Schedule paused",
+    "resumed": "Schedule resumed",
+    "billed": "Billing done for the periods that have ended",
+    "nothingDue": "No period has ended yet: nothing to bill",
+    "failedBanner": "The last billing run failed and will be tried again",
+    "noEnd": "No end date",
+    "ordersIncluded": "Added to each invoice",
+    "ordersExcluded": "Not included",
+    "issueAutomatically": "Issued automatically",
+    "leaveDraft": "Left as drafts for review",
+    "fixedTitle": "Fixed charges",
+    "fixedDescription": "Added to every invoice, such as linen rental or a service fee. The period is added to each description.",
+    "noFixed": "No fixed charges.",
+    "fixedSubtotal": "Fixed charges per period:",
+    "runsTitle": "Billing history",
+    "runsDescription": "The most recent periods, newest first.",
+    "noRuns": "No period has been billed yet.",
+    "ordersCount_one": "{{count}} order",
+    "ordersCount_other": "{{count}} orders",
+    "howItWorks": "How it works",
+    "inArrears": "Each period is billed on the day after it ends.",
+    "runsAs": "Invoices are made in the name of {{name}}, who last saved or resumed this schedule, and only while they may create invoices.",
+    "ordersRule": "Orders of this branch delivered before the billing day and not yet invoiced are added. Per-kg orders wait until they are weighed.",
+    "createdOn": "Created {{date}}",
+    "newTitle": "New recurring invoice",
+    "editTitle": "Edit recurring invoice",
+    "formDescription": "Choose who to bill, how often and what each invoice holds.",
+    "notEditable": "This schedule has ended and can no longer be changed.",
+    "backToSchedule": "Back to the schedule",
+    "sections": {
+      "schedule": "Schedule",
+      "billing": "What each invoice includes"
+    },
+    "lockedHint": "A period has been billed, so the customer, frequency and start date are fixed. End the schedule and start a new one to change them.",
+    "nameHint": "For your team, e.g. “Monthly linen rental”.",
+    "startHint": "The first day of the first period. It can be up to 92 days ago.",
+    "endHint": "Optional. No period starting after this day is billed.",
+    "includeOrders": "Include delivered orders",
+    "includeOrdersHint": "Add the customer's delivered orders of this branch that are not yet invoiced.",
+    "autoIssue": "Issue automatically",
+    "autoIssueHint": "Issue each invoice at once instead of leaving a draft for review.",
+    "autoIssueNeedsPermission": "Needs permission to issue invoices. Drafts are left for someone who can.",
+    "addCharge": "Add charge",
+    "removeCharge": "Remove charge {{number}}",
+    "notesLabel": "Notes on each invoice",
+    "notesHint": "Printed under the billing period on every invoice.",
+    "saveRunsAsYou": "Saving makes you the person this schedule bills as.",
+    "saved": "Schedule saved",
+    "created": "Schedule created"
   }
 }

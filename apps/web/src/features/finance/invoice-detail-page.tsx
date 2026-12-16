@@ -7,6 +7,7 @@ import {
   FileCheck2Icon,
   FileMinusIcon,
   InfoIcon,
+  RepeatIcon,
   ReceiptIcon,
   Trash2Icon,
 } from 'lucide-react';
@@ -199,6 +200,23 @@ export function InvoiceDetailPage() {
             {t('invoices.voidedOn', { date: f.dateTime(inv.voidedAt) })}
           </p>
           {inv.voidReason && <p className="text-muted-foreground mt-1">{inv.voidReason}</p>}
+        </div>
+      )}
+      {inv.recurring && (
+        <div className="bg-muted/50 text-muted-foreground mb-6 flex gap-2 rounded-xl border p-4 text-sm">
+          <RepeatIcon className="mt-0.5 size-4 shrink-0" />
+          <p>
+            {t('invoices.fromRecurring', {
+              start: f.date(dateOnlyAsInstant(inv.recurring.periodStart)),
+              end: f.date(dateOnlyAsInstant(inv.recurring.periodEnd)),
+            })}{' '}
+            <Link
+              to={`/recurring-invoices/${inv.recurring.id}`}
+              className="text-primary font-medium hover:underline"
+            >
+              {inv.recurring.name}
+            </Link>
+          </p>
         </div>
       )}
       {isDraft && (

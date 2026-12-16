@@ -12,6 +12,7 @@ import {
   FactoryIcon,
   FileMinusIcon,
   FileSignatureIcon,
+  RepeatIcon,
   FileTextIcon,
   GaugeIcon,
   HomeIcon,
@@ -183,6 +184,12 @@ export const NAV: NavGroup[] = [
         to: '/credit-notes',
         labelKey: 'nav.creditNotes',
         icon: FileMinusIcon,
+        anyOf: ['invoices.view'],
+      },
+      {
+        to: '/recurring-invoices',
+        labelKey: 'nav.recurringInvoices',
+        icon: RepeatIcon,
         anyOf: ['invoices.view'],
       },
       {

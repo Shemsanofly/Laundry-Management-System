@@ -122,6 +122,26 @@ const QuotationEditPage = React.lazy(() =>
     default: m.QuotationEditPage,
   })),
 );
+const RecurringInvoicesPage = React.lazy(() =>
+  import('@/features/finance/recurring-invoices-page').then((m) => ({
+    default: m.RecurringInvoicesPage,
+  })),
+);
+const RecurringInvoiceDetailPage = React.lazy(() =>
+  import('@/features/finance/recurring-invoices-page').then((m) => ({
+    default: m.RecurringInvoiceDetailPage,
+  })),
+);
+const RecurringInvoiceNewPage = React.lazy(() =>
+  import('@/features/finance/recurring-invoice-form-page').then((m) => ({
+    default: m.RecurringInvoiceNewPage,
+  })),
+);
+const RecurringInvoiceEditPage = React.lazy(() =>
+  import('@/features/finance/recurring-invoice-form-page').then((m) => ({
+    default: m.RecurringInvoiceEditPage,
+  })),
+);
 const PaymentsPage = React.lazy(() =>
   import('@/features/finance/payments-page').then((m) => ({ default: m.PaymentsPage })),
 );
@@ -354,6 +374,43 @@ export const router = createBrowserRouter([
                         element: (
                           <RequirePermission anyOf={['quotations.edit']}>
                             <QuotationEditPage />
+                          </RequirePermission>
+                        ),
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                path: 'recurring-invoices',
+                handle: crumb('nav.recurringInvoices'),
+                element: (
+                  <RequirePermission anyOf={['invoices.view']}>
+                    <Outlet />
+                  </RequirePermission>
+                ),
+                children: [
+                  { index: true, element: <RecurringInvoicesPage /> },
+                  {
+                    path: 'new',
+                    handle: crumb('recurringInvoices.newCrumb'),
+                    element: (
+                      <RequirePermission anyOf={['invoices.create']}>
+                        <RecurringInvoiceNewPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: ':id',
+                    handle: crumb('recurringInvoices.detailCrumb'),
+                    children: [
+                      { index: true, element: <RecurringInvoiceDetailPage /> },
+                      {
+                        path: 'edit',
+                        handle: crumb('recurringInvoices.editCrumb'),
+                        element: (
+                          <RequirePermission anyOf={['invoices.create']}>
+                            <RecurringInvoiceEditPage />
                           </RequirePermission>
                         ),
                       },

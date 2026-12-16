@@ -55,6 +55,11 @@ export function useRealtime(): ConnectionState {
       void qc.invalidateQueries({ queryKey: ['notifications'] });
       // A customer answered a quotation in the portal: refresh the quotation screens.
       if (n.type.startsWith('quotation.')) void qc.invalidateQueries({ queryKey: ['quotations'] });
+      // A recurring schedule billed (or failed to): refresh its screens and the invoice lists.
+      if (n.type.startsWith('recurring_invoice.')) {
+        void qc.invalidateQueries({ queryKey: ['recurring-invoices'] });
+        void qc.invalidateQueries({ queryKey: ['invoices'] });
+      }
       announceNotification(n, (link) => void navigateRef.current(link), settingsRef.current);
     });
     socket.on('role:changed', (p: { roleId: string }) => {

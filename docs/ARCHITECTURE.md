@@ -57,7 +57,7 @@ flowchart LR
   subgraph Server["LinenFlow API (Node 22, Express 5)"]
     REST[REST /api/v1]
     WS[Socket.IO]
-    JOBS[Scheduled jobs<br/>reminders, recurring collections]
+    JOBS[Scheduled jobs<br/>reminders, recurring collections,<br/>recurring invoices]
   end
   DB[(PostgreSQL 16)]
   FS[(File storage<br/>local disk → S3-compatible)]
@@ -617,6 +617,10 @@ erDiagram
   Quotation ||--o{ QuotationLine : ""
   Quotation }o--o| PriceList : "converted into"
   Quotation }o--o| Quotation : "copied from"
+  Customer ||--o{ RecurringInvoice : ""
+  RecurringInvoice ||--o{ RecurringInvoiceLine : "fixed charges"
+  RecurringInvoice ||--o{ RecurringInvoiceRun : "one per period"
+  RecurringInvoiceRun |o--o| Invoice : "made"
   DeliveryRun {
     string id PK
     string runNumber "RUN-YYYY-000001"
@@ -682,6 +686,22 @@ erDiagram
     enum unit "PIECE|KG"
     decimal unitPrice
     decimal amount
+  }
+  RecurringInvoice {
+    string branchId FK
+    enum frequency "WEEKLY|MONTHLY|QUARTERLY"
+    enum status "ACTIVE|PAUSED|ENDED"
+    date startDate
+    date endDate "optional"
+    int periodIndex "next period to bill"
+    date nextRunDate "null once ended"
+    string actingUserId FK "invoices are made as this user"
+  }
+  RecurringInvoiceRun {
+    date periodStart UK "per schedule"
+    date periodEnd
+    enum status "CREATED|ISSUED|SKIPPED|FAILED"
+    string invoiceId FK "unique"
   }
   Payment {
     string id PK
@@ -755,6 +775,30 @@ erDiagram
   notifies staff with `quotations.approve`. Quotations are not emailed and are not branch-scoped
   (they belong to the customer). Branch managers and accountants get the `quotations.*`
   permissions by default.
+- **Recurring invoices** bill a customer every week, month or quarter, in arrears. A schedule
+  names the customer, branch, start date (at most 92 days back), an optional end date, fixed
+  charges (rental, a service fee) and whether to add the customer's delivered, not yet invoiced
+  orders of that branch. Period _n_ starts _n_ periods after the start date (monthly periods keep
+  the start day, clamped to short months) and is billed on the day after it ends, in the
+  workspace's time zone. The job `recurring-invoices` (`jobs/recurring-invoices.ts`, every 30
+  minutes, advisory-locked like the other jobs) bills each due period, catching up at most 13 at
+  a time: it drafts an invoice through the same `draftInvoice` as staff do (VAT at the workspace
+  rate; fixed charges carry the period in their description; orders delivered before the billing
+  day are added, per-kg orders not yet weighed wait and are mentioned on the run) and, if the
+  schedule says so, issues it. A period with nothing to bill is recorded as skipped. Billing a
+  period and moving the schedule on happen in the invoice's own transaction through a
+  conditional update on the period index, so a period is billed once even when two instances or
+  "Bill now" race; `RecurringInvoiceRun` is unique per schedule and period. The job has no user
+  of its own: a schedule runs as its acting user (whoever last created, saved or resumed it),
+  whose account, `invoices.create` (and `invoices.approve` for automatic issuing), branch access
+  and workspace subscription are checked at every run. If a check fails, the period is recorded
+  as FAILED, is not skipped, and is retried on the next run; the acting user and invoice
+  approvers are notified once. Drafts notify `invoices.approve` holders at the branch. Paused
+  schedules bill nothing, and resuming skips the periods that ended meanwhile (their delivered
+  orders still reach the next invoice). Once a period has been billed, customer, frequency and
+  start date are fixed; an ended schedule cannot change. Managing schedules needs
+  `invoices.create`; reading them `invoices.view`; both are branch-scoped. Invoices made this way
+  link back to their schedule and period.
 - PDFs (invoice, receipt, delivery note, credit note, statement, quotation) are generated server-side with pdfkit and state that they
   are not fiscal (EFD) receipts.
 
@@ -889,8 +933,8 @@ carries a basis:
 
 Tests (`apps/api/test/costing.test.ts`) check these figures against hand-calculated values.
 
-**Not built yet (moved to later phases):** recurring invoices. Credit notes, customer account
-statements and quotations were added later (§5.4). Linen
+Credit notes, customer account statements, quotations and recurring invoices were added later
+(§5.4). Linen
 bags, scan events and customer complaints arrived in Phase 4 (§5.6).
 
 ### 5.6 Customer experience: portal, scanning, signatures and offline _(Phase 4 — implemented)_

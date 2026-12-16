@@ -220,6 +220,12 @@ export const AUDIT_ACTIONS = [
   'quotation.exported',
   'quotation.sent',
   'quotation.updated',
+  'recurring_invoice.created',
+  'recurring_invoice.ended',
+  'recurring_invoice.paused',
+  'recurring_invoice.resumed',
+  'recurring_invoice.run',
+  'recurring_invoice.updated',
 
   'report.exported',
 
@@ -307,6 +313,7 @@ export const AUDIT_ENTITY_TYPES = [
   'production_batch',
   'purchase_order',
   'quotation',
+  'recurring_invoice',
   'report',
   'role',
   'service',

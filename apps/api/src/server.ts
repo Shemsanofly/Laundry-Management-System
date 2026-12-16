@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { startMaintenanceReminders } from './jobs/maintenance-reminders.js';
 import { startPaymentRequestJob } from './jobs/payment-requests.js';
+import { startRecurringInvoices } from './jobs/recurring-invoices.js';
 import { startReminders } from './jobs/reminders.js';
 import { startSubscriptionLifecycle } from './jobs/subscription-lifecycle.js';
 import { startOutboundMessages } from './modules/messaging/outbound.job.js';
@@ -26,6 +27,7 @@ async function main() {
   const stopSubscriptionLifecycle = startSubscriptionLifecycle();
   const stopOutboundMessages = startOutboundMessages();
   const stopPaymentRequestJob = startPaymentRequestJob();
+  const stopRecurringInvoices = startRecurringInvoices();
 
   server.listen(env.PORT, env.HOST, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'LinenFlow API listening');
@@ -42,6 +44,7 @@ async function main() {
     stopSubscriptionLifecycle();
     stopOutboundMessages();
     stopPaymentRequestJob();
+    stopRecurringInvoices();
     const force = setTimeout(() => {
       logger.error('forced shutdown after timeout');
       process.exit(1);

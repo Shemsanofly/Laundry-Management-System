@@ -6,6 +6,8 @@ import type {
   OrderPriority,
   OrderStatus,
   QuotationStatus,
+  RecurringInvoiceStatus,
+  RecurringRunStatus,
   RunStatus,
   StopStatus,
 } from '@linenflow/shared';
@@ -146,4 +148,27 @@ const DISCREPANCY_VARIANT: Record<DiscrepancyStatus, Variant> = {
 export function DiscrepancyStatusBadge({ status }: { status: DiscrepancyStatus }) {
   const { t } = useTranslation();
   return <Badge variant={DISCREPANCY_VARIANT[status]}>{t(`discrepancyStatus.${status}`)}</Badge>;
+}
+
+const RECURRING_VARIANT: Record<RecurringInvoiceStatus, Variant> = {
+  ACTIVE: 'success',
+  PAUSED: 'warning',
+  ENDED: 'outline',
+};
+
+export function RecurringStatusBadge({ status }: { status: RecurringInvoiceStatus }) {
+  const { t } = useTranslation();
+  return <Badge variant={RECURRING_VARIANT[status]}>{t(`recurringStatus.${status}`)}</Badge>;
+}
+
+const RECURRING_RUN_VARIANT: Record<RecurringRunStatus, Variant> = {
+  CREATED: 'info',
+  ISSUED: 'success',
+  SKIPPED: 'secondary',
+  FAILED: 'destructive',
+};
+
+export function RecurringRunBadge({ status }: { status: RecurringRunStatus }) {
+  const { t } = useTranslation();
+  return <Badge variant={RECURRING_RUN_VARIANT[status]}>{t(`recurringRunStatus.${status}`)}</Badge>;
 }

@@ -546,6 +546,56 @@ export const quotationDeclineSchema = z.object({
     .max(255, 'Must be at most 255 characters'),
 });
 
+// ── Recurring invoices ─────────────────────────────────────────────────────
+
+/**
+ * A schedule bills a customer every period, in arrears: once a period has ended, a draft invoice
+ * is made with the schedule's fixed charges and, if chosen, the customer's delivered orders not
+ * yet invoiced. ACTIVE schedules run; PAUSED ones skip the periods that pass while paused; ENDED
+ * is final.
+ */
+export const RECURRING_FREQUENCIES = ['WEEKLY', 'MONTHLY', 'QUARTERLY'] as const;
+export type RecurringFrequency = (typeof RECURRING_FREQUENCIES)[number];
+export const RECURRING_INVOICE_STATUSES = ['ACTIVE', 'PAUSED', 'ENDED'] as const;
+export type RecurringInvoiceStatus = (typeof RECURRING_INVOICE_STATUSES)[number];
+/** CREATED: a draft was made; ISSUED: it was issued too; SKIPPED: nothing to bill; FAILED. */
+export const RECURRING_RUN_STATUSES = ['CREATED', 'ISSUED', 'SKIPPED', 'FAILED'] as const;
+export type RecurringRunStatus = (typeof RECURRING_RUN_STATUSES)[number];
+/** How far back a schedule may start, so a new one never bills years of periods at once. */
+export const RECURRING_MAX_BACKDATE_DAYS = 92;
+
+export const recurringInvoiceInputSchema = z
+  .object({
+    customerId: z.string().min(1, 'Select a customer').max(40),
+    branchId: z.string().min(1, 'Select a branch').max(40),
+    name: z
+      .string()
+      .trim()
+      .min(3, 'Must be at least 3 characters')
+      .max(120, 'Must be at most 120 characters'),
+    frequency: z.enum(RECURRING_FREQUENCIES),
+    /** First day of the first period billed. */
+    startDate: dateOnlySchema,
+    /** No period starting after this day is billed. */
+    endDate: dateOnlySchema.nullable().optional(),
+    /** Add the customer's delivered, not yet invoiced orders of the branch to each invoice. */
+    includeOrders: z.boolean(),
+    /** Issue each invoice at once instead of leaving a draft for review. */
+    autoIssue: z.boolean(),
+    notes: optionalText(1000),
+    /** Fixed charges added every period (linen rental, a service fee …). */
+    lines: z.array(creditNoteLineSchema).max(50),
+  })
+  .refine((r) => r.includeOrders || r.lines.length > 0, {
+    path: ['lines'],
+    message: 'Add a fixed charge or include delivered orders',
+  })
+  .refine((r) => !r.endDate || r.endDate >= r.startDate, {
+    path: ['endDate'],
+    message: 'The end date cannot be before the start date',
+  });
+export type RecurringInvoiceInput = z.input<typeof recurringInvoiceInputSchema>;
+
 export const paymentCreateSchema = z
   .object({
     customerId: z.string().min(1, 'Select a customer'),

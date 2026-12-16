@@ -20,6 +20,9 @@ import {
   STOP_STATUSES,
   STOP_TYPES,
   QUOTATION_STATUSES,
+  RECURRING_FREQUENCIES,
+  RECURRING_INVOICE_STATUSES,
+  RECURRING_RUN_STATUSES,
   currencySchema,
 } from './operations.js';
 
@@ -381,6 +384,10 @@ export const invoiceDetailDto = invoiceSummaryDto.extend({
     }),
   ),
   orders: z.array(z.object({ id: z.string(), orderNumber: z.string(), status })),
+  /** The recurring schedule and period this invoice was made for, if any. */
+  recurring: z
+    .object({ id: z.string(), name: z.string(), periodStart: z.string(), periodEnd: z.string() })
+    .nullable(),
   payments: z.array(
     z.object({
       paymentId: z.string(),
@@ -751,3 +758,66 @@ export const quotationDefaultsDto = z.object({
   vatRatePct: z.string(),
 });
 export type QuotationDefaultsDto = z.infer<typeof quotationDefaultsDto>;
+
+// ── Recurring invoices ──────────────────────────────────────────────────────
+
+export const recurringInvoiceSummaryDto = z.object({
+  id: z.string(),
+  name: z.string(),
+  customer: ref,
+  branch: ref,
+  currency: z.string(),
+  frequency: z.enum(RECURRING_FREQUENCIES),
+  status: z.enum(RECURRING_INVOICE_STATUSES),
+  startDate: z.string(),
+  endDate: z.string().nullable(),
+  includeOrders: z.boolean(),
+  autoIssue: z.boolean(),
+  /** Sum of the fixed charges, before VAT. */
+  fixedSubtotal: z.string(),
+  /** The next period to bill and the day it is billed (the day after it ends); null once ended. */
+  nextPeriod: z.object({ start: z.string(), end: z.string(), runDate: z.string() }).nullable(),
+  lastRun: z.object({ status: z.enum(RECURRING_RUN_STATUSES), createdAt: z.string() }).nullable(),
+});
+export type RecurringInvoiceSummaryDto = z.infer<typeof recurringInvoiceSummaryDto>;
+
+export const recurringInvoiceRunDto = z.object({
+  id: z.string(),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  status: z.enum(RECURRING_RUN_STATUSES),
+  invoice: z
+    .object({
+      id: z.string(),
+      invoiceNumber: z.string().nullable(),
+      status: z.enum(INVOICE_STATUSES),
+      total: z.string(),
+    })
+    .nullable(),
+  orders: z.number().int(),
+  message: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type RecurringInvoiceRunDto = z.infer<typeof recurringInvoiceRunDto>;
+
+export const recurringInvoiceDetailDto = recurringInvoiceSummaryDto.extend({
+  notes: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      id: z.string(),
+      description: z.string(),
+      quantity: z.string(),
+      unit: z.enum(['pcs', 'kg']),
+      unitPrice: z.string(),
+      amount: z.string(),
+    }),
+  ),
+  /** Invoices are made with this person's permissions: whoever last saved the schedule. */
+  actingUser: z.object({ id: z.string(), name: z.string() }),
+  /** Frequency and start date can change only until the first period is billed. */
+  started: z.boolean(),
+  runs: z.array(recurringInvoiceRunDto),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type RecurringInvoiceDetailDto = z.infer<typeof recurringInvoiceDetailDto>;

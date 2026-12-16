@@ -68,15 +68,28 @@ async function violationsOn(page: Page) {
   return violations;
 }
 
+/** Waits (up to 15 s) for notification toasts to close; carries on if they stay. */
+async function waitForToasts(page: Page) {
+  await page
+    .locator('[data-sonner-toast]')
+    .first()
+    .waitFor({ state: 'detached', timeout: 15_000 })
+    .catch(() => undefined);
+}
+
 /**
  * Scans the page and returns one readable line per violation (rule, impact, first targets).
  * Axe measures colours as they are at that instant, so a notification toast that slides in during
- * a scan can show up half faded; a page with findings is scanned once more after it settles, and
- * only what is still there is reported.
+ * a scan (reminders arrive in bursts) can show up half faded; a page with findings is scanned once
+ * more after the toasts have closed and the page has settled, and only what is still there is
+ * reported.
  */
 async function scan(page: Page, where: string): Promise<string[]> {
   let violations = await violationsOn(page);
-  if (violations.length > 0) violations = await violationsOn(page);
+  if (violations.length > 0) {
+    await waitForToasts(page);
+    violations = await violationsOn(page);
+  }
   return violations.map(
     (v) =>
       `${where}: ${v.id} (${v.impact}) ${v.help} — ${v.nodes
@@ -226,6 +239,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '/credit-notes',
         '/quotations',
         '/quotations/new',
+        '/recurring-invoices',
+        '/recurring-invoices/new',
         '/payments',
         '/reports',
         '/production',
@@ -251,8 +266,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await open(page, url);
         found.push(...(await scan(page, url)));
       }
-      // Detail pages: the first order, customer, invoice, credit note and quotation (all seeded).
-      for (const list of ['/orders', '/customers', '/invoices', '/credit-notes', '/quotations']) {
+      // Detail pages: the first order, customer, invoice, credit note, quotation and recurring
+      // invoice (all seeded).
+      for (const list of [
+        '/orders',
+        '/customers',
+        '/invoices',
+        '/credit-notes',
+        '/quotations',
+        '/recurring-invoices',
+      ]) {
         await open(page, list);
         await page.getByRole('row').nth(1).click();
         await expect(page).toHaveURL(new RegExp(`${list}/[a-z0-9]+$`));

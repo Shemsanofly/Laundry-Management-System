@@ -1,13 +1,14 @@
 /**
  * DEVELOPMENT / DEMO SEED — operations data for the "zanzibar-linen" demo workspace: catalog,
  * price lists, customers with locations, contacts and a contract, vehicles, and orders spread
- * across the workflow with runs, an automatic discrepancy, invoices, payments, a credit note and
- * quotations (a draft, one awaiting an answer and one accepted).
+ * across the workflow with runs, an automatic discrepancy, invoices, payments, a credit note,
+ * quotations (a draft, one awaiting an answer and one accepted) and a monthly recurring invoice.
  *
  * All names are fictional demo data. Records are created through the same service functions the
  * API uses, so numbering, counts, discrepancies, balances and the audit trail are consistent.
  * Only called from prisma/seed.ts, never with NODE_ENV=production.
  */
+import { localDate } from '../src/lib/dates.js';
 import { loadEntitlements } from '../src/lib/entitlements.js';
 import {
   contactInputSchema,
@@ -22,6 +23,7 @@ import {
   paymentCreateSchema,
   priceListInputSchema,
   quotationInputSchema,
+  recurringInvoiceInputSchema,
   priceListItemsSchema,
   runCreateSchema,
   serviceInputSchema,
@@ -39,6 +41,7 @@ import * as customers from '../src/modules/customers/customers.service.js';
 import * as creditNotes from '../src/modules/finance/credit-notes.service.js';
 import * as finance from '../src/modules/finance/finance.service.js';
 import * as quotations from '../src/modules/finance/quotations.service.js';
+import * as recurring from '../src/modules/finance/recurring-invoices.service.js';
 import * as logistics from '../src/modules/logistics/logistics.service.js';
 import * as orders from '../src/modules/orders/orders.service.js';
 import * as pricing from '../src/modules/pricing/pricing.service.js';
@@ -664,7 +667,34 @@ export async function seedOperations(prisma: PrismaClient, tenantId: string) {
   await quotations.sendQuotation(owner, villas.id, meta);
   await quotations.recordAcceptance(owner, villas.id, 'Accepted by phone with the manager', meta);
 
+  // A monthly recurring invoice from the 1st of this month: its first period is billed on the
+  // 1st of next month, so the seed itself bills nothing.
+  const settings = await prisma.tenantSettings.findUniqueOrThrow({ where: { tenantId } });
+  await recurring.createRecurringInvoice(
+    owner,
+    recurringInvoiceInputSchema.parse({
+      customerId: cust.KDV!.id,
+      branchId: stoneTown.id,
+      name: 'Villa linen rental and laundry, monthly',
+      frequency: 'MONTHLY',
+      startDate: `${localDate(new Date(), settings.timezone).slice(0, 7)}-01`,
+      endDate: null,
+      includeOrders: true,
+      autoIssue: false,
+      notes: 'Payment within 30 days by bank transfer.',
+      lines: [
+        {
+          description: 'Linen rental (24 villa sets)',
+          quantity: '24',
+          unit: 'pcs',
+          unitPrice: '15000',
+        },
+      ],
+    }),
+    meta,
+  );
+
   console.log(
-    '  demo operations data created (catalog, customers, orders, runs, invoices, payments, a credit note, quotations)',
+    '  demo operations data created (catalog, customers, orders, runs, invoices, payments, a credit note, quotations, a recurring invoice)',
   );
 }

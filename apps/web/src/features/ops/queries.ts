@@ -35,6 +35,8 @@ export const opsKeys = {
   payments: ['payments'] as const,
   quotations: ['quotations'] as const,
   quotation: (id: string) => ['quotations', id] as const,
+  recurringInvoices: ['recurring-invoices'] as const,
+  recurringInvoice: (id: string) => ['recurring-invoices', id] as const,
   dashboard: ['dashboard'] as const,
   reports: ['reports'] as const,
 };

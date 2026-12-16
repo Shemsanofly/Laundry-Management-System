@@ -30,6 +30,7 @@ import {
   paymentsRouter,
 } from './modules/finance/finance.routes.js';
 import { quotationsRouter } from './modules/finance/quotations.routes.js';
+import { recurringInvoicesRouter } from './modules/finance/recurring-invoices.routes.js';
 import { runsRouter, vehiclesRouter } from './modules/logistics/logistics.routes.js';
 import { discrepanciesRouter, ordersRouter } from './modules/orders/orders.routes.js';
 import { priceListsRouter } from './modules/pricing/pricing.routes.js';
@@ -103,6 +104,7 @@ const modules: ApiRouter[] = [
   invoicesRouter,
   paymentsRouter,
   quotationsRouter,
+  recurringInvoicesRouter,
   machinesRouter,
   maintenanceRouter,
   batchesRouter,

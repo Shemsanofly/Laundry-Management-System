@@ -101,6 +101,7 @@ the console's **System health** page shows the last run per job.
 | `subscription-lifecycle` | 1 h      | Moves lapsed subscriptions to PAST_DUE and EXPIRED, notifies owners, purges old runs |
 | `outbound-messages`      | 1 min    | Sends queued SMS and WhatsApp messages, with retries                                 |
 | `payment-requests`       | 1 min    | Asks providers about open mobile-money requests and expires overdue ones             |
+| `recurring-invoices`     | 30 min   | Bills recurring invoice periods that have ended (drafts, or issues if set)           |
 
 1. Read the error on the System health page, or:
    ```sql
@@ -109,7 +110,8 @@ the console's **System health** page shows the last run per job.
    ```
 2. A `RUNNING` row older than an hour belongs to a process that died. It is harmless: the lock
    was released with the connection, and the next run proceeds.
-3. Jobs are idempotent: reminders and messages are claimed before they are sent, so a repeated
+3. Jobs are idempotent: reminders and messages are claimed before they are sent, and a recurring
+   invoice period is billed once (a failed period is retried, never skipped), so a repeated
    run does not send twice. After fixing the cause, restart the API, or wait for the next interval.
 
 ## 6. Platform operators

@@ -139,7 +139,7 @@ async function loadInvoice(db: AuthContext['db'] | TenantTx, auth: AuthContext, 
 
 export async function getInvoice(auth: AuthContext, id: string) {
   const i = await loadInvoice(auth.db, auth, id);
-  const [lines, orders, allocations, creditNotes] = await Promise.all([
+  const [lines, orders, allocations, creditNotes, recurringRun] = await Promise.all([
     auth.db.invoiceLine.findMany({ where: { invoiceId: id }, orderBy: { sortOrder: 'asc' } }),
     auth.db.laundryOrder.findMany({
       where: { invoiceId: id },
@@ -152,6 +152,14 @@ export async function getInvoice(auth: AuthContext, id: string) {
       orderBy: { createdAt: 'asc' },
     }),
     creditNotesOfInvoice(auth.db, id),
+    auth.db.recurringInvoiceRun.findFirst({
+      where: { invoiceId: id },
+      select: {
+        periodStart: true,
+        periodEnd: true,
+        recurringInvoice: { select: { id: true, name: true } },
+      },
+    }),
   ]);
   return {
     ...toInvoiceSummary(i),
@@ -176,6 +184,14 @@ export async function getInvoice(auth: AuthContext, id: string) {
       amount: money(l.amount),
     })),
     orders,
+    recurring: recurringRun
+      ? {
+          id: recurringRun.recurringInvoice.id,
+          name: recurringRun.recurringInvoice.name,
+          periodStart: formatDateOnly(recurringRun.periodStart),
+          periodEnd: formatDateOnly(recurringRun.periodEnd),
+        }
+      : null,
     payments: allocations.map((a) => ({
       paymentId: a.paymentId,
       receiptNumber: a.payment.receiptNumber,
@@ -192,6 +208,44 @@ export async function createInvoice(
   input: z.output<typeof invoiceCreateSchema>,
   meta: RequestMeta,
 ) {
+  const id = await draftInvoice(
+    auth,
+    { customerId: input.customerId, orderIds: input.orderIds, notes: input.notes ?? null },
+    meta,
+  );
+  return getInvoice(auth, id);
+}
+
+/** A charge on an invoice that does not come from an order (e.g. a recurring fixed fee). */
+export interface ExtraInvoiceLine {
+  description: string;
+  quantity: Prisma.Decimal;
+  unit: 'pcs' | 'kg';
+  unitPrice: Prisma.Decimal;
+}
+
+export interface DraftInvoiceParams {
+  customerId: string;
+  orderIds: string[];
+  /** The invoice's branch: required when there are no orders, and must match theirs if given. */
+  branchId?: string;
+  extraLines?: ExtraInvoiceLine[];
+  notes: string | null;
+  /** Added to the `invoice.created` audit entry. */
+  audit?: Record<string, string | number | null>;
+  /** Runs in the transaction that creates the invoice; throwing rolls the invoice back. */
+  onCreated?: (tx: TenantTx, invoiceId: string) => Promise<void>;
+}
+
+/**
+ * Drafts an invoice from delivered orders of one customer and branch and/or extra lines, with
+ * VAT at the workspace rate. Returns the new invoice's id.
+ */
+export async function draftInvoice(
+  auth: AuthContext,
+  input: DraftInvoiceParams,
+  meta: RequestMeta,
+): Promise<string> {
   const customer = await auth.db.customer.findFirst({ where: { id: input.customerId } });
   if (!customer) throw badRequest('Customer not found');
   const ids = [...new Set(input.orderIds)];
@@ -230,6 +284,18 @@ export async function createInvoice(
   }
   const branchIds = new Set(orders.map((o) => o.branchId));
   if (branchIds.size > 1) throw badRequest('Invoice orders from one branch at a time');
+  const branchId = input.branchId ?? orders[0]?.branchId;
+  if (!branchId) throw badRequest('Select a branch');
+  if (orders.length && orders[0]!.branchId !== branchId)
+    throw badRequest('Invoice orders from one branch at a time');
+  if (!orders.length) {
+    if (!auth.allBranches && !auth.branchIds.includes(branchId)) throw notFound('Branch');
+    const branch = await auth.db.branch.findFirst({
+      where: { id: branchId },
+      select: { id: true },
+    });
+    if (!branch) throw notFound('Branch');
+  }
   const settings = await auth.db.tenantSettings.findFirst({ where: {} });
   const vatRate = settings?.vatEnabled ? dec(settings.vatRatePercent) : ZERO;
 
@@ -252,6 +318,19 @@ export async function createInvoice(
       });
     }
   }
+  for (const l of input.extraLines ?? []) {
+    lines.push({
+      tenantId: auth.tenantId,
+      invoiceId: '',
+      orderId: null,
+      description: l.description,
+      quantity: l.quantity,
+      unit: l.unit,
+      unitPrice: l.unitPrice,
+      amount: round2(l.quantity.times(l.unitPrice)),
+      sortOrder: lines.length,
+    });
+  }
   if (!lines.length) throw badRequest('The selected orders have nothing to bill');
   const subtotal = sum(lines.map((l) => l.amount as Prisma.Decimal));
   const taxTotal = round2(subtotal.times(vatRate).div(100));
@@ -260,14 +339,14 @@ export async function createInvoice(
     const inv = await tx.invoice.create({
       data: {
         tenantId: auth.tenantId,
-        branchId: orders[0]!.branchId,
+        branchId,
         customerId: customer.id,
         currency: customer.currency,
         subtotal,
         vatRatePct: vatRate,
         taxTotal,
         total: subtotal.plus(taxTotal),
-        notes: input.notes ?? null,
+        notes: input.notes,
         createdById: auth.userId,
       },
     });
@@ -284,10 +363,12 @@ export async function createInvoice(
       customerId: customer.id,
       orders: ids.length,
       total: money(inv.total),
+      ...input.audit,
     });
+    if (input.onCreated) await input.onCreated(tx, inv.id);
     return inv;
   });
-  return getInvoice(auth, invoice.id);
+  return invoice.id;
 }
 
 export async function updateInvoice(

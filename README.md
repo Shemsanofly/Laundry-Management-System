@@ -140,12 +140,15 @@ active subscription with recorded payments and a support request; `pemba-laundry
   full Kiswahili) and SaaS commercialisation (Phase 5: platform console for operators, plans,
   subscriptions and limits, workspace billing page, support requests, customer SMS and WhatsApp,
   the mobile-money collection framework, multi-instance support, runbooks), plus credit notes,
-  customer account statements and quotations. Recurring invoices are not built.
+  customer account statements, quotations and recurring invoices.
 - Statements are not emailed or sent automatically; staff and portal users download them.
   Users limited to some branches cannot open statements, because payments are not per branch.
 - Quotations are not emailed either: the customer reads and answers them in the portal, or staff
   record the answer they received. Quantities on a quotation are estimates; invoices still follow
   the linen actually counted.
+- Recurring invoices are billed by an in-process job every 30 minutes, so a period is billed up to
+  half an hour after its billing day starts (or at once with "Bill now"). Invoices it makes are not
+  emailed; drafts wait for review unless the schedule issues them automatically.
 - A credit note can only reduce what is still owed on its invoice. Refunds of money already
   received, and credit carried to later invoices, are not supported; record those outside
   LinenFlow.
